@@ -1,0 +1,99 @@
+﻿{
+  "EffectsFolder": "Effects",
+  "ComponentsFolder": "C:\\Users\\JARVIS\\Documents\\WhirlwindFX\\Components",
+  "LastEffectKey": "晴朗/晴朗.html",
+  "LastEffectName": "晴朗",
+  "LastPresetId": "d30b2482549d",
+  "ActiveLayoutPresetId": "cad761f61fae",
+  "BrightnessPct": 100,
+  "RenderFps": 30,
+  "TargetFps": 30,
+  "ShowOverlay": true,
+  "RamSyncEnabled": true,
+  "RamExitSolidEnabled": true,
+  "RamExitSolidHex": "#FF1800",
+  "RamKeepLitOnSleep": false,
+  "SolidColorHex": "#00B8FF",
+  "SilentStart": false,
+  "EffectParamsCache": {
+    "毒药/毒药.html": {
+      "bgColor": "#3a0900",
+      "color1": "#ff4000",
+      "color2": "#ff1800",
+      "color3": "#ff1800",
+      "speedRaw": "100"
+    },
+    "AA水平尺/AA水平尺.html": {
+      "globalRotate": "0",
+      "wPos": "4",
+      "xPos": "0",
+      "yPos": "252",
+      "color1": "#ff0000"
+    },
+    "毒药+晴朗双区/毒药+晴朗双区.html": {
+      "bgColor": "#3a0900",
+      "color1": "#ff4000",
+      "color2": "#ff1800",
+      "color3": "#ff1800",
+      "speedRaw": "100",
+      "kbColor": "#FF1800",
+      "kbBgColor": "#000000",
+      "kbRandomColors": "0",
+      "kbSpeed": "50",
+      "kbBarWidth": "15",
+      "kbVertical": "1",
+      "kbX": "145",
+      "kbY": "73",
+      "kbW": "157",
+      "kbH": "60",
+      "showZoneBorder": "0"
+    },
+    "Patrolling/Patrolling.html": {
+      "bg_color": "#000000",
+      "fg_color": "#FF0000",
+      "speed": "1",
+      "light_width": "14",
+      "intensity": "1",
+      "enable_flash": "0"
+    },
+    "晴朗/晴朗.html": {
+      "color": "#8300FF",
+      "randomColors": "0",
+      "speed": "80",
+      "barWidth": "22",
+      "vertical": "1",
+      "bgColor": "#000000"
+    },
+    "Galaxy Ripples/Galaxy Ripples.html": {
+      "bgColor": "#160030",
+      "color1": "#7a00f7",
+      "color2": "#0008eb",
+      "color3": "#9f45b0",
+      "color4": "#e700f7",
+      "speed": "100",
+      "bandSize": "20",
+      "gapSize": "15"
+    },
+    "键盘触发·消退/键盘触发·消退.html": {
+      "bRainbow": "0",
+      "color": "#cccccc",
+      "background": "#111111",
+      "frames": "20"
+    },
+    "键盘触发·彩虹数据/键盘触发·彩虹数据.html": {
+      "size": "10",
+      "speed": "12",
+      "rndColors": "1",
+      "color": "#aeff00",
+      "empColor": "#009bde",
+      "tapEffects": "1"
+    },
+    "键盘触发水波Liquid/Liquid.html": {
+      "color": "#000000",
+      "wavecolor": "#8300FF",
+      "iWaveWidth": "20",
+      "iSpeed": "10",
+      "bReverse": "0"
+    }
+  }
+}

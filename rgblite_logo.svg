@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="clip-r">
+      <circle cx="256" cy="199" r="114"/>
+    </clipPath>
+    <clipPath id="clip-g">
+      <circle cx="190.2" cy="313" r="114"/>
+    </clipPath>
+    <clipPath id="clip-rg" clip-path="url(#clip-r)">
+      <circle cx="190.2" cy="313" r="114"/>
+    </clipPath>
+  </defs>
+
+  <!-- Flat dark rounded-square background -->
+  <rect x="16" y="16" width="480" height="480" rx="108" ry="108" fill="#141720"/>
+
+  <!-- Primary RGB circles -->
+  <circle cx="256" cy="199" r="114" fill="#FF3B5C"/>
+  <circle cx="190.2" cy="313" r="114" fill="#2EE57D"/>
+  <circle cx="321.8" cy="313" r="114" fill="#2D8CFF"/>
+
+  <!-- Additive overlap zones: Yellow (R+G), Magenta (R+B), Cyan (G+B) -->
+  <circle cx="190.2" cy="313" r="114" fill="#FFE629" clip-path="url(#clip-r)"/>
+  <circle cx="321.8" cy="313" r="114" fill="#FF3DF2" clip-path="url(#clip-r)"/>
+  <circle cx="321.8" cy="313" r="114" fill="#1DF2FF" clip-path="url(#clip-g)"/>
+
+  <!-- Center white overlap (R+G+B) -->
+  <circle cx="321.8" cy="313" r="114" fill="#FFFFFF" clip-path="url(#clip-rg)"/>
+</svg>

@@ -1,0 +1,49 @@
+// ============================================================================
+// RgbLite 路线 A 硬件插件模板 (将后缀改为 .cs 放入 Plugins\ 目录即可自动加载)
+// 零额外 DLL、零常驻内存开销，直接复用内置 HidDeviceTransport
+// ============================================================================
+using System;
+using System.Collections.Generic;
+using RgbLite;
+
+namespace RgbLite.Plugins
+{
+    public sealed class ExampleHidDevice : IRgbDevice
+    {
+        const ushort MyVid = 0x1234;
+        static readonly ushort[] MyPids = new ushort[] { 0x5678 };
+
+        readonly HidDeviceTransport _hid = new HidDeviceTransport();
+
+        public string DeviceKey { get { return "example_hid"; } }
+        public string DisplayName { get { return "示例 HID 设备"; } }
+        public string Kind { get { return "example_hid"; } } // 对应 layout.json 中的 Component.Kind
+        public bool IsConnected { get { return _hid.IsOpen; } }
+        public string StatusText { get { return _hid.IsOpen ? "已连接" : "未检测到"; } }
+
+        public void Initialize(string baseDir) { }
+
+        public bool EnsureConnected()
+        {
+            if (_hid.IsOpen) return true;
+            return _hid.OpenFirst(MyVid, MyPids);
+        }
+
+        public void SendFrame(ChassisLayout layout, Dictionary<string, byte[]> componentRgbById)
+        {
+            if (!EnsureConnected() || layout == null || componentRgbById == null) return;
+            foreach (var comp in layout.Components)
+            {
+                if (comp.Kind != Kind) continue;
+                byte[] rgb;
+                if (!componentRgbById.TryGetValue(comp.Id, out rgb) || rgb == null) continue;
+                // 按设备协议组包后通过 _hid.WriteReport(packet) 或 _hid.SendFeatureReport(packet) 发送
+            }
+        }
+
+        public void TurnOff(ChassisLayout layout) { }
+        public void OnSuspend() { _hid.Close(); }
+        public void OnResume() { _hid.Close(); EnsureConnected(); }
+        public void Dispose() { _hid.Dispose(); }
+    }
+}

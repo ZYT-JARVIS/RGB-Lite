@@ -1,0 +1,208 @@
+﻿{
+  "Items": [
+    {
+      "Id": "cad761f61fae",
+      "Name": "机箱",
+      "Items": [
+        {
+          "Id": "a5688ec0-b251-4c0f-98c7-782951799ba5",
+          "X": 266.1,
+          "Y": 2.9,
+          "Scale": 3,
+          "Rotation": 0,
+          "Flipped": false
+        },
+        {
+          "Id": "94054e09-28db-45b7-9c5d-4ab86576a973",
+          "X": 214.1,
+          "Y": 2.9,
+          "Scale": 3,
+          "Rotation": 0,
+          "Flipped": false
+        },
+        {
+          "Id": "e922d183-1f0e-47ca-a008-f17b16b9d03b",
+          "X": 163.1,
+          "Y": 2.9,
+          "Scale": 3,
+          "Rotation": 90,
+          "Flipped": false
+        },
+        {
+          "Id": "19a9d71e-7d5f-4868-8bf6-a4409ea9bb51",
+          "X": 185.1,
+          "Y": 71.9,
+          "Scale": 4,
+          "Rotation": 0,
+          "Flipped": false
+        },
+        {
+          "Id": "9ec104ae-d10e-433c-b670-4a2212d29db5",
+          "X": 128.1,
+          "Y": 63.4,
+          "Scale": 3,
+          "Rotation": 90,
+          "Flipped": false
+        },
+        {
+          "Id": "b0591f47-554e-46f5-85c0-a719ae7794af",
+          "X": 163.1,
+          "Y": 120.9,
+          "Scale": 3.4,
+          "Rotation": 0,
+          "Flipped": false
+        },
+        {
+          "Id": "8a9b87fa-1585-4c41-8b9e-798abcc6dcae",
+          "X": 215.1,
+          "Y": 120.9,
+          "Scale": 3.4,
+          "Rotation": 0,
+          "Flipped": false
+        },
+        {
+          "Id": "1417b081-6ead-4b7a-b0b8-d1ea50357897",
+          "X": 266.1,
+          "Y": 120.9,
+          "Scale": 3.4,
+          "Rotation": 0,
+          "Flipped": false
+        },
+        {
+          "Id": "I2CBUS:113",
+          "X": 198.1,
+          "Y": 82.9,
+          "Scale": 5.6,
+          "Rotation": 270,
+          "Flipped": false
+        },
+        {
+          "Id": "I2CBUS:115",
+          "X": 210.1,
+          "Y": 82.9,
+          "Scale": 5.6,
+          "Rotation": 270,
+          "Flipped": false
+        },
+        {
+          "Id": "leobog_hi8_main",
+          "X": 3.1,
+          "Y": 153.3,
+          "Scale": 1.7,
+          "Rotation": 0,
+          "Flipped": false
+        },
+        {
+          "Id": "mchose_magdock_main",
+          "X": 104.9,
+          "Y": 108.5,
+          "Scale": 3.6,
+          "Rotation": 0,
+          "Flipped": false
+        }
+      ]
+    },
+    {
+      "Id": "01a48e18b8f6",
+      "Name": "机箱 副本",
+      "Items": [
+        {
+          "Id": "a5688ec0-b251-4c0f-98c7-782951799ba5",
+          "X": 172.2,
+          "Y": 17.9,
+          "Scale": 3,
+          "Rotation": 0,
+          "Flipped": false
+        },
+        {
+          "Id": "94054e09-28db-45b7-9c5d-4ab86576a973",
+          "X": 120.2,
+          "Y": 17.9,
+          "Scale": 3,
+          "Rotation": 0,
+          "Flipped": false
+        },
+        {
+          "Id": "e922d183-1f0e-47ca-a008-f17b16b9d03b",
+          "X": 69.2,
+          "Y": 17.9,
+          "Scale": 3,
+          "Rotation": 90,
+          "Flipped": false
+        },
+        {
+          "Id": "19a9d71e-7d5f-4868-8bf6-a4409ea9bb51",
+          "X": 91.2,
+          "Y": 86.9,
+          "Scale": 4,
+          "Rotation": 0,
+          "Flipped": false
+        },
+        {
+          "Id": "9ec104ae-d10e-433c-b670-4a2212d29db5",
+          "X": 34.2,
+          "Y": 78.4,
+          "Scale": 3,
+          "Rotation": 90,
+          "Flipped": false
+        },
+        {
+          "Id": "b0591f47-554e-46f5-85c0-a719ae7794af",
+          "X": 69.2,
+          "Y": 135.9,
+          "Scale": 3.4,
+          "Rotation": 0,
+          "Flipped": false
+        },
+        {
+          "Id": "8a9b87fa-1585-4c41-8b9e-798abcc6dcae",
+          "X": 121.2,
+          "Y": 135.9,
+          "Scale": 3.4,
+          "Rotation": 0,
+          "Flipped": false
+        },
+        {
+          "Id": "1417b081-6ead-4b7a-b0b8-d1ea50357897",
+          "X": 172.2,
+          "Y": 135.9,
+          "Scale": 3.4,
+          "Rotation": 0,
+          "Flipped": false
+        },
+        {
+          "Id": "I2CBUS:113",
+          "X": 104.2,
+          "Y": 97.9,
+          "Scale": 5.6,
+          "Rotation": 270,
+          "Flipped": false
+        },
+        {
+          "Id": "I2CBUS:115",
+          "X": 116.2,
+          "Y": 97.9,
+          "Scale": 5.6,
+          "Rotation": 270,
+          "Flipped": false
+        },
+        {
+          "Id": "leobog_hi8_main",
+          "X": 152.7,
+          "Y": 82.3,
+          "Scale": 1.7,
+          "Rotation": 0,
+          "Flipped": false
+        },
+        {
+          "Id": "mchose_magdock_main",
+          "X": 270,
+          "Y": 83.1,
+          "Scale": 3.6,
+          "Rotation": 0,
+          "Flipped": false
+        }
+      ]
+    }
+  ]
+}

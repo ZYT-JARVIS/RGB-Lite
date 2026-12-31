@@ -1,0 +1,137 @@
+﻿{
+  "SchemaVersion": 3,
+  "Devices": [
+    {
+      "Id": "a5688ec0-b251-4c0f-98c7-782951799ba5",
+      "Name": "CH1 · 20LED_通用 - 20 LED",
+      "Kind": "yico",
+      "Channel": 1,
+      "SmbusAddr": 0,
+      "ModelFile": "20LED_通用 - 20 LED.json",
+      "LedCount": 20,
+      "Brightness": 100,
+      "Enabled": true
+    },
+    {
+      "Id": "94054e09-28db-45b7-9c5d-4ab86576a973",
+      "Name": "CH2 · 20LED_通用 - 20 LED",
+      "Kind": "yico",
+      "Channel": 2,
+      "SmbusAddr": 0,
+      "ModelFile": "20LED_通用 - 20 LED.json",
+      "LedCount": 20,
+      "Brightness": 100,
+      "Enabled": true
+    },
+    {
+      "Id": "e922d183-1f0e-47ca-a008-f17b16b9d03b",
+      "Name": "CH3 · 20LED_通用 - 20 LED",
+      "Kind": "yico",
+      "Channel": 3,
+      "SmbusAddr": 0,
+      "ModelFile": "20LED_通用 - 20 LED.json",
+      "LedCount": 20,
+      "Brightness": 100,
+      "Enabled": true
+    },
+    {
+      "Id": "19a9d71e-7d5f-4868-8bf6-a4409ea9bb51",
+      "Name": "CH4 · DeepCool-AIO",
+      "Kind": "yico",
+      "Channel": 4,
+      "SmbusAddr": 0,
+      "ModelFile": "DeepCool-AIO.json",
+      "LedCount": 16,
+      "Brightness": 100,
+      "Enabled": true
+    },
+    {
+      "Id": "9ec104ae-d10e-433c-b670-4a2212d29db5",
+      "Name": "CH5 · 尼克酷尔光驰V2 x1 - 26LED",
+      "Kind": "yico",
+      "Channel": 5,
+      "SmbusAddr": 0,
+      "ModelFile": "尼克酷尔光驰V2 x1 - 26LED.json",
+      "LedCount": 26,
+      "Brightness": 100,
+      "Enabled": true
+    },
+    {
+      "Id": "b0591f47-554e-46f5-85c0-a719ae7794af",
+      "Name": "CH6 · 尼克酷尔光驰V2 x1 - 26LED",
+      "Kind": "yico",
+      "Channel": 6,
+      "SmbusAddr": 0,
+      "ModelFile": "尼克酷尔光驰V2 x1 - 26LED.json",
+      "LedCount": 26,
+      "Brightness": 100,
+      "Enabled": true
+    },
+    {
+      "Id": "8a9b87fa-1585-4c41-8b9e-798abcc6dcae",
+      "Name": "CH6 · 尼克酷尔光驰V2 x1 - 26LED",
+      "Kind": "yico",
+      "Channel": 6,
+      "SmbusAddr": 0,
+      "ModelFile": "尼克酷尔光驰V2 x1 - 26LED.json",
+      "LedCount": 26,
+      "Brightness": 100,
+      "Enabled": true
+    },
+    {
+      "Id": "1417b081-6ead-4b7a-b0b8-d1ea50357897",
+      "Name": "CH6 · 尼克酷尔光驰V2 x1 - 26LED",
+      "Kind": "yico",
+      "Channel": 6,
+      "SmbusAddr": 0,
+      "ModelFile": "尼克酷尔光驰V2 x1 - 26LED.json",
+      "LedCount": 26,
+      "Brightness": 100,
+      "Enabled": true
+    },
+    {
+      "Id": "I2CBUS:113",
+      "Name": "内存 #1 (0x71)",
+      "Kind": "ram",
+      "Channel": 0,
+      "SmbusAddr": 113,
+      "ModelFile": "",
+      "LedCount": 8,
+      "Brightness": 100,
+      "Enabled": true
+    },
+    {
+      "Id": "I2CBUS:115",
+      "Name": "内存 #2 (0x73)",
+      "Kind": "ram",
+      "Channel": 0,
+      "SmbusAddr": 115,
+      "ModelFile": "",
+      "LedCount": 8,
+      "Brightness": 100,
+      "Enabled": true
+    },
+    {
+      "Id": "leobog_hi8_main",
+      "Name": "LeobogHI8",
+      "Kind": "leobog_hi8",
+      "Channel": 0,
+      "SmbusAddr": 0,
+      "ModelFile": "",
+      "LedCount": 90,
+      "Brightness": 100,
+      "Enabled": true
+    },
+    {
+      "Id": "mchose_magdock_main",
+      "Name": "MCHOSE MagDock 底座",
+      "Kind": "mchose_magdock",
+      "Channel": 0,
+      "SmbusAddr": 0,
+      "ModelFile": "",
+      "LedCount": 12,
+      "Brightness": 100,
+      "Enabled": true
+    }
+  ]
+}

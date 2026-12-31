@@ -1,0 +1,92 @@
+﻿{
+  "Items": [
+    {
+      "Id": "f9820627d7de",
+      "Name": "红毒药",
+      "EffectKey": "毒药/毒药.html",
+      "EffectName": "毒药",
+      "SolidColorHex": "#00B8FF",
+      "BrightnessPct": 100,
+      "RenderFps": 30,
+      "TargetFps": 30,
+      "LayoutPresetId": "",
+      "LayoutPresetName": "",
+      "Params": {
+        "bgColor": "#3a0900",
+        "color1": "#ff4000",
+        "color2": "#ff1800",
+        "color3": "#ff1800",
+        "speedRaw": "100"
+      }
+    },
+    {
+      "Id": "a364159a9651",
+      "Name": "毒药 + 晴朗（双区）",
+      "EffectKey": "毒药+晴朗双区/毒药+晴朗双区.html",
+      "EffectName": "毒药 + 晴朗（双区）",
+      "SolidColorHex": "#00B8FF",
+      "BrightnessPct": 100,
+      "RenderFps": 30,
+      "TargetFps": 30,
+      "LayoutPresetId": "01a48e18b8f6",
+      "LayoutPresetName": "机箱 副本",
+      "Params": {
+        "bgColor": "#3a0900",
+        "color1": "#ff4000",
+        "color2": "#ff1800",
+        "color3": "#ff1800",
+        "speedRaw": "100",
+        "kbColor": "#FF1800",
+        "kbBgColor": "#000000",
+        "kbRandomColors": "0",
+        "kbSpeed": "50",
+        "kbBarWidth": "15",
+        "kbVertical": "1",
+        "kbX": "145",
+        "kbY": "73",
+        "kbW": "157",
+        "kbH": "60",
+        "showZoneBorder": "0"
+      }
+    },
+    {
+      "Id": "d30b2482549d",
+      "Name": "晴朗",
+      "EffectKey": "晴朗/晴朗.html",
+      "EffectName": "晴朗",
+      "SolidColorHex": "#00B8FF",
+      "BrightnessPct": 100,
+      "RenderFps": 30,
+      "TargetFps": 30,
+      "LayoutPresetId": "cad761f61fae",
+      "LayoutPresetName": "机箱",
+      "Params": {
+        "color": "#8300FF",
+        "randomColors": "0",
+        "speed": "80",
+        "barWidth": "22",
+        "vertical": "1",
+        "bgColor": "#000000"
+      }
+    },
+    {
+      "Id": "d8046fc6f95f",
+      "Name": "Liquid",
+      "EffectKey": "键盘触发水波Liquid/Liquid.html",
+      "EffectName": "Liquid",
+      "SolidColorHex": "#00B8FF",
+      "BrightnessPct": 100,
+      "RenderFps": 30,
+      "TargetFps": 30,
+      "LayoutPresetId": "cad761f61fae",
+      "LayoutPresetName": "机箱",
+      "Params": {
+        "color": "#000000",
+        "wavecolor": "#8300FF",
+        "iWaveWidth": "20",
+        "iSpeed": "10",
+        "bReverse": "0"
+      }
+    }
+  ]
+}

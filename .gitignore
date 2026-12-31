@@ -1,0 +1,25 @@
+# Third-party SignalRGB HTML effects (keep repo lightweight and clean)
+Effects/
+
+# WebView2 runtime user data / cache
+*.WebView2/
+
+# Duplicate DLL backup / scratch folders
+libs/
+NEW_JS/
+
+# Temporary / locked-rebuild backups
+*.old_*.exe
+*.tmp
+*.bak
+*.pdb
+*.log
+
+# Local preview renders
+preview_*.png
+
+# Build / IDE intermediates
+bin/
+obj/
+.vs/
+*.user
