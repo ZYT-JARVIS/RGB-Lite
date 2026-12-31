@@ -65,6 +65,7 @@ namespace RgbLite
         readonly AutoResetEvent _frameSignal = new AutoResetEvent(false);
         readonly object _frameLock = new object();
         Dictionary<string, byte[]> _pendingCompRgb;
+        Dictionary<string, byte[]> _solidKeepaliveMap;
         Thread _hwThread;
         volatile bool _running = true;
         volatile bool _suspended = false;
@@ -76,14 +77,18 @@ namespace RgbLite
         volatile int _seekChannel = 0;
         byte _solidR = 0x00, _solidG = 0xB8, _solidB = 0xFF;
 
-        // Selected device transform editor bar
+        // Selected device transform editor bar (fixed 36px height slot so canvas NEVER jumps on click!)
         readonly Border _transformBar;
+        readonly Border _multiSelBar;
         readonly TextBlock _selCompNameText;
         readonly Slider _rotSlider;
         readonly TextBlock _rotValText;
         readonly Slider _scaleSlider;
         readonly TextBlock _scaleValText;
         readonly CheckBox _flipToggle;
+        readonly List<List<LayoutItemDto>> _layoutUndoStack = new List<List<LayoutItemDto>>();
+        long _lastTransformUndoTicks;
+        long _lastNudgeUndoTicks;
 
         // WebView2 host
         WebView2 _webView;
@@ -93,7 +98,10 @@ namespace RgbLite
         readonly Border _solidPreviewBox;
 
         // UI controls
-        readonly TextBlock _countBadge;
+        readonly TextBlock _searchPlaceholder;
+        readonly Button _quickSolidBtn;
+        readonly Button _quickOffBtn;
+        readonly Button _sidebarDevBtn;
         readonly Button _tabEffectsBtn;
         readonly Button _tabPresetsBtn;
         readonly Grid _effectsViewPanel;
@@ -117,16 +125,13 @@ namespace RgbLite
         }
         readonly TextBlock _effectTitleText;
         readonly TextBlock _effectDescText;
-        readonly WrapPanel _devicePillsPanel;
-        sealed class DevicePillRef { public IRgbDevice Device; public Border Dot; public TextBlock Label; }
-        readonly List<DevicePillRef> _devicePills = new List<DevicePillRef>();
+        readonly Border _deviceSummaryPill;
+        readonly Border _deviceSummaryDot;
+        readonly TextBlock _deviceSummaryText;
         readonly TextBlock _fpsMemText;
+        readonly Button _overlayBtn;
         readonly Slider _brightSlider;
         readonly TextBlock _brightValText;
-        readonly ComboBox _renderFpsBox;
-        readonly ComboBox _fpsBox;
-        readonly CheckBox _overlayToggle;
-        readonly CheckBox _ramToggle;
         readonly StackPanel _paramsPanel;
         readonly TextBlock _paramsEmptyText;
 
@@ -156,6 +161,7 @@ namespace RgbLite
         static readonly SolidColorBrush BrushSubTileBorder = new SolidColorBrush(MediaColor.FromArgb(18, 255, 255, 255));
         static readonly SolidColorBrush BrushTabActiveBg   = new SolidColorBrush(MediaColor.FromArgb(30, 255, 255, 255));
         static readonly SolidColorBrush BrushSwatchBorder  = new SolidColorBrush(MediaColor.FromArgb(75, 255, 255, 255));
+        static readonly SolidColorBrush BrushDivider       = new SolidColorBrush(MediaColor.FromArgb(20, 255, 255, 255));
 
         static T Freeze<T>(T f) where T : Freezable { if (f.CanFreeze) f.Freeze(); return f; }
 
@@ -173,6 +179,7 @@ namespace RgbLite
                 BrushSubTileBorder.Color = MediaColor.FromArgb(22, 0, 0, 0);
                 BrushTabActiveBg.Color   = MediaColor.FromArgb(225, 255, 255, 255);
                 BrushSwatchBorder.Color  = MediaColor.FromArgb(60, 0, 0, 0);
+                BrushDivider.Color       = MediaColor.FromArgb(18, 0, 0, 0);
             }
             else
             {
@@ -185,6 +192,7 @@ namespace RgbLite
                 BrushSubTileBorder.Color = MediaColor.FromArgb(18, 255, 255, 255);
                 BrushTabActiveBg.Color   = MediaColor.FromArgb(30, 255, 255, 255);
                 BrushSwatchBorder.Color  = MediaColor.FromArgb(75, 255, 255, 255);
+                BrushDivider.Color       = MediaColor.FromArgb(20, 255, 255, 255);
             }
         }
 
@@ -280,17 +288,17 @@ namespace RgbLite
             root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(252) });
 
             // =================================================================
-            // LEFT PANEL: Effect Catalog + Saved Presets Switcher
+            // LEFT PANEL: Navigation Sidebar (Effects, Presets, Global Actions)
             // =================================================================
             var leftCard = MakeCard();
             var leftGrid = new Grid();
-            leftGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            leftGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            leftGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            leftGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 0: Header
+            leftGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 1: Segmented tabs
+            leftGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // 2: Content
+            leftGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 3: Footer nav (Devices & Settings)
 
             var leftHdr = new Grid { Margin = new Thickness(0, 0, 0, 10) };
             leftHdr.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            leftHdr.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             leftHdr.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             leftHdr.Children.Add(new TextBlock
@@ -302,29 +310,17 @@ namespace RgbLite
                 VerticalAlignment = VerticalAlignment.Center
             });
 
-            _countBadge = new TextBlock
-            {
-                Text = Math.Max(0, _allEffects.Count - 2) + " 个特效",
-                FontSize = 11.5,
-                Foreground = BrushTextSecondary,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 8, 0)
-            };
-            Grid.SetColumn(_countBadge, 1);
-            leftHdr.Children.Add(_countBadge);
-
             var refreshEffBtn = new Button
             {
-                Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                Content = "↻",
-                Width = 24,
+                Style = (Style)FindResource("FluentGhostButtonStyle"),
+                Content = "刷新",
                 Height = 24,
-                FontSize = 12,
-                Padding = new Thickness(0),
-                ToolTip = "手动重新扫描当前灯效文件夹"
+                FontSize = 11.5,
+                Padding = new Thickness(7, 0, 7, 0),
+                ToolTip = "重新扫描当前灯效文件夹"
             };
             refreshEffBtn.Click += (s, e) => ReloadEffectsCatalog(true);
-            Grid.SetColumn(refreshEffBtn, 2);
+            Grid.SetColumn(refreshEffBtn, 1);
             leftHdr.Children.Add(refreshEffBtn);
 
             Grid.SetRow(leftHdr, 0);
@@ -374,41 +370,86 @@ namespace RgbLite
             Grid.SetRow(tabBar, 1);
             leftGrid.Children.Add(tabBar);
 
-            // View 1: All Effects (Search + List)
+            // View 1: All Effects (Search + Pinned Quick Modes + Hairline + HTML Effects List)
             _effectsViewPanel = new Grid();
-            _effectsViewPanel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            _effectsViewPanel.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            _effectsViewPanel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Search
+            _effectsViewPanel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Quick solid/off
+            _effectsViewPanel.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // List
 
             _searchBox = new TextBox
             {
                 Style = (Style)FindResource("FluentTextBoxStyle"),
+                Height = 30,
                 ToolTip = "输入关键词筛选 SignalRGB 灯效"
             };
             _searchBox.TextChanged += (s, e) => FilterEffects();
             var searchWrap = new Grid { Margin = new Thickness(0, 0, 0, 8) };
-            var placeholder = new TextBlock
+            _searchPlaceholder = new TextBlock
             {
-                Text = "搜索灯效...",
-                FontSize = 12.5,
+                Text = string.Format("搜索 {0} 个灯效...", Math.Max(0, _allEffects.Count - 2)),
+                FontSize = 12,
                 Foreground = BrushMuted,
-                Margin = new Thickness(12, 0, 0, 0),
+                Margin = new Thickness(11, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center,
                 IsHitTestVisible = false
             };
-            _searchBox.TextChanged += (s, e) => placeholder.Visibility = string.IsNullOrEmpty(_searchBox.Text) ? Visibility.Visible : Visibility.Collapsed;
+            _searchBox.TextChanged += (s, e) => _searchPlaceholder.Visibility = string.IsNullOrEmpty(_searchBox.Text) ? Visibility.Visible : Visibility.Collapsed;
             searchWrap.Children.Add(_searchBox);
-            searchWrap.Children.Add(placeholder);
+            searchWrap.Children.Add(_searchPlaceholder);
             Grid.SetRow(searchWrap, 0);
             _effectsViewPanel.Children.Add(searchWrap);
+
+            // Pinned built-in quick modes (separated cleanly from 3rd-party HTML effects)
+            var quickStack = new StackPanel { Margin = new Thickness(0, 0, 0, 6) };
+            var quickRow = new Grid();
+            quickRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            quickRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(6) });
+            quickRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            _quickSolidBtn = new Button
+            {
+                Style = (Style)FindResource("FluentGhostButtonStyle"),
+                Content = "纯色常亮",
+                Height = 26,
+                FontSize = 11.5,
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+                ToolTip = "极省模式：不启动 WebView2，常驻仅 ~20 MB 内存"
+            };
+            _quickSolidBtn.Click += (s, e) => SelectBuiltInEffect(false);
+            Grid.SetColumn(_quickSolidBtn, 0);
+            quickRow.Children.Add(_quickSolidBtn);
+
+            _quickOffBtn = new Button
+            {
+                Style = (Style)FindResource("FluentGhostButtonStyle"),
+                Content = "一键关灯",
+                Height = 26,
+                FontSize = 11.5,
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+                ToolTip = "关闭全部机箱、内存与外设灯光"
+            };
+            _quickOffBtn.Click += (s, e) => SelectBuiltInEffect(true);
+            Grid.SetColumn(_quickOffBtn, 2);
+            quickRow.Children.Add(_quickOffBtn);
+
+            quickStack.Children.Add(quickRow);
+            quickStack.Children.Add(new Border
+            {
+                Height = 1,
+                Background = BrushDivider,
+                Margin = new Thickness(2, 8, 2, 0)
+            });
+            Grid.SetRow(quickStack, 1);
+            _effectsViewPanel.Children.Add(quickStack);
 
             _effectList = new ListBox
             {
                 Background = MediaBrushes.Transparent,
                 BorderThickness = new Thickness(0),
-                ItemContainerStyle = (Style)FindResource("FluentListBoxItemStyle"),
-                ItemsSource = _allEffects
+                ItemContainerStyle = (Style)FindResource("FluentListBoxItemStyle")
             };
             ScrollViewer.SetHorizontalScrollBarVisibility(_effectList, ScrollBarVisibility.Disabled);
+            FilterEffects();
             _effectList.SelectionChanged += (s, e) =>
             {
                 if (_suppressUiEvents) return;
@@ -422,7 +463,7 @@ namespace RgbLite
                     ScheduleSaveSettings();
                 }
             };
-            Grid.SetRow(_effectList, 1);
+            Grid.SetRow(_effectList, 2);
             _effectsViewPanel.Children.Add(_effectList);
 
             Grid.SetRow(_effectsViewPanel, 2);
@@ -480,10 +521,11 @@ namespace RgbLite
 
             var delPresetBtn = new Button
             {
-                Style = (Style)FindResource("FluentSubtleButtonStyle"),
+                Style = (Style)FindResource("FluentGhostButtonStyle"),
                 Content = "删除预设",
                 Height = 26,
-                FontSize = 11.5
+                FontSize = 11.5,
+                Foreground = BrushRed
             };
             delPresetBtn.Click += (s, e) => DeleteSelectedPreset();
             Grid.SetColumn(delPresetBtn, 2);
@@ -495,6 +537,50 @@ namespace RgbLite
             Grid.SetRow(_presetsViewPanel, 2);
             leftGrid.Children.Add(_presetsViewPanel);
 
+            // Row 3: Sidebar bottom global navigation (Win11 Settings / macOS Sidebar pattern)
+            var navFooter = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
+            navFooter.Children.Add(new Border
+            {
+                Height = 1,
+                Background = BrushDivider,
+                Margin = new Thickness(0, 0, 0, 8)
+            });
+            var navRow = new Grid();
+            navRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            navRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(6) });
+            navRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            _sidebarDevBtn = new Button
+            {
+                Style = (Style)FindResource("FluentGhostButtonStyle"),
+                Content = "设备管理",
+                Height = 28,
+                FontSize = 12,
+                Padding = new Thickness(8, 0, 8, 0),
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                ToolTip = "管理 YICO 8 通道子设备、添加风扇/灯带、定位通道、管理内存与外设"
+            };
+            _sidebarDevBtn.Click += (s, e) => OpenDeviceManagerDialog();
+            Grid.SetColumn(_sidebarDevBtn, 0);
+            navRow.Children.Add(_sidebarDevBtn);
+
+            var settingsBtn = new Button
+            {
+                Style = (Style)FindResource("FluentGhostButtonStyle"),
+                Content = "⚙ 设置",
+                Height = 28,
+                FontSize = 12,
+                Padding = new Thickness(10, 0, 10, 0),
+                ToolTip = "开机自启动、帧率/内存同步、灯效目录与插件设置"
+            };
+            settingsBtn.Click += (s, e) => OpenSettingsDialog();
+            Grid.SetColumn(settingsBtn, 2);
+            navRow.Children.Add(settingsBtn);
+
+            navFooter.Children.Add(navRow);
+            Grid.SetRow(navFooter, 3);
+            leftGrid.Children.Add(navFooter);
+
             SwitchLeftTab(false);
             RefreshPresetListUi();
 
@@ -503,177 +589,102 @@ namespace RgbLite
             root.Children.Add(leftCard);
 
             // =================================================================
-            // CENTER PANEL: Live 320x200 Canvas Preview + Hardware Controls
+            // CENTER PANEL: Clean Title Header + Live 16:10 Canvas + Brightness
             // =================================================================
             var centerGrid = new Grid();
             centerGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             centerGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             centerGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-            // Top hardware status bar (Row 0: Title + fixed action buttons; Row 1: auto-wrapping device pills so nothing clips!)
-            var statusCard = MakeCard(new Thickness(14, 10, 14, 8));
-            statusCard.Margin = new Thickness(0, 0, 0, 12);
-            var statusDock = new Grid();
-            statusDock.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            statusDock.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            statusDock.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            statusDock.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            // Row 0: Lightweight borderless single-line header (Title + compact hardware summary pill)
+            var headerBar = new Grid { Margin = new Thickness(2, 2, 2, 10) };
+            headerBar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            headerBar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            var titleCol = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
             _effectTitleText = new TextBlock
             {
                 Text = "准备就绪",
-                FontSize = 15,
+                FontSize = 16.5,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = BrushTextPrimary,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 12, 0),
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
-            _effectDescText = new TextBlock
+            // Detached backing TextBlock (kept non-visual so transient status logs never clutter the Fluent title bar)
+            _effectDescText = new TextBlock();
+            Grid.SetColumn(_effectTitleText, 0);
+            headerBar.Children.Add(_effectTitleText);
+
+            // Compact single-line hardware status summary pill (hover for full device details, click for Device Manager)
+            _deviceSummaryPill = new Border
             {
-                Text = "已自动导入 SignalRGB 机箱布局",
+                Background = BrushCardBg,
+                BorderBrush = BrushCardBorder,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(14),
+                Padding = new Thickness(11, 5, 11, 5),
+                VerticalAlignment = VerticalAlignment.Center,
+                Cursor = Cursors.Hand
+            };
+            var pillInner = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            _deviceSummaryDot = new Border
+            {
+                Width = 7,
+                Height = 7,
+                CornerRadius = new CornerRadius(3.5),
+                Background = BrushGreen,
+                Margin = new Thickness(0, 0, 7, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            _deviceSummaryText = new TextBlock
+            {
+                Text = "设备检测中…",
                 FontSize = 11.5,
-                Foreground = BrushTextSecondary,
-                Margin = new Thickness(0, 2, 0, 0),
-                TextTrimming = TextTrimming.CharacterEllipsis
+                Foreground = BrushTextPrimary,
+                VerticalAlignment = VerticalAlignment.Center
             };
-            titleCol.Children.Add(_effectTitleText);
-            titleCol.Children.Add(_effectDescText);
-            Grid.SetRow(titleCol, 0);
-            Grid.SetColumn(titleCol, 0);
-            statusDock.Children.Add(titleCol);
-
-            var actionBtns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            var devMgrBtn = new Button
-            {
-                Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                Content = "设备管理",
-                Height = 26,
-                Padding = new Thickness(10, 0, 10, 0),
-                ToolTip = "管理 YICO 8 通道子设备、添加风扇/灯带、定位通道、管理内存与外设"
-            };
-            devMgrBtn.Click += (s, e) => OpenDeviceManagerDialog();
-            actionBtns.Children.Add(devMgrBtn);
-
-            var settingsBtn = new Button
-            {
-                Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                Content = "⚙ 设置",
-                Height = 26,
-                Padding = new Thickness(10, 0, 10, 0),
-                Margin = new Thickness(6, 0, 0, 0),
-                ToolTip = "开机自启动、静默启动、灯效目录与插件设置"
-            };
-            settingsBtn.Click += (s, e) => OpenSettingsDialog();
-            actionBtns.Children.Add(settingsBtn);
-
-            Grid.SetRow(actionBtns, 0);
-            Grid.SetColumn(actionBtns, 1);
-            statusDock.Children.Add(actionBtns);
-
-            _devicePillsPanel = new WrapPanel
-            {
-                Orientation = Orientation.Horizontal,
-                Margin = new Thickness(0, 8, 0, 0),
-                Cursor = Cursors.Hand,
-                ToolTip = "点击打开设备管理（配置通道、添加风扇/灯带）"
-            };
-            _devicePillsPanel.MouseLeftButtonDown += (s, e) => OpenDeviceManagerDialog();
+            pillInner.Children.Add(_deviceSummaryDot);
+            pillInner.Children.Add(_deviceSummaryText);
+            _deviceSummaryPill.Child = pillInner;
+            _deviceSummaryPill.MouseLeftButtonDown += (s, e) => OpenDeviceManagerDialog();
             RebuildDevicePills();
-            Grid.SetRow(_devicePillsPanel, 1);
-            Grid.SetColumnSpan(_devicePillsPanel, 2);
-            statusDock.Children.Add(_devicePillsPanel);
+            Grid.SetColumn(_deviceSummaryPill, 1);
+            headerBar.Children.Add(_deviceSummaryPill);
 
-            statusCard.Child = statusDock;
-            Grid.SetRow(statusCard, 0);
-            centerGrid.Children.Add(statusCard);
+            Grid.SetRow(headerBar, 0);
+            centerGrid.Children.Add(headerBar);
 
-            // Live 16:10 Canvas Viewport (WebView2 + Solid fallback) + Selected Device Transform Bar
-            var stageCard = MakeCard(new Thickness(14));
+            // Live 16:10 Canvas Viewport + Single-Row Toolbar + Contextual Transform Bar
+            var stageCard = MakeCard(new Thickness(14, 11, 14, 12));
             var stageInner = new Grid();
-            stageInner.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 0: FPS + Config I/O
-            stageInner.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 1: Layout Presets Bar
-            stageInner.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 2: Inline Save Layout Input
-            stageInner.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // 3: 320x200 Canvas
-            stageInner.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 4: Selected Transform Bar
+            stageInner.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 0: Unified canvas toolbar
+            stageInner.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 1: Inline Save Layout Input
+            stageInner.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // 2: 320x200 Canvas
+            stageInner.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 3: Contextual Transform Bar / Hint
 
-            var stageTop = new Grid { Margin = new Thickness(0, 0, 0, 8) };
-            stageTop.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            stageTop.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            // Row 0: Single clean toolbar (Layout selector + Save | FPS + Grid toggle + Overflow '⋯' menu)
+            var stageToolbar = new Grid { Margin = new Thickness(0, 0, 0, 9) };
+            stageToolbar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            stageToolbar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            stageToolbar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            _fpsMemText = new TextBlock
+            var leftTools = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            leftTools.Children.Add(new TextBlock
             {
-                Text = "320×200 · 实时预览",
+                Text = "布局",
                 FontSize = 11.5,
                 Foreground = BrushTextSecondary,
                 VerticalAlignment = VerticalAlignment.Center,
-                TextTrimming = TextTrimming.CharacterEllipsis
-            };
-            stageTop.Children.Add(_fpsMemText);
-
-            var layoutBtns = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 0, 0, 0) };
-            var importBtn = new Button
-            {
-                Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                Content = "导入配置",
-                Height = 26,
-                Padding = new Thickness(8, 0, 8, 0),
-                Margin = new Thickness(0, 0, 6, 0),
-                ToolTip = "导入 RgbLite 便携设备布局配置文件 (.json)"
-            };
-            importBtn.Click += (s, e) => ImportPortableConfig();
-            layoutBtns.Children.Add(importBtn);
-
-            var exportBtn = new Button
-            {
-                Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                Content = "导出配置",
-                Height = 26,
-                Padding = new Thickness(8, 0, 8, 0),
-                Margin = new Thickness(0, 0, 6, 0),
-                ToolTip = "导出当前设备位置、旋转和通道配置供新电脑直接导入"
-            };
-            exportBtn.Click += (s, e) => ExportPortableConfig();
-            layoutBtns.Children.Add(exportBtn);
-
-            var reimportBtn = new Button
-            {
-                Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                Content = "从 SignalRGB 导入",
-                Height = 26,
-                Padding = new Thickness(8, 0, 8, 0),
-                ToolTip = "从本机 SignalRGB 注册表同步设备与布局"
-            };
-            reimportBtn.Click += (s, e) => ReimportLayout();
-            layoutBtns.Children.Add(reimportBtn);
-
-            Grid.SetColumn(layoutBtns, 1);
-            stageTop.Children.Add(layoutBtns);
-            Grid.SetRow(stageTop, 0);
-            stageInner.Children.Add(stageTop);
-
-            // Row 1: Quick Layout Preset Bar (1-click switch / update / save as / delete)
-            var layoutPresetRow = new Grid { Margin = new Thickness(0, 0, 0, 8) };
-            layoutPresetRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            layoutPresetRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            layoutPresetRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-            var lpLbl = new TextBlock
-            {
-                Text = "布局预设",
-                FontSize = 11.5,
-                Foreground = BrushTextSecondary,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 8, 0)
-            };
-            layoutPresetRow.Children.Add(lpLbl);
+                Margin = new Thickness(0, 0, 7, 0)
+            });
 
             _layoutPresetBox = new ComboBox
             {
                 Style = (Style)FindResource("FluentComboBoxStyle"),
                 Height = 26,
-                MinWidth = 120,
-                MaxWidth = 240,
-                HorizontalAlignment = HorizontalAlignment.Left,
+                MinWidth = 108,
+                MaxWidth = 190,
                 VerticalAlignment = VerticalAlignment.Center,
                 ToolTip = "一键切换已保存的画布设备摆位方案"
             };
@@ -683,52 +694,104 @@ namespace RgbLite
                 var lp = _layoutPresetBox.SelectedItem as LayoutPreset;
                 if (lp != null) ApplyLayoutPreset(lp, true);
             };
-            Grid.SetColumn(_layoutPresetBox, 1);
-            layoutPresetRow.Children.Add(_layoutPresetBox);
+            leftTools.Children.Add(_layoutPresetBox);
 
-            var lpActBtns = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 0, 0, 0) };
             var updateLpBtn = new Button
             {
-                Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                Content = "更新布局",
+                Style = (Style)FindResource("FluentGhostButtonStyle"),
+                Content = "保存",
                 Height = 26,
+                FontSize = 11.5,
                 Padding = new Thickness(8, 0, 8, 0),
-                Margin = new Thickness(0, 0, 6, 0),
+                Margin = new Thickness(4, 0, 0, 0),
                 ToolTip = "将当前画布上的设备位置覆盖保存到选中的布局预设"
             };
             updateLpBtn.Click += (s, e) => UpdateActiveLayoutPreset();
-            lpActBtns.Children.Add(updateLpBtn);
+            leftTools.Children.Add(updateLpBtn);
 
-            var saveAsLpBtn = new Button
+            Grid.SetColumn(leftTools, 0);
+            stageToolbar.Children.Add(leftTools);
+
+            var rightTools = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            _fpsMemText = new TextBlock
             {
-                Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                Content = "＋ 另存布局",
-                Height = 26,
-                Foreground = BrushAccentCyan,
-                Padding = new Thickness(8, 0, 8, 0),
-                Margin = new Thickness(0, 0, 6, 0),
-                ToolTip = "把当前画布摆位另存为新的命名布局预设"
+                Text = "320×200 · 实时预览",
+                FontSize = 11.5,
+                Foreground = BrushMuted,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(8, 0, 10, 0)
             };
-            saveAsLpBtn.Click += (s, e) => OpenSaveLayoutBar();
-            lpActBtns.Children.Add(saveAsLpBtn);
+            rightTools.Children.Add(_fpsMemText);
 
-            var delLpBtn = new Button
+            _overlayBtn = new Button
             {
-                Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                Content = "删除",
+                Style = (Style)FindResource("FluentGhostButtonStyle"),
+                Content = "网格",
                 Height = 26,
+                FontSize = 11.5,
                 Padding = new Thickness(8, 0, 8, 0),
-                ToolTip = "删除当前选中的布局预设"
+                Margin = new Thickness(0, 0, 4, 0),
+                ToolTip = "显示或隐藏画布上的设备边框与灯珠网格"
             };
-            delLpBtn.Click += (s, e) => DeleteActiveLayoutPreset();
-            lpActBtns.Children.Add(delLpBtn);
+            _overlayBtn.Click += (s, e) =>
+            {
+                _showOverlay = !_showOverlay;
+                _settings.ShowOverlay = _showOverlay;
+                SyncOverlayButtonVisual();
+                PushConfigToWebView();
+                ScheduleSaveSettings();
+            };
+            SyncOverlayButtonVisual();
+            rightTools.Children.Add(_overlayBtn);
 
-            Grid.SetColumn(lpActBtns, 2);
-            layoutPresetRow.Children.Add(lpActBtns);
-            Grid.SetRow(layoutPresetRow, 1);
-            stageInner.Children.Add(layoutPresetRow);
+            // Overflow '⋯' menu consolidating low-frequency & destructive layout/config actions
+            var moreMenu = new ContextMenu { Style = (Style)FindResource("FluentContextMenuStyle") };
+            var miSaveAs = new MenuItem { Header = "另存为新布局…" };
+            miSaveAs.Click += (s, e) => OpenSaveLayoutBar();
+            moreMenu.Items.Add(miSaveAs);
 
-            // Row 2: Inline Save Layout Preset Strip (sits above WebView2, zero airspace overlap)
+            var miDelLayout = new MenuItem { Header = "删除当前布局", Foreground = BrushRed };
+            miDelLayout.Click += (s, e) => DeleteActiveLayoutPreset();
+            moreMenu.Items.Add(miDelLayout);
+
+            moreMenu.Items.Add(new Separator { Background = BrushDivider, Margin = new Thickness(8, 4, 8, 4) });
+
+            var miImport = new MenuItem { Header = "导入便携配置 (.json)…" };
+            miImport.Click += (s, e) => ImportPortableConfig();
+            moreMenu.Items.Add(miImport);
+
+            var miExport = new MenuItem { Header = "导出便携配置 (.json)…" };
+            miExport.Click += (s, e) => ExportPortableConfig();
+            moreMenu.Items.Add(miExport);
+
+            var miSignalRgb = new MenuItem { Header = "从 SignalRGB 导入…" };
+            miSignalRgb.Click += (s, e) => ReimportLayout();
+            moreMenu.Items.Add(miSignalRgb);
+
+            var moreBtn = new Button
+            {
+                Style = (Style)FindResource("FluentGhostButtonStyle"),
+                Content = "⋯",
+                Width = 28,
+                Height = 26,
+                FontSize = 14,
+                Padding = new Thickness(0, -2, 0, 0),
+                ToolTip = "更多布局与配置导入导出选项"
+            };
+            moreBtn.Click += (s, e) =>
+            {
+                moreMenu.PlacementTarget = moreBtn;
+                moreMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+                moreMenu.IsOpen = true;
+            };
+            rightTools.Children.Add(moreBtn);
+
+            Grid.SetColumn(rightTools, 2);
+            stageToolbar.Children.Add(rightTools);
+            Grid.SetRow(stageToolbar, 0);
+            stageInner.Children.Add(stageToolbar);
+
+            // Row 1: Inline Save Layout Preset Strip (sits above WebView2, zero airspace overlap)
             _saveLayoutBar = new Border
             {
                 Background = BrushSubTileBg,
@@ -754,7 +817,7 @@ namespace RgbLite
                 Margin = new Thickness(0, 0, 6, 0)
             });
             _layoutNameBox = new TextBox { Style = (Style)FindResource("FluentTextBoxStyle"), Height = 26, Margin = new Thickness(0, 0, 6, 0) };
-            _layoutNameBox.KeyDown += (s, e) => { if (e.Key == Key.Enter) ConfirmSaveLayoutPreset(); else if (e.Key == Key.Escape) _saveLayoutBar.Visibility = Visibility.Collapsed; };
+            _layoutNameBox.KeyDown += (s, e) => { if (e.Key == Key.Enter) ConfirmSaveLayoutPreset(); else if (e.Key == Key.Escape) ThemeManager.AnimateCollapse(_saveLayoutBar, -6, 110); };
             Grid.SetColumn(_layoutNameBox, 1);
             slGrid.Children.Add(_layoutNameBox);
 
@@ -778,12 +841,12 @@ namespace RgbLite
                 Height = 26,
                 Padding = new Thickness(10, 0, 10, 0)
             };
-            cancelLpBtn.Click += (s, e) => _saveLayoutBar.Visibility = Visibility.Collapsed;
+            cancelLpBtn.Click += (s, e) => ThemeManager.AnimateCollapse(_saveLayoutBar, -6, 110);
             Grid.SetColumn(cancelLpBtn, 3);
             slGrid.Children.Add(cancelLpBtn);
 
             _saveLayoutBar.Child = slGrid;
-            Grid.SetRow(_saveLayoutBar, 2);
+            Grid.SetRow(_saveLayoutBar, 1);
             stageInner.Children.Add(_saveLayoutBar);
 
             var viewportBezel = new Border
@@ -875,126 +938,146 @@ namespace RgbLite
                 viewportBezel.Height = Math.Floor(fitH) + bezelChrome;
             };
 
-            Grid.SetRow(viewportSlot, 3);
+            Grid.SetRow(viewportSlot, 2);
             stageInner.Children.Add(viewportSlot);
 
-            // Compact Selected-Device Transform Bar (always occupies fixed height so canvas NEVER jumps!)
+            // Fixed-height (36px) contextual footer: calm empty breathing space when idle; swaps cleanly in-place on selection with ZERO canvas jump
+            var transformFooter = new Grid { Height = 36, Margin = new Thickness(0, 8, 0, 0) };
+
             _transformBar = new Border
             {
                 Background = BrushSubTileBg,
                 BorderBrush = BrushSubTileBorder,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(6),
-                Padding = new Thickness(10, 7, 10, 7),
-                Margin = new Thickness(0, 10, 0, 0),
-                IsEnabled = false,
-                Opacity = 0.5
+                Padding = new Thickness(10, 0, 6, 0),
+                Visibility = Visibility.Collapsed
             };
-            var tfStack = new StackPanel();
+            var tfGrid = new Grid { VerticalAlignment = VerticalAlignment.Center };
+            tfGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            tfGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            var tfRow1 = new Grid { Margin = new Thickness(0, 0, 0, 6) };
-            tfRow1.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            tfRow1.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var tfControls = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
 
-            _selCompNameText = new TextBlock
-            {
-                Text = "未选中设备 · 点击单选 / 空白处拖动框选 / Ctrl+点击多选",
-                FontSize = 12,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = BrushTextSecondary,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 10, 0),
-                TextTrimming = TextTrimming.CharacterEllipsis
-            };
-            tfRow1.Children.Add(_selCompNameText);
+            // Group 1: Rotation + boxed -90° / +90° quick buttons
+            tfControls.Children.Add(new TextBlock { Text = "旋转", FontSize = 11.5, Foreground = BrushTextSecondary, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
+            _rotSlider = new Slider { Style = (Style)FindResource("FluentSliderStyle"), Width = 72, Minimum = 0, Maximum = 359, Value = 0, VerticalAlignment = VerticalAlignment.Center };
+            ConfigurePrecisionSlider(_rotSlider, 1, 15);
+            _rotSlider.ValueChanged += (s, e) => OnTransformControlChanged();
+            tfControls.Children.Add(_rotSlider);
 
-            var rotQuick = new StackPanel { Orientation = Orientation.Horizontal };
+            _rotValText = new TextBlock { Text = "0°", FontSize = 11.5, Foreground = BrushTextPrimary, MinWidth = 26, TextAlignment = TextAlignment.Right, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(5, 0, 6, 0) };
+            tfControls.Children.Add(MakeClickableValueBadge(_rotValText, _rotSlider, 1, "°"));
+
             var rotLeftBtn = new Button
             {
                 Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                Content = "⟲ -90°",
+                Content = "-90°",
                 Height = 22,
                 FontSize = 11,
-                Padding = new Thickness(7, 0, 7, 0),
-                Margin = new Thickness(0, 0, 5, 0)
+                Padding = new Thickness(6, 0, 6, 0),
+                Margin = new Thickness(0, 0, 4, 0),
+                ToolTip = "逆时针旋转 90°"
             };
             rotLeftBtn.Click += (s, e) => RotateSelectedBy(-90);
-            rotQuick.Children.Add(rotLeftBtn);
+            tfControls.Children.Add(rotLeftBtn);
 
             var rotRightBtn = new Button
             {
                 Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                Content = "⟳ +90°",
+                Content = "+90°",
                 Height = 22,
                 FontSize = 11,
-                Padding = new Thickness(7, 0, 7, 0),
-                Margin = new Thickness(0, 0, 5, 0)
+                Padding = new Thickness(6, 0, 6, 0),
+                ToolTip = "顺时针旋转 90°"
             };
             rotRightBtn.Click += (s, e) => RotateSelectedBy(90);
-            rotQuick.Children.Add(rotRightBtn);
+            tfControls.Children.Add(rotRightBtn);
 
-            var closeSelBtn = new Button
-            {
-                Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                Content = "完成",
-                Height = 22,
-                FontSize = 11,
-                Padding = new Thickness(7, 0, 7, 0)
-            };
-            closeSelBtn.Click += (s, e) => ClearSelectedComponent();
-            rotQuick.Children.Add(closeSelBtn);
+            tfControls.Children.Add(new Border { Width = 1, Height = 14, Background = BrushDivider, Margin = new Thickness(10, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center });
 
-            Grid.SetColumn(rotQuick, 1);
-            tfRow1.Children.Add(rotQuick);
-            tfStack.Children.Add(tfRow1);
-
-            var tfRow2 = new Grid();
-            tfRow2.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            tfRow2.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            tfRow2.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(38) });
-            tfRow2.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            tfRow2.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(95) });
-            tfRow2.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
-            tfRow2.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            tfRow2.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-            tfRow2.Children.Add(new TextBlock { Text = "旋转", FontSize = 11.5, Foreground = BrushTextSecondary, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
-            _rotSlider = new Slider { Style = (Style)FindResource("FluentSliderStyle"), Minimum = 0, Maximum = 359, Value = 0 };
-            _rotSlider.ValueChanged += (s, e) => OnTransformControlChanged();
-            Grid.SetColumn(_rotSlider, 1);
-            tfRow2.Children.Add(_rotSlider);
-
-            _rotValText = new TextBlock { Text = "0°", FontSize = 11.5, Foreground = BrushTextPrimary, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 12, 0) };
-            Grid.SetColumn(_rotValText, 2);
-            tfRow2.Children.Add(_rotValText);
-
-            var scaleLbl = new TextBlock { Text = "缩放", FontSize = 11.5, Foreground = BrushTextSecondary, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
-            Grid.SetColumn(scaleLbl, 3);
-            tfRow2.Children.Add(scaleLbl);
-
-            _scaleSlider = new Slider { Style = (Style)FindResource("FluentSliderStyle"), Minimum = 0.5, Maximum = 12.0, Value = 3.0 };
+            // Group 2: Scale
+            tfControls.Children.Add(new TextBlock { Text = "缩放", FontSize = 11.5, Foreground = BrushTextSecondary, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
+            _scaleSlider = new Slider { Style = (Style)FindResource("FluentSliderStyle"), Width = 60, Minimum = 0.5, Maximum = 12.0, Value = 3.0, VerticalAlignment = VerticalAlignment.Center };
+            ConfigurePrecisionSlider(_scaleSlider, 0.1, 0.5);
             _scaleSlider.ValueChanged += (s, e) => OnTransformControlChanged();
-            Grid.SetColumn(_scaleSlider, 4);
-            tfRow2.Children.Add(_scaleSlider);
+            tfControls.Children.Add(_scaleSlider);
 
-            _scaleValText = new TextBlock { Text = "3.0", FontSize = 11.5, Foreground = BrushTextPrimary, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 12, 0) };
-            Grid.SetColumn(_scaleValText, 5);
-            tfRow2.Children.Add(_scaleValText);
+            _scaleValText = new TextBlock { Text = "3.0", FontSize = 11.5, Foreground = BrushTextPrimary, MinWidth = 24, TextAlignment = TextAlignment.Right, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(5, 0, 0, 0) };
+            tfControls.Children.Add(MakeClickableValueBadge(_scaleValText, _scaleSlider, 0.1, ""));
 
-            var flipLbl = new TextBlock { Text = "翻转", FontSize = 11.5, Foreground = BrushTextSecondary, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
-            Grid.SetColumn(flipLbl, 6);
-            tfRow2.Children.Add(flipLbl);
+            tfControls.Children.Add(new Border { Width = 1, Height = 14, Background = BrushDivider, Margin = new Thickness(10, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center });
 
+            // Group 3: Flip
+            tfControls.Children.Add(new TextBlock { Text = "翻转", FontSize = 11.5, Foreground = BrushTextSecondary, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
             _flipToggle = new CheckBox { Style = (Style)FindResource("FluentToggleStyle"), VerticalAlignment = VerticalAlignment.Center };
             _flipToggle.Checked += (s, e) => OnTransformControlChanged();
             _flipToggle.Unchecked += (s, e) => OnTransformControlChanged();
-            Grid.SetColumn(_flipToggle, 7);
-            tfRow2.Children.Add(_flipToggle);
+            tfControls.Children.Add(_flipToggle);
 
-            tfStack.Children.Add(tfRow2);
-            _transformBar.Child = tfStack;
-            Grid.SetRow(_transformBar, 4);
-            stageInner.Children.Add(_transformBar);
+            Grid.SetColumn(tfControls, 0);
+            tfGrid.Children.Add(tfControls);
+
+            var closeSelBtn = new Button
+            {
+                Style = (Style)FindResource("FluentGhostButtonStyle"),
+                Content = "完成",
+                Height = 24,
+                FontSize = 11.5,
+                Foreground = BrushAccentCyan,
+                Padding = new Thickness(8, 0, 8, 0),
+                Margin = new Thickness(6, 0, 0, 0)
+            };
+            closeSelBtn.Click += (s, e) => ClearSelectedComponent();
+            Grid.SetColumn(closeSelBtn, 1);
+            tfGrid.Children.Add(closeSelBtn);
+
+            _transformBar.Child = tfGrid;
+            transformFooter.Children.Add(_transformBar);
+
+            // Multi-selection bar (also exact 36px height)
+            _multiSelBar = new Border
+            {
+                Background = BrushSubTileBg,
+                BorderBrush = BrushSubTileBorder,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(10, 0, 6, 0),
+                Visibility = Visibility.Collapsed
+            };
+            var multiGrid = new Grid { VerticalAlignment = VerticalAlignment.Center };
+            multiGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            multiGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            _selCompNameText = new TextBlock
+            {
+                Text = "",
+                FontSize = 11.5,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = BrushAccentCyan,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            multiGrid.Children.Add(_selCompNameText);
+
+            var closeMultiBtn = new Button
+            {
+                Style = (Style)FindResource("FluentGhostButtonStyle"),
+                Content = "完成",
+                Height = 24,
+                FontSize = 11.5,
+                Foreground = BrushAccentCyan,
+                Padding = new Thickness(8, 0, 8, 0)
+            };
+            closeMultiBtn.Click += (s, e) => ClearSelectedComponent();
+            Grid.SetColumn(closeMultiBtn, 1);
+            multiGrid.Children.Add(closeMultiBtn);
+
+            _multiSelBar.Child = multiGrid;
+            transformFooter.Children.Add(_multiSelBar);
+
+            Grid.SetRow(transformFooter, 3);
+            stageInner.Children.Add(transformFooter);
 
             RefreshLayoutPresetListUi();
 
@@ -1002,21 +1085,21 @@ namespace RgbLite
             Grid.SetRow(stageCard, 1);
             centerGrid.Children.Add(stageCard);
 
-            // Bottom Global Control Bar (Brightness, FPS, Overlay, RAM Sync)
-            var ctrlCard = MakeCard(new Thickness(14, 11, 14, 11));
-            ctrlCard.Margin = new Thickness(0, 12, 0, 0);
-            var ctrlGrid = new Grid();
-            ctrlGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            ctrlGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            // Bottom Global Control Bar (Full-width Fluent brightness bar matching Win11 Quick Settings & macOS Control Center)
+            var ctrlCard = MakeCard(new Thickness(14, 10, 14, 10));
+            ctrlCard.Margin = new Thickness(0, 10, 0, 0);
 
-            // Brightness row
-            var brRow = new Grid { Margin = new Thickness(0, 0, 0, 10) };
-            brRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(68) });
+            var brRow = new Grid { VerticalAlignment = VerticalAlignment.Center };
+            brRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             brRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            brRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(46) });
+            brRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            brRow.Children.Add(new TextBlock { Text = "全局亮度", FontSize = 12.5, Foreground = BrushTextPrimary, VerticalAlignment = VerticalAlignment.Center });
-            _brightSlider = new Slider { Style = (Style)FindResource("FluentSliderStyle"), Minimum = 0, Maximum = 100, Value = _brightnessPct };
+            var brLbl = new TextBlock { Text = "全局亮度", FontSize = 12.5, Foreground = BrushTextPrimary, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+            Grid.SetColumn(brLbl, 0);
+            brRow.Children.Add(brLbl);
+
+            _brightSlider = new Slider { Style = (Style)FindResource("FluentSliderStyle"), Minimum = 0, Maximum = 100, Value = _brightnessPct, VerticalAlignment = VerticalAlignment.Center };
+            ConfigurePrecisionSlider(_brightSlider, 1, 5);
             _brightSlider.ValueChanged += (s, e) =>
             {
                 _brightnessPct = (int)Math.Round(_brightSlider.Value);
@@ -1030,80 +1113,13 @@ namespace RgbLite
             };
             Grid.SetColumn(_brightSlider, 1);
             brRow.Children.Add(_brightSlider);
-            _brightValText = new TextBlock { Text = _brightnessPct + "%", FontSize = 12.5, FontWeight = FontWeights.SemiBold, Foreground = BrushAccentCyan, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-            Grid.SetColumn(_brightValText, 2);
-            brRow.Children.Add(_brightValText);
-            Grid.SetRow(brRow, 0);
-            ctrlGrid.Children.Add(brRow);
 
-            // Toggles + Render/Send FPS row
-            var optRow = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            _brightValText = new TextBlock { Text = _brightnessPct + "%", FontSize = 12.5, FontWeight = FontWeights.SemiBold, Foreground = BrushAccentCyan, MinWidth = 40, TextAlignment = TextAlignment.Right, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+            var brightValBadge = MakeClickableValueBadge(_brightValText, _brightSlider, 1, "%");
+            Grid.SetColumn(brightValBadge, 2);
+            brRow.Children.Add(brightValBadge);
 
-            optRow.Children.Add(new TextBlock { Text = "渲染", FontSize = 12, Foreground = BrushTextSecondary, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
-            int rFpsIdx = _renderFps == 15 ? 0 : (_renderFps == 60 ? 2 : 1);
-            _renderFpsBox = new ComboBox
-            {
-                Style = (Style)FindResource("FluentComboBoxStyle"),
-                Width = 84,
-                ItemsSource = new object[] { "15 FPS", "30 FPS", "60 FPS" },
-                SelectedIndex = rFpsIdx,
-                Margin = new Thickness(0, 0, 12, 0),
-                ToolTip = "灯效动画的渲染帧率（默认 30 FPS 更省资源）"
-            };
-            _renderFpsBox.SelectionChanged += (s, e) =>
-            {
-                if (_suppressUiEvents) return;
-                int[] fpsArr = new int[] { 15, 30, 60 };
-                if (_renderFpsBox.SelectedIndex >= 0)
-                {
-                    _renderFps = fpsArr[_renderFpsBox.SelectedIndex];
-                    _settings.RenderFps = _renderFps;
-                    PushConfigToWebView();
-                    ScheduleSaveSettings();
-                }
-            };
-            optRow.Children.Add(_renderFpsBox);
-
-            optRow.Children.Add(new TextBlock { Text = "发包", FontSize = 12, Foreground = BrushTextSecondary, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
-            int fpsIdx = _targetFps == 15 ? 0 : (_targetFps == 60 ? 2 : 1);
-            _fpsBox = new ComboBox
-            {
-                Style = (Style)FindResource("FluentComboBoxStyle"),
-                Width = 84,
-                ItemsSource = new object[] { "15 FPS", "30 FPS", "60 FPS" },
-                SelectedIndex = fpsIdx,
-                Margin = new Thickness(0, 0, 14, 0),
-                ToolTip = "发送给 YICO 控制器与内存的硬件采样帧率"
-            };
-            _fpsBox.SelectionChanged += (s, e) =>
-            {
-                if (_suppressUiEvents) return;
-                int[] fpsArr = new int[] { 15, 30, 60 };
-                if (_fpsBox.SelectedIndex >= 0)
-                {
-                    _targetFps = fpsArr[_fpsBox.SelectedIndex];
-                    _settings.TargetFps = _targetFps;
-                    PushConfigToWebView();
-                    ScheduleSaveSettings();
-                }
-            };
-            optRow.Children.Add(_fpsBox);
-
-            optRow.Children.Add(new TextBlock { Text = "设备网格", FontSize = 12, Foreground = BrushTextSecondary, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
-            _overlayToggle = new CheckBox { Style = (Style)FindResource("FluentToggleStyle"), IsChecked = _showOverlay, Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
-            _overlayToggle.Checked += (s, e) => { _showOverlay = true; _settings.ShowOverlay = true; PushConfigToWebView(); ScheduleSaveSettings(); };
-            _overlayToggle.Unchecked += (s, e) => { _showOverlay = false; _settings.ShowOverlay = false; PushConfigToWebView(); ScheduleSaveSettings(); };
-            optRow.Children.Add(_overlayToggle);
-
-            optRow.Children.Add(new TextBlock { Text = "同步内存", FontSize = 12, Foreground = BrushTextSecondary, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
-            _ramToggle = new CheckBox { Style = (Style)FindResource("FluentToggleStyle"), IsChecked = _ramSyncEnabled, VerticalAlignment = VerticalAlignment.Center };
-            _ramToggle.Checked += (s, e) => { _ramSyncEnabled = true; _settings.RamSyncEnabled = true; ScheduleSaveSettings(); };
-            _ramToggle.Unchecked += (s, e) => { _ramSyncEnabled = false; _settings.RamSyncEnabled = false; ScheduleSaveSettings(); };
-            optRow.Children.Add(_ramToggle);
-
-            Grid.SetRow(optRow, 1);
-            ctrlGrid.Children.Add(optRow);
-            ctrlCard.Child = ctrlGrid;
+            ctrlCard.Child = brRow;
             Grid.SetRow(ctrlCard, 2);
             centerGrid.Children.Add(ctrlCard);
 
@@ -1111,7 +1127,7 @@ namespace RgbLite
             root.Children.Add(centerGrid);
 
             // =================================================================
-            // RIGHT PANEL: Dynamic Effect Parameters + Inline Save Preset Bar
+            // RIGHT PANEL: Clean Inspector (Dynamic Effect Parameters + Save Preset)
             // =================================================================
             var rightCard = MakeCard();
             var rightGrid = new Grid();
@@ -1133,11 +1149,10 @@ namespace RgbLite
             });
             var savePresetBtn = new Button
             {
-                Style = (Style)FindResource("FluentSubtleButtonStyle"),
+                Style = (Style)FindResource("FluentAccentButtonStyle"),
                 Content = "＋ 保存预设",
                 Height = 26,
                 FontSize = 11.5,
-                Foreground = BrushAccentCyan,
                 Padding = new Thickness(10, 0, 10, 0),
                 HorizontalAlignment = HorizontalAlignment.Right,
                 ToolTip = "将当前灯效及参数保存为预设"
@@ -1162,7 +1177,7 @@ namespace RgbLite
             var spSave = new StackPanel();
             spSave.Children.Add(new TextBlock { Text = "预设名称（同名将更新覆盖）", FontSize = 11, Foreground = BrushTextSecondary, Margin = new Thickness(0, 0, 0, 5) });
             _presetNameBox = new TextBox { Style = (Style)FindResource("FluentTextBoxStyle"), Height = 28, Margin = new Thickness(0, 0, 0, 6) };
-            _presetNameBox.KeyDown += (s, e) => { if (e.Key == Key.Enter) ConfirmSavePreset(); else if (e.Key == Key.Escape) _savePresetBar.Visibility = Visibility.Collapsed; };
+            _presetNameBox.KeyDown += (s, e) => { if (e.Key == Key.Enter) ConfirmSavePreset(); else if (e.Key == Key.Escape) ThemeManager.AnimateCollapse(_savePresetBar, -6, 110); };
             spSave.Children.Add(_presetNameBox);
             spSave.Children.Add(new TextBlock { Text = "切换预设时联动布局", FontSize = 11, Foreground = BrushTextSecondary, Margin = new Thickness(0, 0, 0, 4) });
             _presetLayoutBindBox = new ComboBox { Style = (Style)FindResource("FluentComboBoxStyle"), Height = 26, Margin = new Thickness(0, 0, 0, 7) };
@@ -1173,21 +1188,20 @@ namespace RgbLite
             saveBtnRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             var okSaveBtn = new Button
             {
-                Style = (Style)FindResource("FluentSubtleButtonStyle"),
+                Style = (Style)FindResource("FluentAccentButtonStyle"),
                 Content = "保存",
-                Height = 25,
-                Foreground = BrushAccentCyan
+                Height = 25
             };
             okSaveBtn.Click += (s, e) => ConfirmSavePreset();
             Grid.SetColumn(okSaveBtn, 0);
             saveBtnRow.Children.Add(okSaveBtn);
             var cancelSaveBtn = new Button
             {
-                Style = (Style)FindResource("FluentSubtleButtonStyle"),
+                Style = (Style)FindResource("FluentGhostButtonStyle"),
                 Content = "取消",
                 Height = 25
             };
-            cancelSaveBtn.Click += (s, e) => _savePresetBar.Visibility = Visibility.Collapsed;
+            cancelSaveBtn.Click += (s, e) => ThemeManager.AnimateCollapse(_savePresetBar, -6, 110);
             Grid.SetColumn(cancelSaveBtn, 2);
             saveBtnRow.Children.Add(cancelSaveBtn);
             spSave.Children.Add(saveBtnRow);
@@ -1214,6 +1228,45 @@ namespace RgbLite
             root.Children.Add(rightCard);
 
             Content = root;
+
+            // Global Ctrl+Z undo & Arrow-key precision nudge for selected canvas device(s)
+            PreviewKeyDown += (s, e) =>
+            {
+                var focused = Keyboard.FocusedElement;
+                if ((Keyboard.Modifiers & ModifierKeys.Control) != 0 && e.Key == Key.Z)
+                {
+                    if (!(focused is TextBox))
+                    {
+                        UndoLastLayoutEdit();
+                        e.Handled = true;
+                    }
+                    return;
+                }
+
+                if ((_transformBar.Visibility == Visibility.Visible || _multiSelBar.Visibility == Visibility.Visible) &&
+                    (e.Key == Key.Up || e.Key == Key.Down || e.Key == Key.Left || e.Key == Key.Right))
+                {
+                    if (focused is TextBox || focused is Slider || focused is ComboBox || focused is ComboBoxItem || focused is ListBox || focused is ListBoxItem)
+                        return;
+
+                    double step = (Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? 5.0 : 1.0;
+                    double dx = e.Key == Key.Left ? -step : (e.Key == Key.Right ? step : 0.0);
+                    double dy = e.Key == Key.Up ? -step : (e.Key == Key.Down ? step : 0.0);
+                    if (_webViewReady && _webView != null && _webView.CoreWebView2 != null)
+                    {
+                        string code = string.Format(
+                            System.Globalization.CultureInfo.InvariantCulture,
+                            "window.__rgbNudgeSelected && window.__rgbNudgeSelected({0:0.#}, {1:0.#});",
+                            dx, dy);
+                        _webView.CoreWebView2.ExecuteScriptAsync(code);
+                    }
+                    else if (_selectedComp != null)
+                    {
+                        ApplyNudgeToSelectedSingle(dx, dy);
+                    }
+                    e.Handled = true;
+                }
+            };
 
             if (!previewMode)
             {
@@ -1284,7 +1337,7 @@ namespace RgbLite
             {
                 if (_allEffects.Count > 2)
                 {
-                    _effectList.SelectedIndex = 2;
+                    _effectList.SelectedIndex = 0;
                     BuildParamsUi(_allEffects[2]);
                 }
             }
@@ -1393,6 +1446,44 @@ namespace RgbLite
                     else
                         SelectComponentById("");
                 }
+                else if (msg == "UNDO")
+                {
+                    UndoLastLayoutEdit();
+                }
+                else if (msg.StartsWith("NUDGE:"))
+                {
+                    // Arrow-key precision nudge from canvas: NUDGE:[{"id":"...","x":123.0,"y":56.0},...]
+                    var js = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+                    var items = js.Deserialize<List<Dictionary<string, object>>>(msg.Substring(6));
+                    if (items != null && items.Count > 0)
+                    {
+                        long now = Stopwatch.GetTimestamp();
+                        double elapsedMs = (now - _lastNudgeUndoTicks) * 1000.0 / Stopwatch.Frequency;
+                        if (_lastNudgeUndoTicks == 0 || elapsedMs > 500.0)
+                            PushLayoutUndoSnapshot();
+                        _lastNudgeUndoTicks = now;
+
+                        bool anyChanged = false;
+                        foreach (var it in items)
+                        {
+                            if (it == null || !it.ContainsKey("id") || !it.ContainsKey("x") || !it.ContainsKey("y")) continue;
+                            string id = Convert.ToString(it["id"]);
+                            double nx = Convert.ToDouble(it["x"], System.Globalization.CultureInfo.InvariantCulture);
+                            double ny = Convert.ToDouble(it["y"], System.Globalization.CultureInfo.InvariantCulture);
+                            foreach (var c in _layout.Components)
+                            {
+                                if (c.Id == id)
+                                {
+                                    c.X = Math.Round(nx, 1);
+                                    c.Y = Math.Round(ny, 1);
+                                    anyChanged = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (anyChanged && !_previewMode) _layout.SaveLayoutOnly(_baseDir);
+                    }
+                }
                 else if (msg.StartsWith("MM:"))
                 {
                     // Batch group drag on preview canvas: MM:[{"id":"...","x":123.4,"y":56.7},...]
@@ -1400,6 +1491,7 @@ namespace RgbLite
                     var items = js.Deserialize<List<Dictionary<string, object>>>(msg.Substring(3));
                     if (items != null && items.Count > 0)
                     {
+                        PushLayoutUndoSnapshot();
                         bool anyChanged = false;
                         foreach (var it in items)
                         {
@@ -1436,6 +1528,7 @@ namespace RgbLite
                             {
                                 if (c.Id == id)
                                 {
+                                    PushLayoutUndoSnapshot();
                                     c.X = Math.Round(nx, 1);
                                     c.Y = Math.Round(ny, 1);
                                     _layout.SaveLayoutOnly(_baseDir);
@@ -1449,16 +1542,115 @@ namespace RgbLite
             catch { }
         }
 
+        void ApplyNudgeToSelectedSingle(double dx, double dy)
+        {
+            if (_selectedComp == null) return;
+            long now = Stopwatch.GetTimestamp();
+            double elapsedMs = (now - _lastNudgeUndoTicks) * 1000.0 / Stopwatch.Frequency;
+            if (_lastNudgeUndoTicks == 0 || elapsedMs > 500.0)
+                PushLayoutUndoSnapshot();
+            _lastNudgeUndoTicks = now;
+
+            _selectedComp.X = Math.Round(Math.Max(-20, Math.Min(310, _selectedComp.X + dx)), 1);
+            _selectedComp.Y = Math.Round(Math.Max(-20, Math.Min(190, _selectedComp.Y + dy)), 1);
+            if (!_previewMode) _layout.SaveLayoutOnly(_baseDir);
+        }
+
         void ShowMultiSelectionState(int count)
         {
             _selectedComp = null;
-            _selCompNameText.Text = string.Format("已多选 {0} 个设备 · 拖动任意选中设备即可整体移动（Ctrl+点击可增减）", count);
-            _selCompNameText.Foreground = BrushAccentCyan;
-            _rotSlider.IsEnabled = false;
-            _scaleSlider.IsEnabled = false;
-            _flipToggle.IsEnabled = false;
-            _transformBar.IsEnabled = true;
-            _transformBar.Opacity = 1.0;
+            _selCompNameText.Text = string.Format("已多选 {0} 个设备 · 拖动或按方向键微调 · Ctrl+Z 撤回", count);
+            SetFooterMode(2);
+        }
+
+        // mode: 0 = clean empty 36px breathing slot, 1 = single device transform bar, 2 = multi-select bar
+        void SetFooterMode(int mode)
+        {
+            _transformBar.Visibility = mode == 1 ? Visibility.Visible : Visibility.Collapsed;
+            _multiSelBar.Visibility = mode == 2 ? Visibility.Visible : Visibility.Collapsed;
+            if (IsLoaded)
+            {
+                if (mode == 1) ThemeManager.AnimateEntrance(_transformBar, 4, 150);
+                else if (mode == 2) ThemeManager.AnimateEntrance(_multiSelBar, 4, 150);
+            }
+        }
+
+        void PushLayoutUndoSnapshot()
+        {
+            if (_layout == null) return;
+            var snap = CloneCurrentLayoutItems();
+            if (_layoutUndoStack.Count > 0 && AreLayoutSnapshotsEqual(_layoutUndoStack[_layoutUndoStack.Count - 1], snap))
+                return;
+            _layoutUndoStack.Add(snap);
+            if (_layoutUndoStack.Count > 50)
+                _layoutUndoStack.RemoveAt(0);
+        }
+
+        static bool AreLayoutSnapshotsEqual(List<LayoutItemDto> a, List<LayoutItemDto> b)
+        {
+            if (a == null || b == null || a.Count != b.Count) return false;
+            for (int i = 0; i < a.Count; i++)
+            {
+                if (a[i].Id != b[i].Id ||
+                    Math.Abs(a[i].X - b[i].X) > 0.01 ||
+                    Math.Abs(a[i].Y - b[i].Y) > 0.01 ||
+                    Math.Abs(a[i].Scale - b[i].Scale) > 0.005 ||
+                    Math.Abs(a[i].Rotation - b[i].Rotation) > 0.01 ||
+                    a[i].Flipped != b[i].Flipped)
+                    return false;
+            }
+            return true;
+        }
+
+        void UndoLastLayoutEdit()
+        {
+            if (_layoutUndoStack.Count == 0 || _layout == null) return;
+            var snap = _layoutUndoStack[_layoutUndoStack.Count - 1];
+            _layoutUndoStack.RemoveAt(_layoutUndoStack.Count - 1);
+
+            var byId = new Dictionary<string, LayoutItemDto>(StringComparer.OrdinalIgnoreCase);
+            foreach (var it in snap)
+                if (it != null && !string.IsNullOrEmpty(it.Id)) byId[it.Id] = it;
+
+            foreach (var c in _layout.Components)
+            {
+                LayoutItemDto dto;
+                if (byId.TryGetValue(c.Id, out dto))
+                {
+                    c.X = dto.X;
+                    c.Y = dto.Y;
+                    c.Scale = dto.Scale > 0 ? dto.Scale : 1.0;
+                    c.Rotation = dto.Rotation;
+                    c.Flipped = dto.Flipped;
+                }
+            }
+
+            if (!_previewMode) _layout.SaveLayoutOnly(_baseDir);
+
+            if (_selectedComp != null)
+            {
+                _suppressTransformEvents = true;
+                double rot = ChassisLayout.NormalizeDeg(_selectedComp.Rotation);
+                _rotSlider.Value = Math.Min(359, Math.Max(0, rot));
+                _rotValText.Text = Math.Round(rot).ToString("0") + "°";
+                _scaleSlider.Value = Math.Min(12.0, Math.Max(0.5, _selectedComp.Scale));
+                _scaleValText.Text = _selectedComp.Scale.ToString("0.0");
+                _flipToggle.IsChecked = _selectedComp.Flipped;
+                _suppressTransformEvents = false;
+            }
+
+            if (_webViewReady && _webView != null && _webView.CoreWebView2 != null)
+            {
+                string json = BuildLayoutJsJson();
+                _webView.CoreWebView2.ExecuteScriptAsync("window.__rgbReloadComps && window.__rgbReloadComps(" + json + ");");
+            }
+
+            if (_effectDescText != null)
+            {
+                _effectDescText.Text = _layoutUndoStack.Count > 0
+                    ? string.Format("已撤回上一步画布调整（还可撤回 {0} 步）", _layoutUndoStack.Count)
+                    : "已撤回上一步画布调整";
+            }
         }
 
         void SelectComponentById(string id)
@@ -1466,13 +1658,7 @@ namespace RgbLite
             if (string.IsNullOrEmpty(id))
             {
                 _selectedComp = null;
-                _selCompNameText.Text = "未选中设备 · 点击单选 / 空白处拖动框选 / Ctrl+点击多选";
-                _selCompNameText.Foreground = BrushTextSecondary;
-                _rotSlider.IsEnabled = true;
-                _scaleSlider.IsEnabled = true;
-                _flipToggle.IsEnabled = true;
-                _transformBar.IsEnabled = false;
-                _transformBar.Opacity = 0.5;
+                SetFooterMode(0);
                 return;
             }
             foreach (var c in _layout.Components)
@@ -1481,8 +1667,7 @@ namespace RgbLite
                 {
                     _selectedComp = c;
                     _suppressTransformEvents = true;
-                    _selCompNameText.Text = string.Format("选中设备：{0}  (黄圈 = 第1颗灯珠)", c.Name);
-                    _selCompNameText.Foreground = BrushAccentCyan;
+                    _transformBar.ToolTip = string.Format("当前选中：{0}（黄圈 = 第1颗灯珠 · Ctrl+Z 撤回）", c.Name);
                     double rot = ChassisLayout.NormalizeDeg(c.Rotation);
                     _rotSlider.Value = Math.Min(359, Math.Max(0, rot));
                     _rotValText.Text = Math.Round(rot).ToString("0") + "°";
@@ -1490,11 +1675,7 @@ namespace RgbLite
                     _scaleValText.Text = c.Scale.ToString("0.0");
                     _flipToggle.IsChecked = c.Flipped;
                     _suppressTransformEvents = false;
-                    _rotSlider.IsEnabled = true;
-                    _scaleSlider.IsEnabled = true;
-                    _flipToggle.IsEnabled = true;
-                    _transformBar.IsEnabled = true;
-                    _transformBar.Opacity = 1.0;
+                    SetFooterMode(1);
                     return;
                 }
             }
@@ -1503,13 +1684,7 @@ namespace RgbLite
         void ClearSelectedComponent()
         {
             _selectedComp = null;
-            _selCompNameText.Text = "未选中设备 · 点击单选 / 空白处拖动框选 / Ctrl+点击多选";
-            _selCompNameText.Foreground = BrushTextSecondary;
-            _rotSlider.IsEnabled = true;
-            _scaleSlider.IsEnabled = true;
-            _flipToggle.IsEnabled = true;
-            _transformBar.IsEnabled = false;
-            _transformBar.Opacity = 0.5;
+            SetFooterMode(0);
             if (_webViewReady && _webView != null && _webView.CoreWebView2 != null)
                 _webView.CoreWebView2.ExecuteScriptAsync("window.__rgbSelectComp && window.__rgbSelectComp('');");
         }
@@ -1517,6 +1692,8 @@ namespace RgbLite
         void RotateSelectedBy(double deltaDeg)
         {
             if (_selectedComp == null) return;
+            PushLayoutUndoSnapshot();
+            _lastTransformUndoTicks = Stopwatch.GetTimestamp();
             double next = ChassisLayout.NormalizeDeg(_selectedComp.Rotation + deltaDeg);
             _rotSlider.Value = Math.Min(359, Math.Max(0, next));
         }
@@ -1524,6 +1701,14 @@ namespace RgbLite
         void OnTransformControlChanged()
         {
             if (_suppressTransformEvents || _selectedComp == null) return;
+            long now = Stopwatch.GetTimestamp();
+            double elapsedMs = (now - _lastTransformUndoTicks) * 1000.0 / Stopwatch.Frequency;
+            if (_lastTransformUndoTicks == 0 || elapsedMs > 500.0)
+            {
+                PushLayoutUndoSnapshot();
+            }
+            _lastTransformUndoTicks = now;
+
             _selectedComp.Rotation = Math.Round(_rotSlider.Value);
             _selectedComp.Scale = Math.Round(_scaleSlider.Value, 1);
             _selectedComp.Flipped = _flipToggle.IsChecked == true;
@@ -1578,6 +1763,7 @@ namespace RgbLite
 
             lock (_frameLock)
             {
+                _solidKeepaliveMap = map;
                 _pendingCompRgb = map;
             }
             _frameSignal.Set();
@@ -1585,6 +1771,7 @@ namespace RgbLite
 
         void HardwareWorkerLoop()
         {
+            long lastDispatchTicks = 0;
             while (_running)
             {
                 int seekCh = _seekChannel;
@@ -1596,33 +1783,49 @@ namespace RgbLite
                 if (seekCh > 0 && _deviceMgr != null)
                 {
                     SendSeekPulseFrame(seekCh);
+                    lastDispatchTicks = Stopwatch.GetTimestamp();
                     continue;
                 }
 
                 Dictionary<string, byte[]> frameMap;
+                Dictionary<string, byte[]> keepaliveMap;
                 lock (_frameLock)
                 {
                     frameMap = _pendingCompRgb;
                     _pendingCompRgb = null;
+                    keepaliveMap = _solidKeepaliveMap;
                 }
 
                 if (frameMap != null && _deviceMgr != null)
                 {
                     _deviceMgr.DispatchFrame(_layout, frameMap, _ramSyncEnabled);
+                    lastDispatchTicks = Stopwatch.GetTimestamp();
+                }
+                else if (keepaliveMap != null && _deviceMgr != null)
+                {
+                    // Periodic ~2.2 Hz keepalive in Solid / Off mode so hardware MCUs (e.g. keyboards, controllers)
+                    // never time out and revert to onboard rainbow lighting
+                    long now = Stopwatch.GetTimestamp();
+                    double elapsedMs = (now - lastDispatchTicks) * 1000.0 / Stopwatch.Frequency;
+                    if (lastDispatchTicks == 0 || elapsedMs >= 450.0)
+                    {
+                        _deviceMgr.DispatchFrame(_layout, keepaliveMap, _ramSyncEnabled);
+                        lastDispatchTicks = now;
+                    }
                 }
             }
         }
 
         void SendSeekPulseFrame(int seekCh)
         {
-            // Smooth ~1.4 Hz cyan breathing wave on the target YICO channel (minimum 60 LEDs so even empty ports light up!)
+            // Smooth ~1.4 Hz cyan breathing wave on the target YICO channel (full single-channel limit: 132 LEDs)
             double t = Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
             double wave = 0.20 + 0.80 * (0.5 + 0.5 * Math.Sin(t * 2.0 * Math.PI * 1.4));
             byte g = (byte)Math.Round(215 * wave);
             byte b = (byte)Math.Round(255 * wave);
 
-            int[] counts = _layout.GetYicoChannelCounts();
-            int targetLeds = (seekCh >= 1 && seekCh <= 8) ? Math.Max(60, counts[seekCh - 1]) : 60;
+            const int YicoChannelMaxLeds = 132;
+            int targetLeds = YicoChannelMaxLeds;
 
             var seekLayout = new ChassisLayout();
             var seekComp = new LedComponent
@@ -1690,18 +1893,55 @@ namespace RgbLite
             foreach (int n in yicoCounts) _yicoTotalLeds += n;
         }
 
+        void SyncOverlayButtonVisual()
+        {
+            if (_overlayBtn == null) return;
+            _overlayBtn.Background = _showOverlay ? BrushTabActiveBg : MediaBrushes.Transparent;
+            _overlayBtn.Foreground = _showOverlay ? BrushAccentCyan : BrushTextSecondary;
+        }
+
+        void SyncQuickModeButtons()
+        {
+            bool isSolid = _currentEffect != null && _currentEffect.IsBuiltInSolid;
+            bool isOff = _currentEffect != null && _currentEffect.IsBuiltInOff;
+            if (_quickSolidBtn != null)
+            {
+                _quickSolidBtn.Background = isSolid ? BrushTabActiveBg : MediaBrushes.Transparent;
+                _quickSolidBtn.Foreground = isSolid ? BrushAccentCyan : BrushTextSecondary;
+            }
+            if (_quickOffBtn != null)
+            {
+                _quickOffBtn.Background = isOff ? BrushTabActiveBg : MediaBrushes.Transparent;
+                _quickOffBtn.Foreground = isOff ? BrushAccentCyan : BrushTextSecondary;
+            }
+        }
+
+        void SelectBuiltInEffect(bool turnOff)
+        {
+            EffectItem target = null;
+            foreach (var e in _allEffects)
+            {
+                if (turnOff ? e.IsBuiltInOff : e.IsBuiltInSolid) { target = e; break; }
+            }
+            if (target == null) return;
+            _activePreset = null;
+            _settings.LastPresetId = null;
+            _suppressUiEvents = true;
+            _effectList.SelectedItem = null;
+            _suppressUiEvents = false;
+            SelectEffect(target);
+            ScheduleSaveSettings();
+        }
+
         void FilterEffects()
         {
             string q = (_searchBox.Text ?? "").Trim();
-            if (q.Length == 0)
-            {
-                _effectList.ItemsSource = _allEffects;
-                return;
-            }
             var filtered = new List<EffectItem>();
             foreach (var e in _allEffects)
             {
-                if (e.Name.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                if (e.IsBuiltInSolid || e.IsBuiltInOff) continue;
+                if (q.Length == 0 ||
+                    e.Name.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 ||
                     (e.Description != null && e.Description.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0))
                     filtered.Add(e);
             }
@@ -1731,6 +1971,7 @@ namespace RgbLite
             string titlePrefix = _activePreset != null ? ("预设 · " + _activePreset.Name + "  (" + item.Name + ")") : item.Name;
             _effectTitleText.Text = titlePrefix;
             _effectDescText.Text = string.IsNullOrWhiteSpace(item.Description) ? (item.FilePath ?? "") : item.Description;
+            SyncQuickModeButtons();
 
             BuildParamsUi(item);
             if (_previewMode) return;
@@ -1747,6 +1988,7 @@ namespace RgbLite
                 return;
             }
 
+            lock (_frameLock) { _solidKeepaliveMap = null; }
             _solidPreviewBox.Visibility = Visibility.Collapsed;
             if (_webView != null) _webView.Visibility = Visibility.Visible;
             if (_inTray && !IsVisible)
@@ -1822,6 +2064,7 @@ namespace RgbLite
 
             lock (_frameLock)
             {
+                _solidKeepaliveMap = map;
                 _pendingCompRgb = map;
             }
             _frameSignal.Set();
@@ -1834,33 +2077,37 @@ namespace RgbLite
             if (item.IsBuiltInOff)
             {
                 _paramsPanel.Children.Add(new TextBlock { Text = "已关闭全部机箱与内存灯光。", FontSize = 12, Foreground = BrushTextSecondary });
+                if (IsLoaded) ThemeManager.AnimateEntrance(_paramsPanel, 8, 170);
                 return;
             }
 
             if (item.IsBuiltInSolid)
             {
                 AddSolidColorSwatches();
+                if (IsLoaded) ThemeManager.AnimateEntrance(_paramsPanel, 8, 170);
                 return;
             }
 
             if (item.Params.Count == 0)
             {
                 _paramsPanel.Children.Add(new TextBlock { Text = "该灯效没有额外可调参数。", FontSize = 12, Foreground = BrushTextSecondary });
+                if (IsLoaded) ThemeManager.AnimateEntrance(_paramsPanel, 8, 170);
                 return;
             }
 
-            foreach (var p in item.Params)
+            for (int pi = 0; pi < item.Params.Count; pi++)
             {
-                var param = p;
-                var box = new Border
+                var param = item.Params[pi];
+                if (pi > 0)
                 {
-                    Background = BrushSubTileBg,
-                    BorderBrush = BrushSubTileBorder,
-                    BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(6),
-                    Padding = new Thickness(10, 8, 10, 8),
-                    Margin = new Thickness(0, 0, 0, 8)
-                };
+                    _paramsPanel.Children.Add(new Border
+                    {
+                        Height = 1,
+                        Background = BrushDivider,
+                        Margin = new Thickness(0, 10, 0, 10)
+                    });
+                }
+
                 var sp = new StackPanel();
 
                 if (param.Type == "boolean")
@@ -1904,11 +2151,13 @@ namespace RgbLite
                 }
                 else if (param.Type == "color")
                 {
-                    var hdr = new Grid { Margin = new Thickness(0, 0, 0, 6) };
-                    hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                    hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                    hdr.Children.Add(new TextBlock { Text = param.Label, FontSize = 12, Foreground = BrushTextSecondary, VerticalAlignment = VerticalAlignment.Center });
+                    // Clean single-row Inspector color control (click swatch for HSV picker + quick palette)
+                    var row = new Grid();
+                    row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                    row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                    row.Children.Add(new TextBlock { Text = param.Label, FontSize = 12.5, Foreground = BrushTextPrimary, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 8, 0) });
 
+                    var colorCtrl = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
                     var swatch = new Border
                     {
                         Width = 22, Height = 22, CornerRadius = new CornerRadius(5),
@@ -1916,17 +2165,18 @@ namespace RgbLite
                         BorderThickness = new Thickness(1),
                         Background = TryParseHexBrush(param.CurrentValue),
                         Cursor = Cursors.Hand,
-                        ToolTip = "点击打开取色盘选择任意颜色"
+                        Margin = new Thickness(0, 0, 6, 0),
+                        ToolTip = "点击打开取色盘与快捷色板"
                     };
-                    Grid.SetColumn(swatch, 1);
-                    hdr.Children.Add(swatch);
-                    sp.Children.Add(hdr);
-
                     var hexBox = new TextBox
                     {
                         Style = (Style)FindResource("FluentTextBoxStyle"),
                         Text = param.CurrentValue,
-                        Height = 28
+                        Width = 74,
+                        Height = 24,
+                        FontSize = 11.5,
+                        Padding = new Thickness(6, 0, 6, 0),
+                        HorizontalContentAlignment = HorizontalAlignment.Center
                     };
                     hexBox.TextChanged += (s, e) =>
                     {
@@ -1945,26 +2195,11 @@ namespace RgbLite
                             hexBox.Text = pickedHex;
                         });
                     };
-                    sp.Children.Add(hexBox);
-
-                    // Quick color presets row
-                    var palette = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
-                    string[] presets = new string[] { "#00B8FF", "#FF1800", "#00FF88", "#A855F7", "#FFD000", "#FFFFFF", "#000000" };
-                    foreach (string hex in presets)
-                    {
-                        string hCopy = hex;
-                        var b = new Border
-                        {
-                            Width = 18, Height = 18, CornerRadius = new CornerRadius(4),
-                            Margin = new Thickness(0, 0, 5, 0),
-                            Background = TryParseHexBrush(hCopy),
-                            BorderBrush = BrushCardBorder, BorderThickness = new Thickness(1),
-                            Cursor = Cursors.Hand
-                        };
-                        b.MouseDown += (s, e) => { hexBox.Text = hCopy; };
-                        palette.Children.Add(b);
-                    }
-                    sp.Children.Add(palette);
+                    colorCtrl.Children.Add(swatch);
+                    colorCtrl.Children.Add(hexBox);
+                    Grid.SetColumn(colorCtrl, 1);
+                    row.Children.Add(colorCtrl);
+                    sp.Children.Add(row);
                 }
                 else // number slider
                 {
@@ -1972,44 +2207,212 @@ namespace RgbLite
                     if (!double.TryParse(param.CurrentValue, out cur)) cur = param.Min;
                     double min = param.Min;
                     double max = param.Max > param.Min ? param.Max : (min + 100);
-
-                    var hdr = new Grid { Margin = new Thickness(0, 0, 0, 4) };
-                    hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                    hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                    hdr.Children.Add(new TextBlock { Text = param.Label, FontSize = 12, Foreground = BrushTextSecondary });
-                    var valTxt = new TextBlock { Text = cur.ToString("0"), FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = BrushAccentCyan };
-                    Grid.SetColumn(valTxt, 1);
-                    hdr.Children.Add(valTxt);
-                    sp.Children.Add(hdr);
+                    double initVal = Math.Round(Math.Max(min, Math.Min(max, cur)));
 
                     var sl = new Slider
                     {
                         Style = (Style)FindResource("FluentSliderStyle"),
-                        Minimum = min, Maximum = max, Value = Math.Max(min, Math.Min(max, cur))
+                        Minimum = min,
+                        Maximum = max,
+                        Value = initVal
                     };
+                    ConfigurePrecisionSlider(sl, 1, Math.Max(1, Math.Round((max - min) / 10.0)));
+
+                    var hdr = new Grid { Margin = new Thickness(0, 0, 0, 5) };
+                    hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                    hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                    hdr.Children.Add(new TextBlock { Text = param.Label, FontSize = 12.5, Foreground = BrushTextPrimary, VerticalAlignment = VerticalAlignment.Center });
+                    var valTxt = new TextBlock { Text = initVal.ToString("0"), FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = BrushAccentCyan, VerticalAlignment = VerticalAlignment.Center };
+                    var valBadge = MakeClickableValueBadge(valTxt, sl, 1, "");
+                    Grid.SetColumn(valBadge, 1);
+                    hdr.Children.Add(valBadge);
+                    sp.Children.Add(hdr);
+
                     sl.ValueChanged += (s, e) =>
                     {
                         double v = Math.Round(sl.Value);
-                        valTxt.Text = v.ToString("0");
-                        param.CurrentValue = v.ToString("0");
+                        string vs = v.ToString("0");
+                        if (valTxt.Text == vs && param.CurrentValue == vs) return;
+                        valTxt.Text = vs;
+                        param.CurrentValue = vs;
                         PushParamToWebView(param);
                     };
-                    sp.Children.Add(sl);
+
+                    var slRow = new Grid();
+                    slRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                    slRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                    slRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+                    var minusBtn = new Button
+                    {
+                        Style = (Style)FindResource("FluentGhostButtonStyle"),
+                        Content = "−",
+                        Width = 20,
+                        Height = 20,
+                        FontSize = 13,
+                        Padding = new Thickness(0, -1, 0, 0),
+                        Margin = new Thickness(0, 0, 4, 0),
+                        HorizontalContentAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        ToolTip = "减少 1（Shift 点击 ±5，亦可在滑块上滚轮或按方向键微调）"
+                    };
+                    minusBtn.Click += (s, e) =>
+                    {
+                        double step = (Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? 5 : 1;
+                        sl.Value = Math.Max(min, Math.Round(sl.Value) - step);
+                    };
+                    Grid.SetColumn(minusBtn, 0);
+                    slRow.Children.Add(minusBtn);
+
+                    Grid.SetColumn(sl, 1);
+                    slRow.Children.Add(sl);
+
+                    var plusBtn = new Button
+                    {
+                        Style = (Style)FindResource("FluentGhostButtonStyle"),
+                        Content = "+",
+                        Width = 20,
+                        Height = 20,
+                        FontSize = 13,
+                        Padding = new Thickness(0, -1, 0, 0),
+                        Margin = new Thickness(4, 0, 0, 0),
+                        HorizontalContentAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        ToolTip = "增加 1（Shift 点击 ±5，亦可在滑块上滚轮或按方向键微调）"
+                    };
+                    plusBtn.Click += (s, e) =>
+                    {
+                        double step = (Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? 5 : 1;
+                        sl.Value = Math.Min(max, Math.Round(sl.Value) + step);
+                    };
+                    Grid.SetColumn(plusBtn, 2);
+                    slRow.Children.Add(plusBtn);
+
+                    sp.Children.Add(slRow);
                 }
 
-                box.Child = sp;
-                _paramsPanel.Children.Add(box);
+                _paramsPanel.Children.Add(sp);
             }
+
+            _paramsPanel.Children.Add(new Border
+            {
+                Height = 1,
+                Background = BrushDivider,
+                Margin = new Thickness(0, 12, 0, 8)
+            });
 
             var resetBtn = new Button
             {
-                Style = (Style)FindResource("FluentSubtleButtonStyle"),
+                Style = (Style)FindResource("FluentGhostButtonStyle"),
                 Content = "恢复此灯效默认参数",
                 Height = 28,
-                Margin = new Thickness(0, 2, 0, 8)
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 0, 0, 8)
             };
             resetBtn.Click += (s, e) => ResetCurrentEffectParams();
             _paramsPanel.Children.Add(resetBtn);
+            if (IsLoaded) ThemeManager.AnimateEntrance(_paramsPanel, 8, 170);
+        }
+
+        void ConfigurePrecisionSlider(Slider sl, double step, double largeStep)
+        {
+            if (sl == null) return;
+            sl.IsSnapToTickEnabled = true;
+            sl.TickFrequency = step;
+            sl.SmallChange = step;
+            sl.LargeChange = largeStep;
+            sl.Focusable = true;
+            sl.PreviewMouseLeftButtonDown += (s, e) => { sl.Focus(); };
+            sl.PreviewMouseWheel += (s, e) =>
+            {
+                double mul = (Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? 5.0 : 1.0;
+                double delta = (e.Delta > 0 ? step : -step) * mul;
+                double next = sl.Value + delta;
+                if (step >= 1.0)
+                    next = Math.Round(next / step) * step;
+                else
+                    next = Math.Round(next, 2);
+                next = Math.Max(sl.Minimum, Math.Min(sl.Maximum, next));
+                sl.Value = next;
+                e.Handled = true;
+            };
+        }
+
+        UIElement MakeClickableValueBadge(TextBlock valTxt, Slider sl, double step, string suffix)
+        {
+            var host = new Grid
+            {
+                HorizontalAlignment = valTxt.HorizontalAlignment,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = valTxt.Margin
+            };
+            valTxt.Margin = new Thickness(0);
+            valTxt.Cursor = Cursors.Hand;
+            valTxt.ToolTip = "点击直接输入精确数值（回车确认）";
+
+            var editBox = new TextBox
+            {
+                Style = (Style)FindResource("FluentTextBoxStyle"),
+                Width = double.NaN,
+                MinWidth = 24,
+                MaxWidth = 84,
+                Height = 21,
+                FontSize = 11.5,
+                Padding = new Thickness(6, 0, 6, 0),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+                VerticalContentAlignment = VerticalAlignment.Center,
+                Visibility = Visibility.Collapsed
+            };
+
+            bool editing = false;
+            Action<bool> finishEdit = commit =>
+            {
+                if (!editing) return;
+                editing = false;
+                if (commit)
+                {
+                    string raw = (editBox.Text ?? "").Trim();
+                    if (!string.IsNullOrEmpty(suffix) && raw.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                        raw = raw.Substring(0, raw.Length - suffix.Length).Trim();
+                    double parsed;
+                    if (double.TryParse(raw, out parsed))
+                    {
+                        if (step >= 1.0) parsed = Math.Round(parsed / step) * step;
+                        else parsed = Math.Round(parsed, 2);
+                        parsed = Math.Max(sl.Minimum, Math.Min(sl.Maximum, parsed));
+                        sl.Value = parsed;
+                    }
+                }
+                editBox.Visibility = Visibility.Collapsed;
+                valTxt.Visibility = Visibility.Visible;
+            };
+
+            valTxt.MouseLeftButtonDown += (s, e) =>
+            {
+                if (!sl.IsEnabled) return;
+                editing = true;
+                string curText = (valTxt.Text ?? "").Trim();
+                if (!string.IsNullOrEmpty(suffix) && curText.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                    curText = curText.Substring(0, curText.Length - suffix.Length).Trim();
+                editBox.Text = curText;
+                valTxt.Visibility = Visibility.Collapsed;
+                editBox.Visibility = Visibility.Visible;
+                editBox.Focus();
+                editBox.SelectAll();
+                e.Handled = true;
+            };
+
+            editBox.KeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Enter) { finishEdit(true); e.Handled = true; }
+                else if (e.Key == Key.Escape) { finishEdit(false); e.Handled = true; }
+            };
+            editBox.LostKeyboardFocus += (s, e) => finishEdit(true);
+
+            host.Children.Add(valTxt);
+            host.Children.Add(editBox);
+            return host;
         }
 
         void OpenColorPicker(string label, string currentHex, Action<string> onLiveColorChanged)
@@ -2267,7 +2670,7 @@ window.addEventListener('DOMContentLoaded', function() {
   };
 
   // Interactive device click-select, Ctrl toggle multi-select, marquee box-select & rigid group drag
-  var dragItems = [], dragStartX = 0, dragStartY = 0, dragMoved = false;
+  var dragItems = [], dragStartClientX = 0, dragStartClientY = 0, dragMoved = false;
   var dragMinX = 0, dragMaxX = 0, dragMinY = 0, dragMaxY = 0;
   var boxSelecting = false, boxStartX = 0, boxStartY = 0, boxCurX = 0, boxCurY = 0, boxBaseIds = [];
 
@@ -2304,7 +2707,7 @@ window.addEventListener('DOMContentLoaded', function() {
         notifySelection();
       }
 
-      // Begin rigid group drag for all currently selected enabled devices
+      // Begin rigid group drag for all currently selected enabled devices (anchored to client coords + 3px deadzone)
       dragItems = [];
       dragMinX = 9999; dragMaxX = -9999; dragMinY = 9999; dragMaxY = -9999;
       for (var k = 0; k < window.__rgbComps.length; k++) {
@@ -2317,7 +2720,7 @@ window.addEventListener('DOMContentLoaded', function() {
           if (sc.y > dragMaxY) dragMaxY = sc.y;
         }
       }
-      dragStartX = mx; dragStartY = my; dragMoved = false;
+      dragStartClientX = e.clientX; dragStartClientY = e.clientY; dragMoved = false;
     } else {
       // Clicked empty canvas -> start marquee box selection
       boxSelecting = true;
@@ -2338,12 +2741,15 @@ window.addEventListener('DOMContentLoaded', function() {
     var my = (e.clientY - r.top) * 200.0 / r.height;
 
     if (dragItems.length > 0) {
-      var dx = mx - dragStartX;
-      var dy = my - dragStartY;
+      var rawPxX = e.clientX - dragStartClientX;
+      var rawPxY = e.clientY - dragStartClientY;
+      if (!dragMoved && Math.abs(rawPxX) < 3 && Math.abs(rawPxY) < 3) return;
+      dragMoved = true;
+      var dx = rawPxX * 320.0 / r.width;
+      var dy = rawPxY * 200.0 / r.height;
       // Uniformly clamp dx/dy across the entire group so relative layout NEVER distorts near canvas edges!
       dx = Math.max(-20 - dragMinX, Math.min(310 - dragMaxX, dx));
       dy = Math.max(-20 - dragMinY, Math.min(190 - dragMaxY, dy));
-      if (Math.abs(dx) > 0.2 || Math.abs(dy) > 0.2) dragMoved = true;
       for (var i = 0; i < dragItems.length; i++) {
         var it = dragItems[i];
         it.comp.x = it.origX + dx;
@@ -2393,9 +2799,54 @@ window.addEventListener('DOMContentLoaded', function() {
     }
   });
 
-  // Ctrl+A inside canvas selects all enabled devices
+  window.__rgbNudgeSelected = function(dx, dy) {
+    if (!window.__rgbSelectedIds || window.__rgbSelectedIds.length === 0) return;
+    var targets = [];
+    var minX = 9999, maxX = -9999, minY = 9999, maxY = -9999;
+    for (var i = 0; i < window.__rgbComps.length; i++) {
+      var c = window.__rgbComps[i];
+      if (c.enabled !== false && isSelectedId(c.id)) {
+        targets.push(c);
+        if (c.x < minX) minX = c.x;
+        if (c.x > maxX) maxX = c.x;
+        if (c.y < minY) minY = c.y;
+        if (c.y > maxY) maxY = c.y;
+      }
+    }
+    if (targets.length === 0) return;
+    dx = Math.max(-20 - minX, Math.min(310 - maxX, dx));
+    dy = Math.max(-20 - minY, Math.min(190 - maxY, dy));
+    if (Math.abs(dx) < 0.01 && Math.abs(dy) < 0.01) return;
+    var batch = [];
+    for (var j = 0; j < targets.length; j++) {
+      var t = targets[j];
+      t.x = Number((t.x + dx).toFixed(1));
+      t.y = Number((t.y + dy).toFixed(1));
+      computeLedPoints(t);
+      batch.push({ id: t.id, x: t.x, y: t.y });
+    }
+    if (window.chrome && window.chrome.webview) {
+      window.chrome.webview.postMessage('NUDGE:' + JSON.stringify(batch));
+    }
+  };
+
+  // Ctrl+A selects all enabled devices, Ctrl+Z undoes, Arrow keys nudge selected device(s) by 1 (Shift = 5)
   window.addEventListener('keydown', function(e) {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'z' || e.key === 'Z')) {
+      e.preventDefault();
+      if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage('UNDO');
+      return;
+    }
     if (!window.__rgbShowOverlay) return;
+    if (window.__rgbSelectedIds.length > 0 &&
+        (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      e.preventDefault();
+      var step = e.shiftKey ? 5 : 1;
+      var dx = e.key === 'ArrowLeft' ? -step : (e.key === 'ArrowRight' ? step : 0);
+      var dy = e.key === 'ArrowUp' ? -step : (e.key === 'ArrowDown' ? step : 0);
+      window.__rgbNudgeSelected(dx, dy);
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && (e.key === 'a' || e.key === 'A')) {
       e.preventDefault();
       var all = [];
@@ -2584,12 +3035,16 @@ window.addEventListener('DOMContentLoaded', function() {
 
         void SwitchLeftTab(bool showPresets)
         {
+            bool changed = (showPresets && _presetsViewPanel.Visibility != Visibility.Visible) ||
+                           (!showPresets && _effectsViewPanel.Visibility != Visibility.Visible);
             _effectsViewPanel.Visibility = showPresets ? Visibility.Collapsed : Visibility.Visible;
             _presetsViewPanel.Visibility = showPresets ? Visibility.Visible : Visibility.Collapsed;
             _tabEffectsBtn.Background = showPresets ? MediaBrushes.Transparent : BrushTabActiveBg;
             _tabEffectsBtn.Foreground = showPresets ? BrushTextSecondary : BrushTextPrimary;
             _tabPresetsBtn.Background = showPresets ? BrushTabActiveBg : MediaBrushes.Transparent;
             _tabPresetsBtn.Foreground = showPresets ? BrushAccentCyan : BrushTextSecondary;
+            if (IsLoaded && changed)
+                ThemeManager.AnimateHorizontalEntrance(showPresets ? (UIElement)_presetsViewPanel : _effectsViewPanel, showPresets ? 10 : -10, 170);
         }
 
         void RefreshPresetListUi()
@@ -2634,7 +3089,7 @@ window.addEventListener('DOMContentLoaded', function() {
                 menu.Items.Add(new WF.ToolStripSeparator());
             }
             menu.Items.Add(new WF.ToolStripMenuItem("打开主界面", null, (s, e) => Dispatcher.Invoke(RestoreFromTray)));
-            menu.Items.Add(new WF.ToolStripMenuItem("一键关灯", null, (s, e) => Dispatcher.Invoke(() => { if (_allEffects.Count > 1) { _activePreset = null; _effectList.SelectedIndex = 1; } })));
+            menu.Items.Add(new WF.ToolStripMenuItem("一键关灯", null, (s, e) => Dispatcher.Invoke(() => SelectBuiltInEffect(true))));
             menu.Items.Add(new WF.ToolStripSeparator());
             menu.Items.Add(new WF.ToolStripMenuItem("退出", null, (s, e) => Dispatcher.Invoke(ExitApp)));
             _trayIcon.ContextMenuStrip = menu;
@@ -2716,7 +3171,7 @@ window.addEventListener('DOMContentLoaded', function() {
         void OpenSaveLayoutBar()
         {
             _layoutNameBox.Text = _activeLayoutPreset != null ? (_activeLayoutPreset.Name + " 副本") : "新布局";
-            _saveLayoutBar.Visibility = Visibility.Visible;
+            ThemeManager.AnimateReveal(_saveLayoutBar, -6, 160);
             _layoutNameBox.Focus();
             _layoutNameBox.SelectAll();
         }
@@ -2742,7 +3197,7 @@ window.addEventListener('DOMContentLoaded', function() {
                 SaveSettingsNow();
             }
 
-            _saveLayoutBar.Visibility = Visibility.Collapsed;
+            ThemeManager.AnimateCollapse(_saveLayoutBar, -6, 110);
             RefreshLayoutPresetListUi();
             _effectDescText.Text = (existing != null ? "已覆盖更新布局预设：" : "已保存新布局预设：") + target.Name;
         }
@@ -2864,7 +3319,7 @@ window.addEventListener('DOMContentLoaded', function() {
                 ? (_activePreset.LayoutPresetId ?? "")
                 : (_activeLayoutPreset != null ? _activeLayoutPreset.Id : "");
             RefreshPresetLayoutBindOptions(prefLayoutId);
-            _savePresetBar.Visibility = Visibility.Visible;
+            ThemeManager.AnimateReveal(_savePresetBar, -6, 160);
             _presetNameBox.Focus();
             _presetNameBox.SelectAll();
         }
@@ -2904,7 +3359,7 @@ window.addEventListener('DOMContentLoaded', function() {
             _presets.Save(_presetsPath);
             SaveSettingsNow();
 
-            _savePresetBar.Visibility = Visibility.Collapsed;
+            ThemeManager.AnimateCollapse(_savePresetBar, -6, 110);
             RefreshPresetListUi();
             _effectTitleText.Text = "预设 · " + target.Name + "  (" + _currentEffect.Name + ")";
             _effectDescText.Text = (existing != null ? "已更新预设：" : "已保存预设：") + target.Name +
@@ -2996,9 +3451,8 @@ window.addEventListener('DOMContentLoaded', function() {
             _brightSlider.Value = _brightnessPct;
             _brightValText.Text = _brightnessPct + "%";
             _targetFps = (preset.TargetFps == 15 || preset.TargetFps == 60) ? preset.TargetFps : 30;
-            _fpsBox.SelectedIndex = _targetFps == 15 ? 0 : (_targetFps == 60 ? 2 : 1);
             ParseHexToSolid(preset.SolidColorHex);
-            _effectList.SelectedItem = eff;
+            _effectList.SelectedItem = (eff.IsBuiltInSolid || eff.IsBuiltInOff) ? null : eff;
             _presetList.SelectedItem = preset;
             _suppressUiEvents = false;
 
@@ -3142,7 +3596,7 @@ window.addEventListener('DOMContentLoaded', function() {
             }
             else
             {
-                MessageBox.Show("未在当前系统注册表中找到 SignalRGB 布局配置。", "从 SignalRGB 导入", MessageBoxButton.OK, MessageBoxImage.Information);
+                ThemeManager.ShowFluentAlert(this, "从 SignalRGB 导入", "未在当前系统注册表中找到 SignalRGB 布局配置。");
             }
         }
 
@@ -3285,7 +3739,7 @@ window.addEventListener('DOMContentLoaded', function() {
                     }
                     catch (Exception ex)
                     {
-                        MessageBox.Show("导出失败: " + ex.Message, "导出配置", MessageBoxButton.OK, MessageBoxImage.Error);
+                        ThemeManager.ShowFluentAlert(this, "导出配置失败", "导出失败：" + ex.Message);
                     }
                 }
             }
@@ -3305,7 +3759,7 @@ window.addEventListener('DOMContentLoaded', function() {
                     string err;
                     if (!RgbPortableConfig.ImportFromFile(dlg.FileName, _baseDir, out loaded, out presets, out layoutPresets, out err))
                     {
-                        MessageBox.Show(err, "导入配置", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        ThemeManager.ShowFluentAlert(this, "导入配置失败", err);
                         return;
                     }
 
@@ -3361,30 +3815,32 @@ window.addEventListener('DOMContentLoaded', function() {
 
         void RebuildDevicePills()
         {
-            _devicePillsPanel.Children.Clear();
-            _devicePills.Clear();
+            UpdateDeviceSummaryPill();
+        }
+
+        void UpdateDeviceSummaryPill()
+        {
+            if (_deviceSummaryText == null || _deviceSummaryDot == null) return;
 
             if (_previewMode)
             {
-                Border d1, d2; TextBlock t1, t2;
-                var p1 = MakeStatusPill(out d1, out t1, "YICO 180灯"); d1.Background = BrushGreen;
-                var p2 = MakeStatusPill(out d2, out t2, "内存 16灯"); d2.Background = BrushGreen; p2.Margin = new Thickness(8, 0, 0, 0);
-                _devicePillsPanel.Children.Add(p1);
-                _devicePillsPanel.Children.Add(p2);
+                _deviceSummaryDot.Background = BrushGreen;
+                _deviceSummaryText.Text = "2 台设备在线 · 196 灯 ▸";
+                _deviceSummaryPill.ToolTip = "预览模式\n● YICO 180灯\n● 内存 16灯\n\n点击打开设备管理";
+                if (_sidebarDevBtn != null) _sidebarDevBtn.Content = "设备管理 (2)";
                 return;
             }
 
             var devs = _deviceMgr != null ? _deviceMgr.Devices : new List<IRgbDevice>();
             if (devs.Count == 0)
             {
-                Border d0; TextBlock t0;
-                var p0 = MakeStatusPill(out d0, out t0, "未加载插件");
-                d0.Background = BrushAmber;
-                _devicePillsPanel.Children.Add(p0);
+                _deviceSummaryDot.Background = BrushAmber;
+                _deviceSummaryText.Text = "未加载硬件插件 ▸";
+                _deviceSummaryPill.ToolTip = "Plugins 目录为空或未加载驱动插件，点击打开设备管理";
+                if (_sidebarDevBtn != null) _sidebarDevBtn.Content = "设备管理";
                 return;
             }
 
-            // Show YICO first if present for tidy visual order
             devs.Sort((a, b) =>
             {
                 int pa = a.Kind == "yico" ? 0 : (a.Kind == "ram" ? 1 : 2);
@@ -3393,16 +3849,34 @@ window.addEventListener('DOMContentLoaded', function() {
                 return cmp != 0 ? cmp : string.Compare(a.DisplayName, b.DisplayName, StringComparison.OrdinalIgnoreCase);
             });
 
-            for (int i = 0; i < devs.Count; i++)
+            int online = 0;
+            int totalLeds = 0;
+            if (_layout != null && _layout.Components != null)
             {
-                var dev = devs[i];
-                Border dot; TextBlock lbl;
-                var pill = MakeStatusPill(out dot, out lbl, dev.StatusText ?? dev.DisplayName);
-                pill.Margin = new Thickness(0, 0, 8, 4);
-                dot.Background = dev.IsConnected ? BrushGreen : (dev.Kind == "ram" ? BrushAmber : BrushRed);
-                _devicePillsPanel.Children.Add(pill);
-                _devicePills.Add(new DevicePillRef { Device = dev, Dot = dot, Label = lbl });
+                foreach (var c in _layout.Components)
+                {
+                    if (c != null && c.Enabled) totalLeds += c.LedCount;
+                }
             }
+
+            var tip = new StringBuilder();
+            foreach (var dev in devs)
+            {
+                if (dev.IsConnected) online++;
+                string status = (dev.Kind == "yico" && dev.IsConnected)
+                    ? ("YICO " + _yicoTotalLeds + "灯")
+                    : (dev.StatusText ?? dev.DisplayName);
+                tip.Append(dev.IsConnected ? "● " : "○ ");
+                tip.AppendLine(status);
+            }
+            tip.AppendLine();
+            tip.Append("点击打开设备管理");
+
+            _deviceSummaryDot.Background = online == devs.Count ? BrushGreen : (online > 0 ? BrushAmber : BrushRed);
+            _deviceSummaryText.Text = string.Format("{0}/{1} 设备在线 · {2} 灯 ▸", online, devs.Count, totalLeds);
+            _deviceSummaryPill.ToolTip = tip.ToString();
+            if (_sidebarDevBtn != null)
+                _sidebarDevBtn.Content = string.Format("设备管理 ({0}/{1})", online, devs.Count);
         }
 
         void UpdateStatusIndicators()
@@ -3416,17 +3890,9 @@ window.addEventListener('DOMContentLoaded', function() {
                 _fpsLastTicks = now;
             }
 
-            foreach (var p in _devicePills)
-            {
-                p.Dot.Background = p.Device.IsConnected ? BrushGreen : (p.Device.Kind == "ram" ? BrushAmber : BrushRed);
-                if (p.Device.Kind == "yico" && p.Device.IsConnected)
-                    p.Label.Text = "YICO " + _yicoTotalLeds + "灯";
-                else
-                    p.Label.Text = p.Device.StatusText ?? p.Device.DisplayName;
-            }
-
             if (!_inTray && IsVisible)
             {
+                UpdateDeviceSummaryPill();
                 _fpsMemText.Text = string.Format("320×200 · {0} FPS", _measuredFps);
             }
             if (_trayIcon != null)
@@ -3500,7 +3966,8 @@ window.addEventListener('DOMContentLoaded', function() {
         {
             string prevKey = _currentEffect != null ? _currentEffect.RelativeKey : null;
             _allEffects = EffectCatalog.Scan(_effectsRoot);
-            _countBadge.Text = Math.Max(0, _allEffects.Count - 2) + " 个特效";
+            if (_searchPlaceholder != null)
+                _searchPlaceholder.Text = string.Format("搜索 {0} 个灯效...", Math.Max(0, _allEffects.Count - 2));
 
             _suppressUiEvents = true;
             FilterEffects();
@@ -3594,14 +4061,15 @@ window.addEventListener('DOMContentLoaded', function() {
 
         void OpenSettingsDialog()
         {
+            double maxH = Math.Min(720.0, Math.Max(540.0, SystemParameters.WorkArea.Height * 0.88));
             var dlg = new Window
             {
                 Owner = this,
                 Title = "RgbLite 设置",
                 Icon = this.Icon,
-                Width = 540,
+                Width = 560,
                 SizeToContent = SizeToContent.Height,
-                MaxHeight = 560,
+                MaxHeight = maxH,
                 ResizeMode = ResizeMode.NoResize,
                 ShowInTaskbar = false,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
@@ -3612,67 +4080,88 @@ window.addEventListener('DOMContentLoaded', function() {
             dlg.SourceInitialized += (s, e) => ThemeManager.ApplyBackdropToWindow(dlg);
             dlg.KeyDown += (s, e) => { if (e.Key == Key.Escape) dlg.Close(); };
 
-            var root = new StackPanel { Margin = new Thickness(18, 14, 18, 16) };
+            var root = new StackPanel { Margin = new Thickness(18, 12, 18, 18) };
 
-            // --- Section 1: Startup & Tray ---
-            root.Children.Add(new TextBlock
+            Func<string, bool, TextBlock> makeSecHdr = (title, first) => new TextBlock
             {
-                Text = "启动与后台运行",
-                FontSize = 13,
+                Text = title,
+                FontSize = 12.5,
                 FontWeight = FontWeights.SemiBold,
-                Foreground = BrushTextPrimary,
-                Margin = new Thickness(0, 0, 0, 8)
-            });
+                Foreground = BrushTextSecondary,
+                Margin = new Thickness(2, first ? 0 : 14, 0, 6)
+            };
 
-            var startupCard = MakeCard(new Thickness(14, 10, 14, 10));
-            startupCard.Margin = new Thickness(0, 0, 0, 14);
+            Func<Border> makeGroupCard = () => new Border
+            {
+                Background = BrushCardBg,
+                BorderBrush = BrushCardBorder,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(0)
+            };
+
+            Func<Border> makeRowDivider = () => new Border
+            {
+                Height = 1,
+                Background = BrushDivider,
+                Margin = new Thickness(14, 0, 14, 0)
+            };
+
+            Func<string, TextBlock, UIElement, Grid> makeRow = (title, subTb, rightCtrl) =>
+            {
+                var g = new Grid { Margin = new Thickness(14, 10, 14, 10) };
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) };
+                left.Children.Add(new TextBlock { Text = title, FontSize = 13, Foreground = BrushTextPrimary });
+                if (subTb != null) left.Children.Add(subTb);
+                g.Children.Add(left);
+                Grid.SetColumn(rightCtrl, 1);
+                g.Children.Add(rightCtrl);
+                return g;
+            };
+
+            // =================================================================
+            // Section 1: Startup & Tray (Win11 SettingsCard / macOS Grouped List)
+            // =================================================================
+            root.Children.Add(makeSecHdr("启动与后台运行", true));
+            var startupCard = makeGroupCard();
             var stStack = new StackPanel();
 
             bool autoStartNow = RgbAutoStartManager.IsEnabled();
-            var statusHint = new TextBlock
+            var autoSub = new TextBlock
             {
-                Text = autoStartNow ? "已通过 Windows 计划任务启用免 UAC 开机自启" : "当前未启用开机自启动",
+                Text = autoStartNow
+                    ? "已通过 Windows 计划任务启用免 UAC 开机自启"
+                    : "登录 Windows 时以管理员权限无弹窗启动并自动亮灯",
                 FontSize = 11.5,
-                Foreground = autoStartNow ? BrushGreen : BrushTextSecondary,
-                Margin = new Thickness(0, 8, 0, 0)
+                Foreground = BrushTextSecondary,
+                Margin = new Thickness(0, 2, 0, 0),
+                TextTrimming = TextTrimming.CharacterEllipsis
             };
-
-            // Row 1: Auto-start
-            var autoRow = new Grid { Margin = new Thickness(0, 0, 0, 10) };
-            autoRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            autoRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var autoTxt = new StackPanel();
-            autoTxt.Children.Add(new TextBlock { Text = "开机自启动", FontSize = 13, Foreground = BrushTextPrimary });
-            autoTxt.Children.Add(new TextBlock { Text = "登录 Windows 时以管理员权限无弹窗启动，自动亮灯", FontSize = 11, Foreground = BrushTextSecondary, Margin = new Thickness(0, 2, 0, 0) });
-            autoRow.Children.Add(autoTxt);
             var autoToggle = new CheckBox
             {
                 Style = (Style)dlg.FindResource("FluentToggleStyle"),
                 IsChecked = autoStartNow,
                 VerticalAlignment = VerticalAlignment.Center
             };
-            Grid.SetColumn(autoToggle, 1);
-            autoRow.Children.Add(autoToggle);
-            stStack.Children.Add(autoRow);
+            stStack.Children.Add(makeRow("开机自启动", autoSub, autoToggle));
+            stStack.Children.Add(makeRowDivider());
 
-            // Row 2: Silent start
-            var silentRow = new Grid();
-            silentRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            silentRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var silentTxt = new StackPanel();
-            silentTxt.Children.Add(new TextBlock { Text = "静默启动到托盘", FontSize = 13, Foreground = BrushTextPrimary });
-            silentTxt.Children.Add(new TextBlock { Text = "启动时不弹出主窗口，直接后台自动播放上次预设/灯效", FontSize = 11, Foreground = BrushTextSecondary, Margin = new Thickness(0, 2, 0, 0) });
-            silentRow.Children.Add(silentTxt);
+            var silentSub = new TextBlock
+            {
+                Text = "启动时不弹出主窗口，后台自动恢复上次预设与灯效",
+                FontSize = 11.5,
+                Foreground = BrushTextSecondary,
+                Margin = new Thickness(0, 2, 0, 0)
+            };
             var silentToggle = new CheckBox
             {
                 Style = (Style)dlg.FindResource("FluentToggleStyle"),
                 IsChecked = _settings.SilentStart,
                 VerticalAlignment = VerticalAlignment.Center
             };
-            Grid.SetColumn(silentToggle, 1);
-            silentRow.Children.Add(silentToggle);
-            stStack.Children.Add(silentRow);
-            stStack.Children.Add(statusHint);
+            stStack.Children.Add(makeRow("静默启动到托盘", silentSub, silentToggle));
 
             Action applyStartupSettings = () =>
             {
@@ -3685,15 +4174,15 @@ window.addEventListener('DOMContentLoaded', function() {
                 string exePath = Process.GetCurrentProcess().MainModule.FileName;
                 if (RgbAutoStartManager.SetEnabled(enAuto, exePath, enSilent, out err))
                 {
-                    statusHint.Foreground = enAuto ? BrushGreen : BrushTextSecondary;
-                    statusHint.Text = enAuto
-                        ? (enSilent ? "已启用开机自启动（静默后台亮灯）" : "已启用开机自启动（登录后显示窗口）")
-                        : "已关闭开机自启动";
+                    autoSub.Foreground = BrushTextSecondary;
+                    autoSub.Text = enAuto
+                        ? (enSilent ? "已启用免 UAC 开机自启（静默后台亮灯）" : "已启用免 UAC 开机自启（登录后显示窗口）")
+                        : "登录 Windows 时以管理员权限无弹窗启动并自动亮灯";
                 }
                 else
                 {
-                    statusHint.Foreground = BrushRed;
-                    statusHint.Text = err ?? "更新开机自启动失败";
+                    autoSub.Foreground = BrushRed;
+                    autoSub.Text = err ?? "更新开机自启动失败";
                 }
             };
             autoToggle.Click += (s, e) => applyStartupSettings();
@@ -3707,42 +4196,121 @@ window.addEventListener('DOMContentLoaded', function() {
             startupCard.Child = stStack;
             root.Children.Add(startupCard);
 
-            // --- Section 2: Effects Folder ---
-            root.Children.Add(new TextBlock
-            {
-                Text = "灯效加载文件夹",
-                FontSize = 13,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = BrushTextPrimary,
-                Margin = new Thickness(0, 0, 0, 8)
-            });
+            // =================================================================
+            // Section 2: Performance & Sync (1 control per row, cleanly divided)
+            // =================================================================
+            root.Children.Add(makeSecHdr("性能与同步", false));
+            var perfCard = makeGroupCard();
+            var perfStack = new StackPanel();
 
-            var folderCard = MakeCard(new Thickness(14, 10, 14, 10));
-            folderCard.Margin = new Thickness(0, 0, 0, 14);
-            var fldStack = new StackPanel();
-            fldStack.Children.Add(new TextBlock
+            var dlgRenderFps = new ComboBox
             {
-                Text = "放入新的 SignalRGB HTML 灯效后，点击主界面灯效库右上角「↻」即可加载",
-                FontSize = 11,
-                Foreground = BrushTextSecondary,
-                Margin = new Thickness(0, 0, 0, 8)
-            });
-            var folderBox = new TextBox
-            {
-                Style = (Style)dlg.FindResource("FluentTextBoxStyle"),
-                Text = _effectsRoot,
-                IsReadOnly = true,
-                Height = 30,
-                Margin = new Thickness(0, 0, 0, 8)
+                Style = (Style)dlg.FindResource("FluentComboBoxStyle"),
+                Width = 92,
+                Height = 28,
+                ItemsSource = new object[] { "15 FPS", "30 FPS", "60 FPS" },
+                SelectedIndex = _renderFps == 15 ? 0 : (_renderFps == 60 ? 2 : 1),
+                VerticalAlignment = VerticalAlignment.Center
             };
-            fldStack.Children.Add(folderBox);
+            dlgRenderFps.SelectionChanged += (s, e) =>
+            {
+                int[] fpsArr = new int[] { 15, 30, 60 };
+                if (dlgRenderFps.SelectedIndex >= 0)
+                {
+                    _renderFps = fpsArr[dlgRenderFps.SelectedIndex];
+                    _settings.RenderFps = _renderFps;
+                    PushConfigToWebView();
+                    SaveSettingsNow();
+                }
+            };
+            perfStack.Children.Add(makeRow(
+                "灯效渲染帧率",
+                new TextBlock { Text = "HTML 特效画面的渲染频率，默认 30 FPS 兼顾流畅与低占用", FontSize = 11.5, Foreground = BrushTextSecondary, Margin = new Thickness(0, 2, 0, 0) },
+                dlgRenderFps));
+            perfStack.Children.Add(makeRowDivider());
 
-            var fldBtns = new StackPanel { Orientation = Orientation.Horizontal };
+            var dlgSendFps = new ComboBox
+            {
+                Style = (Style)dlg.FindResource("FluentComboBoxStyle"),
+                Width = 92,
+                Height = 28,
+                ItemsSource = new object[] { "15 FPS", "30 FPS", "60 FPS" },
+                SelectedIndex = _targetFps == 15 ? 0 : (_targetFps == 60 ? 2 : 1),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            dlgSendFps.SelectionChanged += (s, e) =>
+            {
+                int[] fpsArr = new int[] { 15, 30, 60 };
+                if (dlgSendFps.SelectedIndex >= 0)
+                {
+                    _targetFps = fpsArr[dlgSendFps.SelectedIndex];
+                    _settings.TargetFps = _targetFps;
+                    PushConfigToWebView();
+                    SaveSettingsNow();
+                }
+            };
+            perfStack.Children.Add(makeRow(
+                "硬件发包帧率",
+                new TextBlock { Text = "发送给灯控、键盘与外设的硬件采样同步频率", FontSize = 11.5, Foreground = BrushTextSecondary, Margin = new Thickness(0, 2, 0, 0) },
+                dlgSendFps));
+            perfStack.Children.Add(makeRowDivider());
+
+            var dlgRamToggle = new CheckBox
+            {
+                Style = (Style)dlg.FindResource("FluentToggleStyle"),
+                IsChecked = _ramSyncEnabled,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            dlgRamToggle.Checked += (s, e) => { _ramSyncEnabled = true; _settings.RamSyncEnabled = true; SaveSettingsNow(); };
+            dlgRamToggle.Unchecked += (s, e) => { _ramSyncEnabled = false; _settings.RamSyncEnabled = false; SaveSettingsNow(); };
+            perfStack.Children.Add(makeRow(
+                "同步内存条灯光",
+                new TextBlock { Text = "关闭后将暂停通过 SMBus 向 DDR5 内存条推送实时灯效", FontSize = 11.5, Foreground = BrushTextSecondary, Margin = new Thickness(0, 2, 0, 0) },
+                dlgRamToggle));
+
+            perfCard.Child = perfStack;
+            root.Children.Add(perfCard);
+
+            // =================================================================
+            // Section 3: Files & Extensions (honest non-editable path rows, compact 1-screen fit)
+            // =================================================================
+            root.Children.Add(makeSecHdr("目录与扩展", false));
+            var extCard = makeGroupCard();
+            var extStack = new StackPanel();
+
+            var pathSub = new TextBlock
+            {
+                Text = _effectsRoot,
+                ToolTip = _effectsRoot + "\n放入新的 SignalRGB HTML 灯效后，点击主界面灯效库「刷新」即可加载",
+                FontSize = 11.5,
+                Foreground = BrushTextSecondary,
+                Margin = new Thickness(0, 2, 0, 0),
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            var fldBtns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             var browseBtn = new Button
             {
                 Style = (Style)dlg.FindResource("FluentSubtleButtonStyle"),
-                Content = "浏览选择…",
-                Margin = new Thickness(0, 0, 8, 0)
+                Content = "更改…",
+                Height = 26,
+                Padding = new Thickness(10, 0, 10, 0),
+                Margin = new Thickness(0, 0, 4, 0)
+            };
+            var openFldBtn = new Button
+            {
+                Style = (Style)dlg.FindResource("FluentGhostButtonStyle"),
+                Content = "打开",
+                Height = 26,
+                Padding = new Thickness(8, 0, 8, 0),
+                Margin = new Thickness(0, 0, 2, 0)
+            };
+            var resetFldBtn = new Button
+            {
+                Style = (Style)dlg.FindResource("FluentGhostButtonStyle"),
+                Content = "恢复默认",
+                Height = 26,
+                Padding = new Thickness(8, 0, 8, 0),
+                IsEnabled = !string.Equals(_effectsRoot, RgbAppSettings.DefaultEffectsFolder, StringComparison.OrdinalIgnoreCase)
             };
             browseBtn.Click += (s, e) =>
             {
@@ -3752,18 +4320,12 @@ window.addEventListener('DOMContentLoaded', function() {
                     if (Directory.Exists(_effectsRoot)) fbd.SelectedPath = _effectsRoot;
                     if (fbd.ShowDialog() == WF.DialogResult.OK && !string.IsNullOrWhiteSpace(fbd.SelectedPath))
                     {
-                        folderBox.Text = fbd.SelectedPath;
                         ChangeEffectsFolder(fbd.SelectedPath);
+                        pathSub.Text = _effectsRoot;
+                        pathSub.ToolTip = _effectsRoot;
+                        resetFldBtn.IsEnabled = !string.Equals(_effectsRoot, RgbAppSettings.DefaultEffectsFolder, StringComparison.OrdinalIgnoreCase);
                     }
                 }
-            };
-            fldBtns.Children.Add(browseBtn);
-
-            var openFldBtn = new Button
-            {
-                Style = (Style)dlg.FindResource("FluentSubtleButtonStyle"),
-                Content = "打开文件夹",
-                Margin = new Thickness(0, 0, 8, 0)
             };
             openFldBtn.Click += (s, e) =>
             {
@@ -3774,47 +4336,30 @@ window.addEventListener('DOMContentLoaded', function() {
                 }
                 catch { }
             };
-            fldBtns.Children.Add(openFldBtn);
-
-            var resetFldBtn = new Button
-            {
-                Style = (Style)dlg.FindResource("FluentSubtleButtonStyle"),
-                Content = "恢复默认目录"
-            };
             resetFldBtn.Click += (s, e) =>
             {
-                string def = RgbAppSettings.DefaultEffectsFolder;
-                folderBox.Text = def;
-                ChangeEffectsFolder(def);
+                ChangeEffectsFolder(RgbAppSettings.DefaultEffectsFolder);
+                pathSub.Text = _effectsRoot;
+                pathSub.ToolTip = _effectsRoot;
+                resetFldBtn.IsEnabled = false;
             };
+            fldBtns.Children.Add(browseBtn);
+            fldBtns.Children.Add(openFldBtn);
             fldBtns.Children.Add(resetFldBtn);
+            extStack.Children.Add(makeRow("灯效加载目录", pathSub, fldBtns));
+            extStack.Children.Add(makeRowDivider());
 
-            fldStack.Children.Add(fldBtns);
-            folderCard.Child = fldStack;
-            root.Children.Add(folderCard);
-
-            // --- Section 3: Device Plugins (Route A) ---
-            root.Children.Add(new TextBlock
-            {
-                Text = "设备扩展插件",
-                FontSize = 13,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = BrushTextPrimary,
-                Margin = new Thickness(0, 0, 0, 8)
-            });
-
-            var plugCard = MakeCard(new Thickness(14, 10, 14, 10));
-            var plugStack = new StackPanel();
             var plugInfoText = new TextBlock
             {
                 FontSize = 11.5,
                 Foreground = BrushTextSecondary,
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 0, 0, 8)
+                Margin = new Thickness(0, 2, 0, 0),
+                TextWrapping = TextWrapping.Wrap
             };
             Action refreshPluginSummary = () =>
             {
                 var errs = new List<string>();
+                int loaded = _deviceMgr != null ? _deviceMgr.LoadedCount : 0;
                 if (_deviceMgr != null)
                 {
                     foreach (string note in _deviceMgr.PluginNotes)
@@ -3824,19 +4369,33 @@ window.addEventListener('DOMContentLoaded', function() {
                     }
                 }
                 plugInfoText.Text = errs.Count > 0
-                    ? ("部分插件加载失败：\n" + string.Join("\n", errs))
-                    : "将设备驱动脚本 (.cs) 放入 Plugins 目录后，点击「重新扫描插件」即可生效。";
+                    ? ("部分插件加载失败：" + string.Join("；", errs))
+                    : string.Format("已加载 {0} 个硬件驱动插件 · 放入 Plugins\\*.cs 后扫描生效", loaded);
                 plugInfoText.Foreground = errs.Count > 0 ? BrushRed : BrushTextSecondary;
             };
             refreshPluginSummary();
-            plugStack.Children.Add(plugInfoText);
 
-            var plugBtns = new StackPanel { Orientation = Orientation.Horizontal };
-            var openPlugBtn = new Button
+            var plugBtns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            var rescanPlugBtn = new Button
             {
                 Style = (Style)dlg.FindResource("FluentSubtleButtonStyle"),
-                Content = "打开 Plugins 目录",
-                Margin = new Thickness(0, 0, 8, 0)
+                Content = "重新扫描",
+                Height = 26,
+                Padding = new Thickness(10, 0, 10, 0),
+                Margin = new Thickness(0, 0, 4, 0)
+            };
+            rescanPlugBtn.Click += (s, e) =>
+            {
+                if (_deviceMgr != null) _deviceMgr.LoadPlugins(_pluginsDir, _baseDir);
+                RebuildDevicePills();
+                refreshPluginSummary();
+            };
+            var openPlugBtn = new Button
+            {
+                Style = (Style)dlg.FindResource("FluentGhostButtonStyle"),
+                Content = "打开目录",
+                Height = 26,
+                Padding = new Thickness(8, 0, 8, 0)
             };
             openPlugBtn.Click += (s, e) =>
             {
@@ -3847,24 +4406,12 @@ window.addEventListener('DOMContentLoaded', function() {
                 }
                 catch { }
             };
-            plugBtns.Children.Add(openPlugBtn);
-
-            var rescanPlugBtn = new Button
-            {
-                Style = (Style)dlg.FindResource("FluentSubtleButtonStyle"),
-                Content = "重新扫描插件"
-            };
-            rescanPlugBtn.Click += (s, e) =>
-            {
-                if (_deviceMgr != null) _deviceMgr.LoadPlugins(_pluginsDir, _baseDir);
-                RebuildDevicePills();
-                refreshPluginSummary();
-            };
             plugBtns.Children.Add(rescanPlugBtn);
+            plugBtns.Children.Add(openPlugBtn);
+            extStack.Children.Add(makeRow("硬件驱动插件", plugInfoText, plugBtns));
 
-            plugStack.Children.Add(plugBtns);
-            plugCard.Child = plugStack;
-            root.Children.Add(plugCard);
+            extCard.Child = extStack;
+            root.Children.Add(extCard);
 
             dlg.Content = new ScrollViewer
             {
@@ -4008,6 +4555,12 @@ window.addEventListener('DOMContentLoaded', function() {
                     byte rr, rg, rb;
                     if (TryParseHexColor(_settings.RamExitSolidHex, out rr, out rg, out rb))
                         _deviceMgr.SetKindSolidColor(_layout, "ram", rr, rg, rb);
+                }
+                if (_settings != null && _settings.GpuExitSolidEnabled)
+                {
+                    byte gr, gg, gb;
+                    if (TryParseHexColor(_settings.GpuExitSolidHex, out gr, out gg, out gb))
+                        _deviceMgr.SetKindSolidColor(_layout, "gigabyte_gpu", gr, gg, gb);
                 }
                 _deviceMgr.Dispose();
             }

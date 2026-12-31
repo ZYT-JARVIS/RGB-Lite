@@ -225,20 +225,50 @@ namespace RgbLite
             infoRow.Children.Add(hexStack);
             root.Children.Add(infoRow);
 
+            // 3.5 Quick preset swatches (moved out of main inspector to keep main UI clean)
+            var quickRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
+            string[] quickHexes = new string[] { "#00B8FF", "#FF1800", "#00FF88", "#A855F7", "#FFD000", "#FF5CA8", "#FFFFFF", "#000000" };
+            foreach (string qh in quickHexes)
+            {
+                string qCopy = qh;
+                byte qr, qg, qb;
+                TryParseHex(qCopy.TrimStart('#'), out qr, out qg, out qb);
+                var sw = new Border
+                {
+                    Width = 24,
+                    Height = 20,
+                    CornerRadius = new CornerRadius(4),
+                    Margin = new Thickness(0, 0, 6, 4),
+                    Background = new SolidColorBrush(Color.FromRgb(qr, qg, qb)),
+                    BorderThickness = new Thickness(1),
+                    Cursor = Cursors.Hand,
+                    ToolTip = qCopy
+                };
+                sw.SetResourceReference(Border.BorderBrushProperty, "SwatchBorderBrush");
+                sw.MouseLeftButtonDown += (s, e) =>
+                {
+                    RgbToHsv(qr, qg, qb, out _hue, out _sat, out _val);
+                    SyncVisuals(true, true);
+                };
+                quickRow.Children.Add(sw);
+            }
+            root.Children.Add(quickRow);
+
             // 4. Confirm / Cancel buttons
             var btnRow = new Grid();
             btnRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             btnRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
             btnRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
+            object accentBtnStyleObj = TryFindResource("FluentAccentButtonStyle");
             object btnStyleObj = TryFindResource("FluentSubtleButtonStyle");
             var okBtn = new Button
             {
                 Content = "确定",
                 Height = 30
             };
-            okBtn.SetResourceReference(Control.ForegroundProperty, "AccentBrush");
-            if (btnStyleObj is Style) okBtn.Style = (Style)btnStyleObj;
+            if (accentBtnStyleObj is Style) okBtn.Style = (Style)accentBtnStyleObj;
+            else if (btnStyleObj is Style) { okBtn.Style = (Style)btnStyleObj; okBtn.SetResourceReference(Control.ForegroundProperty, "AccentBrush"); }
             okBtn.Click += (s, e) => { _accepted = true; Close(); };
             Grid.SetColumn(okBtn, 0);
             btnRow.Children.Add(okBtn);

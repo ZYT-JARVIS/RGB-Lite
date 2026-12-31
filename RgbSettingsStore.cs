@@ -136,6 +136,8 @@ namespace RgbLite
         public bool RamExitSolidEnabled { get; set; }
         public string RamExitSolidHex { get; set; }
         public bool RamKeepLitOnSleep { get; set; }
+        public bool GpuExitSolidEnabled { get; set; }
+        public string GpuExitSolidHex { get; set; }
         public string SolidColorHex { get; set; }
         public bool SilentStart { get; set; }
         public Dictionary<string, Dictionary<string, string>> EffectParamsCache { get; set; }
@@ -188,6 +190,8 @@ namespace RgbLite
             RamExitSolidEnabled = false;
             RamExitSolidHex = "#FF1800";
             RamKeepLitOnSleep = false;
+            GpuExitSolidEnabled = false;
+            GpuExitSolidHex = "#FF1800";
             SolidColorHex = "#00B8FF";
             SilentStart = false;
             EffectParamsCache = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
@@ -213,6 +217,7 @@ namespace RgbLite
                     if (cfg.TargetFps != 15 && cfg.TargetFps != 30 && cfg.TargetFps != 60) cfg.TargetFps = 30;
                     if (string.IsNullOrWhiteSpace(cfg.SolidColorHex)) cfg.SolidColorHex = "#00B8FF";
                     if (string.IsNullOrWhiteSpace(cfg.RamExitSolidHex)) cfg.RamExitSolidHex = "#FF1800";
+                    if (string.IsNullOrWhiteSpace(cfg.GpuExitSolidHex)) cfg.GpuExitSolidHex = "#FF1800";
                     if (cfg.EffectParamsCache == null)
                         cfg.EffectParamsCache = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
                 }

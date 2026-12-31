@@ -1,9 +1,9 @@
 ﻿{
   "EffectsFolder": "Effects",
   "ComponentsFolder": "C:\\Users\\JARVIS\\Documents\\WhirlwindFX\\Components",
-  "LastEffectKey": "晴朗/晴朗.html",
-  "LastEffectName": "晴朗",
-  "LastPresetId": "d30b2482549d",
+  "LastEffectKey": "键盘触发水波Liquid/Liquid.html",
+  "LastEffectName": "Liquid",
+  "LastPresetId": "d8046fc6f95f",
   "ActiveLayoutPresetId": "cad761f61fae",
   "BrightnessPct": 100,
   "RenderFps": 30,
@@ -13,14 +13,16 @@
   "RamExitSolidEnabled": true,
   "RamExitSolidHex": "#FF1800",
   "RamKeepLitOnSleep": false,
+  "GpuExitSolidEnabled": true,
+  "GpuExitSolidHex": "#FF1800",
   "SolidColorHex": "#00B8FF",
   "SilentStart": false,
   "EffectParamsCache": {
     "毒药/毒药.html": {
       "bgColor": "#3a0900",
       "color1": "#ff4000",
-      "color2": "#ff1800",
-      "color3": "#ff1800",
+      "color2": "#FF1800",
+      "color3": "#FF1800",
       "speedRaw": "100"
     },
     "AA水平尺/AA水平尺.html": {
@@ -94,6 +96,19 @@
       "iWaveWidth": "20",
       "iSpeed": "10",
       "bReverse": "0"
+    },
+    "Christmas Tree/Christmas Tree.html": {
+      "size": "10",
+      "number": "50",
+      "multicolor": "1",
+      "kelvin": "5500",
+      "color1": "#ff0000",
+      "color2": "#001db3",
+      "color3": "#ff4000",
+      "color4": "#4100eb",
+      "color5": "#039609",
+      "enableBackground": "1",
+      "bgColor": "#000600"
     }
   }
 }

@@ -99,6 +99,14 @@
           "Scale": 3.6,
           "Rotation": 0,
           "Flipped": false
+        },
+        {
+          "Id": "gigabyte_gpu_main",
+          "X": 244.5,
+          "Y": 112.9,
+          "Scale": 0.5,
+          "Rotation": 0,
+          "Flipped": false
         }
       ]
     },
@@ -188,17 +196,25 @@
         },
         {
           "Id": "leobog_hi8_main",
-          "X": 152.7,
-          "Y": 82.3,
+          "X": 150.6,
+          "Y": 79.3,
           "Scale": 1.7,
           "Rotation": 0,
           "Flipped": false
         },
         {
           "Id": "mchose_magdock_main",
-          "X": 270,
-          "Y": 83.1,
+          "X": 267.9,
+          "Y": 80.1,
           "Scale": 3.6,
+          "Rotation": 0,
+          "Flipped": false
+        },
+        {
+          "Id": "gigabyte_gpu_main",
+          "X": 150.8,
+          "Y": 131.7,
+          "Scale": 0.5,
           "Rotation": 0,
           "Flipped": false
         }

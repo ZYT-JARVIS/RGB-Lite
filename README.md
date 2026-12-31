@@ -89,6 +89,7 @@ Get-ChildItem .\Plugins\*.cs | ForEach-Object {
 | `EneRamDriver.cs` | 光威 DDR5 内存 ×2 (ENE V2) | Intel PCH SMBus `0x71`/`0x73`（官方签名 PawnIO + `Modules\SmbusI801.bin`）；每条 8 灯，颜色顺序 **R, B, G**，~15 FPS 节流（65ms）；直控 `0x8020=1` + `0x8100`；实现 `IOnboardLightingDevice` 支持分条独立预览/写板载 Flash (`0x80A0=0xAA`)；唤醒时 `OnResume` 自动重申直控模式 |
 | `LeobogHI8Driver.cs` | LeobogHI8 75% 旋钮键盘 | USB HID (`VID 0x258A`, `PID 0x010C`, `MI_01`, `UsagePage 0xFF00`, `Usage 0x0001`, **`FeatLen >= 520`**)；520 字节 Feature Report（帧头 `06 08 00 00 01 00 7A 01` + 90×RGB）；实现 `IFixedGeometryDevice` 内置 80 键精确错位布局（`65×25`，空灯标 `(0,0)`） |
 | `MchoseMagDockDriver.cs` | MCHOSE MagDock 充电底座 | USB HID (`VID 0x3837`, `PID 0x1012`, `UsagePage 0xFF00`, `Usage 0x0001`, 65 字节 Output Report)；官方 M HUB `base-dock-rgb` 协议：`CMD 0x07` 捕获原状态、`CMD 0x27` 进/退 LightSync、`CMD 0x29` 实时推 12×RGB（最高 20 FPS，纯内存不写 Flash，退出/休眠自动恢复原灯效） |
+| `GigabyteGpuDriver.cs` | 技嘉 RTX 5060 Ti GAMING OC 16G 显卡 | 系统自带 `nvapi64.dll`（零外部 DLL），GPU 内部 I2C `port=1`、7-bit 地址 `0x75 (0xEA)` 官方 `LedEx` 协议；默认严格锁定实测型号（`PCI 2D0410DE` / `SUBSYS 41911458` + 官方三家 Holtek/Nuvoton/Sonix 固件 + SSID `0x4191` 全校验通过才发帧，自动适配 64B 定长与变长），日常同步发纯内存 `Sync [0x16, 0x01, 0x00, 0x06, 0x00, R, G, B]`（~20 FPS 节流 + 静态帧去重）；实现 `IOnboardLightingDevice` 支持设备管理中纯内存预览与二次确认写入开机默认 Flash (`0x13 0x01`)，退出自动纯内存恢复板载灯效 |
 | `ExampleHidDevice.cs.template` | 插件开发示例模板 | 供新增 HID 硬件驱动参考，后缀为 `.template`，运行时不会被编译加载 |
 
 ---
@@ -147,7 +148,7 @@ Get-ChildItem .\Plugins\*.cs | ForEach-Object {
    - 日常直控、退出保留纯色、睡眠处理均**严禁写入 Flash (`0x80A0 = 0xAA`)**，仅用户点击「写入开机默认 (Flash)」并二次确认时才允许写入。
    - 所有 SMBus 访问必须持有进程内锁 + 系统全局互斥锁 `Global\Access_SMBUS.HTP.Method`。
    - 退出/睡眠写最终纯色前，必须先停止/暂停 `HardwareWorkerLoop` 并避开 `EneRamDriver` 的 65ms SMBus 节流，防止尾帧覆盖或丢包（已在 `ExitApp()` 和 `DeviceManager.SetKindSolidColor()` 中处理）。
-6. **永久排除设备**：严禁探测或写入技嘉 RTX 5060 Ti 显卡的未公开 I2C RGB 寄存器（有锁死风险）。
+6. **技嘉显卡 I2C 安全红线**：`GigabyteGpuDriver.cs` 默认开启 `StrictVerifiedModelOnly = true`，必须完整通过 PCI `DevId=0x2D0410DE` + `SubVendor=0x1458` + `SubSys=0x4191` + 只读 `[0x10, 0x01]` 官方 LedEx 固件（`Holtek / Nuvoton / Sonix`）+ `[0x11, 0x01]` SSID=`0x4191` 全部校验后才允许发送任何灯光指令（换其他型号/品牌显卡自动跳过零写入）；日常同步、预览、退出恢复均**严禁调用 `0x13 0x01`（`LedSave`）**，仅在用户于设备管理点击「写入开机默认 (Flash)」并二次确认时才触发。
 7. **合规性**：仅使用官方签名 PawnIO 驱动与官方签名 `Modules\*.bin`，不绕过 UAC。
 
 ---

@@ -43,7 +43,7 @@ namespace RgbLite
         readonly StackPanel _deviceListPanel;
         readonly TextBlock _detailTitleText;
         readonly TextBlock _detailSubText;
-        readonly Button _stopSeekBtn;
+        readonly StackPanel _detailHeaderActions;
         readonly StackPanel _detailBodyPanel;
 
         static readonly SolidColorBrush BrushGreen = Freeze(new SolidColorBrush(Color.FromRgb(46, 178, 114)));
@@ -125,12 +125,17 @@ namespace RgbLite
             Grid.SetRow(devScroll, 1);
             leftGrid.Children.Add(devScroll);
 
+            var leftFooter = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
+            var leftDiv = new Border { Height = 1, Margin = new Thickness(0, 0, 0, 8) };
+            leftDiv.SetResourceReference(Border.BackgroundProperty, "DividerBrush");
+            leftFooter.Children.Add(leftDiv);
+
             var rescanBtn = new Button
             {
-                Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                Content = "↻ 重新扫描硬件插件",
-                Height = 30,
-                Margin = new Thickness(0, 10, 0, 0)
+                Style = (Style)FindResource("FluentGhostButtonStyle"),
+                Content = "重新扫描硬件插件",
+                Height = 28,
+                HorizontalContentAlignment = HorizontalAlignment.Center
             };
             rescanBtn.Click += (s, e) =>
             {
@@ -138,46 +143,37 @@ namespace RgbLite
                 if (_onRescanPlugins != null) _onRescanPlugins();
                 RebuildAll();
             };
-            Grid.SetRow(rescanBtn, 2);
-            leftGrid.Children.Add(rescanBtn);
+            leftFooter.Children.Add(rescanBtn);
+            Grid.SetRow(leftFooter, 2);
+            leftGrid.Children.Add(leftFooter);
 
             leftCard.Child = leftGrid;
             Grid.SetColumn(leftCard, 0);
             root.Children.Add(leftCard);
 
             // =========================================================
-            // RIGHT: Channel & Sub-Device Editor
+            // RIGHT: Channel & Sub-Device Editor (Borderless header + Fluent grouped cards)
             // =========================================================
-            var rightCard = MakeCard(new Thickness(14));
             var rightGrid = new Grid();
             rightGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             rightGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-            var detailHdr = new Grid { Margin = new Thickness(0, 0, 0, 12) };
+            var detailHdr = new Grid { Margin = new Thickness(2, 2, 2, 12) };
             detailHdr.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             detailHdr.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            var hdrCol = new StackPanel();
-            _detailTitleText = new TextBlock { FontSize = 15, FontWeight = FontWeights.SemiBold };
+            var hdrCol = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+            _detailTitleText = new TextBlock { FontSize = 16.5, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
             _detailTitleText.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
-            _detailSubText = new TextBlock { FontSize = 11.5, Margin = new Thickness(0, 2, 0, 0) };
+            _detailSubText = new TextBlock { FontSize = 11.5, Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
             _detailSubText.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
             hdrCol.Children.Add(_detailTitleText);
             hdrCol.Children.Add(_detailSubText);
             detailHdr.Children.Add(hdrCol);
 
-            _stopSeekBtn = new Button
-            {
-                Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                Content = "停止定位闪烁",
-                Height = 28,
-                Visibility = Visibility.Collapsed,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            _stopSeekBtn.SetResourceReference(Control.ForegroundProperty, "AccentBrush");
-            _stopSeekBtn.Click += (s, e) => ToggleSeekChannel(0);
-            Grid.SetColumn(_stopSeekBtn, 1);
-            detailHdr.Children.Add(_stopSeekBtn);
+            _detailHeaderActions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(_detailHeaderActions, 1);
+            detailHdr.Children.Add(_detailHeaderActions);
 
             Grid.SetRow(detailHdr, 0);
             rightGrid.Children.Add(detailHdr);
@@ -188,9 +184,8 @@ namespace RgbLite
             Grid.SetRow(bodyScroll, 1);
             rightGrid.Children.Add(bodyScroll);
 
-            rightCard.Child = rightGrid;
-            Grid.SetColumn(rightCard, 2);
-            root.Children.Add(rightCard);
+            Grid.SetColumn(rightGrid, 2);
+            root.Children.Add(rightGrid);
 
             Content = root;
             RebuildAll();
@@ -247,62 +242,83 @@ namespace RgbLite
                 string kind = item.Item1;
                 bool isSel = string.Equals(_selectedDeviceKind, kind, StringComparison.OrdinalIgnoreCase);
 
-                var card = new Border
-                {
-                    CornerRadius = new CornerRadius(6),
-                    Padding = new Thickness(10, 9, 10, 9),
-                    Margin = new Thickness(0, 0, 0, 6),
-                    BorderThickness = new Thickness(1),
-                    Cursor = Cursors.Hand
-                };
+                // Fluent NavigationView / macOS Sidebar borderless item with 3px left Accent pill
+                var rowHost = new Grid { Margin = new Thickness(0, 0, 0, 3), Cursor = Cursors.Hand };
+                var bg = new Border { CornerRadius = new CornerRadius(5) };
                 if (isSel)
-                {
-                    card.SetResourceReference(Border.BackgroundProperty, "ListSelectedBrush");
-                    card.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
-                }
+                    bg.SetResourceReference(Border.BackgroundProperty, "ListSelectedBrush");
                 else
-                {
-                    card.SetResourceReference(Border.BackgroundProperty, "SubTileBgBrush");
-                    card.SetResourceReference(Border.BorderBrushProperty, "SubTileBorderBrush");
-                }
+                    bg.Background = Brushes.Transparent;
+                rowHost.Children.Add(bg);
 
-                var g = new Grid();
+                var hoverBg = new Border { CornerRadius = new CornerRadius(5), Opacity = 0, IsHitTestVisible = false };
+                hoverBg.SetResourceReference(Border.BackgroundProperty, "ListHoverBrush");
+                rowHost.Children.Add(hoverBg);
+
+                rowHost.MouseEnter += (s, e) => { if (!isSel) ThemeManager.AnimateOpacity(hoverBg, 1.0, 100); };
+                rowHost.MouseLeave += (s, e) => { if (!isSel) ThemeManager.AnimateOpacity(hoverBg, 0.0, 140); };
+
+                var g = new Grid { Margin = new Thickness(10, 8, 10, 8) };
                 g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
+                if (isSel)
+                {
+                    var pill = new Border
+                    {
+                        Width = 3,
+                        Height = 16,
+                        CornerRadius = new CornerRadius(1.5),
+                        HorizontalAlignment = HorizontalAlignment.Left,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        Margin = new Thickness(2, 0, 0, 0),
+                        IsHitTestVisible = false
+                    };
+                    pill.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
+                    rowHost.Children.Add(pill);
+                }
+
                 var dot = new Border
                 {
-                    Width = 8, Height = 8, CornerRadius = new CornerRadius(4),
+                    Width = 7, Height = 7, CornerRadius = new CornerRadius(3.5),
                     Background = item.Item4 ? BrushGreen : (kind == "ram" ? BrushAmber : BrushRed),
                     VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(0, 0, 9, 0)
+                    Margin = new Thickness(2, 0, 9, 0)
                 };
                 g.Children.Add(dot);
 
                 var txt = new StackPanel();
-                var nameTb = new TextBlock { Text = item.Item2, FontSize = 12.5, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
-                nameTb.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
-                var subTb = new TextBlock { Text = item.Item3, FontSize = 11, Margin = new Thickness(0, 2, 0, 0) };
+                var nameTb = new TextBlock
+                {
+                    Text = item.Item2,
+                    FontSize = 12.5,
+                    FontWeight = isSel ? FontWeights.SemiBold : FontWeights.Normal,
+                    TextTrimming = TextTrimming.CharacterEllipsis
+                };
+                nameTb.SetResourceReference(TextBlock.ForegroundProperty, isSel ? "TextPrimaryBrush" : "TextListBrush");
+                var subTb = new TextBlock { Text = item.Item3, FontSize = 11, Margin = new Thickness(0, 1, 0, 0) };
                 subTb.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
                 txt.Children.Add(nameTb);
                 txt.Children.Add(subTb);
                 Grid.SetColumn(txt, 1);
                 g.Children.Add(txt);
 
-                card.Child = g;
-                card.MouseLeftButtonDown += (s, e) =>
+                rowHost.Children.Add(g);
+                rowHost.MouseLeftButtonDown += (s, e) =>
                 {
+                    if (string.Equals(_selectedDeviceKind, kind, StringComparison.OrdinalIgnoreCase)) return;
                     _selectedDeviceKind = kind;
                     RebuildAll();
+                    if (IsLoaded) ThemeManager.AnimateEntrance(_detailBodyPanel, 8, 170);
                 };
-                _deviceListPanel.Children.Add(card);
+                _deviceListPanel.Children.Add(rowHost);
             }
         }
 
         void RebuildDetailPanel()
         {
             _detailBodyPanel.Children.Clear();
-            _stopSeekBtn.Visibility = _activeSeekChannel > 0 ? Visibility.Visible : Visibility.Collapsed;
+            _detailHeaderActions.Children.Clear();
 
             if (_selectedDeviceKind == "yico")
                 BuildYicoChannelsView();
@@ -312,25 +328,57 @@ namespace RgbLite
                 BuildGenericPluginView(_selectedDeviceKind);
         }
 
+        Border MakeRowDivider(double insetH = 14)
+        {
+            var d = new Border { Height = 1, Margin = new Thickness(insetH, 0, insetH, 0) };
+            d.SetResourceReference(Border.BackgroundProperty, "DividerBrush");
+            return d;
+        }
+
+        TextBlock MakeSectionHeader(string title, double topMargin = 14)
+        {
+            var tb = new TextBlock
+            {
+                Text = title,
+                FontSize = 12.5,
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(2, topMargin, 0, 6)
+            };
+            tb.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+            return tb;
+        }
+
         void BuildYicoChannelsView()
         {
             int total = _layout.TotalYicoLeds();
-            _detailTitleText.Text = "YICO 08 ELITE · 8 通道子设备管理";
-            _detailSubText.Text = string.Format("总计 {0} / {1} LED · 单通道上限 {2} LED · 每个设备均绑定独立 Components\\*.json 模型",
-                total, YicoTotalMaxLeds, YicoChannelMaxLeds);
+            _detailTitleText.Text = "YICO 08 ELITE";
+            _detailSubText.Text = string.IsNullOrEmpty(_modelReloadNotice)
+                ? string.Format("{0} / {1} LED · 8 通道（单通道上限 {2} LED）", total, YicoTotalMaxLeds, YicoChannelMaxLeds)
+                : _modelReloadNotice;
 
-            // Standalone Components library toolbar
-            var toolsBar = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
+            // Header top-right lightweight actions (no bulky second toolbar row!)
+            if (_activeSeekChannel > 0)
+            {
+                var stopBtn = new Button
+                {
+                    Style = (Style)FindResource("FluentAccentButtonStyle"),
+                    Content = "停止定位",
+                    Height = 26,
+                    FontSize = 11.5,
+                    Margin = new Thickness(0, 0, 6, 0)
+                };
+                stopBtn.Click += (s, e) => ToggleSeekChannel(0);
+                _detailHeaderActions.Children.Add(stopBtn);
+            }
 
             var openCompBtn = new Button
             {
-                Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                Content = "打开 Components 模型目录",
-                Height = 27,
+                Style = (Style)FindResource("FluentGhostButtonStyle"),
+                Content = "模型目录",
+                Height = 26,
                 FontSize = 11.5,
-                Padding = new Thickness(10, 0, 10, 0),
-                Margin = new Thickness(0, 0, 8, 4),
-                ToolTip = "打开本地 Components 文件夹，直接放入或编辑 SignalRGB 兼容的 .json 布局文件"
+                Margin = new Thickness(0, 0, 2, 0),
+                ToolTip = "打开本地 Components 文件夹，放入或编辑 SignalRGB 兼容的 .json 布局文件"
             };
             openCompBtn.Click += (s, e) =>
             {
@@ -342,17 +390,15 @@ namespace RgbLite
                 }
                 catch { }
             };
-            toolsBar.Children.Add(openCompBtn);
+            _detailHeaderActions.Children.Add(openCompBtn);
 
             var reloadBtn = new Button
             {
-                Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                Content = "↻ 重载模型 JSON",
-                Height = 27,
+                Style = (Style)FindResource("FluentGhostButtonStyle"),
+                Content = "重载模型",
+                Height = 26,
                 FontSize = 11.5,
-                Padding = new Thickness(10, 0, 10, 0),
-                Margin = new Thickness(0, 0, 10, 4),
-                ToolTip = "手动编辑了 Components\\*.json 后，点此立即刷新全部引用设备的灯珠坐标（保留画布摆位）"
+                ToolTip = "手动编辑 Components\\*.json 后刷新全部引用设备的灯珠坐标（保留画布摆位）"
             };
             reloadBtn.SetResourceReference(Control.ForegroundProperty, "AccentBrush");
             reloadBtn.Click += (s, e) =>
@@ -361,20 +407,7 @@ namespace RgbLite
                 _modelReloadNotice = string.Format("已重载 {0} 个设备的本地模型 JSON（画布摆位已保留）", cnt);
                 NotifyLayoutChanged(true);
             };
-            toolsBar.Children.Add(reloadBtn);
-
-            if (!string.IsNullOrEmpty(_modelReloadNotice))
-            {
-                toolsBar.Children.Add(new TextBlock
-                {
-                    Text = _modelReloadNotice,
-                    FontSize = 11.5,
-                    Foreground = BrushGreen,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(0, 0, 0, 4)
-                });
-            }
-            _detailBodyPanel.Children.Add(toolsBar);
+            _detailHeaderActions.Children.Add(reloadBtn);
 
             for (int ch = 1; ch <= 8; ch++)
             {
@@ -386,18 +419,18 @@ namespace RgbLite
 
                 var chCard = new Border
                 {
-                    CornerRadius = new CornerRadius(6),
+                    CornerRadius = new CornerRadius(8),
                     BorderThickness = new Thickness(1),
-                    Padding = new Thickness(12, 9, 12, 9),
+                    Padding = new Thickness(0),
                     Margin = new Thickness(0, 0, 0, 8)
                 };
-                chCard.SetResourceReference(Border.BackgroundProperty, "SubTileBgBrush");
-                chCard.SetResourceReference(Border.BorderBrushProperty, isSeeking ? "AccentBrush" : "SubTileBorderBrush");
+                chCard.SetResourceReference(Border.BackgroundProperty, "CardBgBrush");
+                chCard.SetResourceReference(Border.BorderBrushProperty, isSeeking ? "AccentBrush" : "CardBorderBrush");
 
                 var chStack = new StackPanel();
 
                 // Channel Header Row
-                var hdr = new Grid();
+                var hdr = new Grid { Margin = new Thickness(14, 9, 10, 9) };
                 hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
@@ -428,15 +461,15 @@ namespace RgbLite
 
                 hdr.Children.Add(leftInfo);
 
-                var chBtns = new StackPanel { Orientation = Orientation.Horizontal };
+                var chBtns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
                 var seekBtn = new Button
                 {
-                    Style = (Style)FindResource("FluentSubtleButtonStyle"),
+                    Style = (Style)FindResource("FluentGhostButtonStyle"),
                     Content = isSeeking ? "● 定位中" : "定位",
-                    Height = 25,
+                    Height = 24,
                     FontSize = 11.5,
-                    Padding = new Thickness(9, 0, 9, 0),
-                    Margin = new Thickness(0, 0, 6, 0),
+                    Padding = new Thickness(8, 0, 8, 0),
+                    Margin = new Thickness(0, 0, 2, 0),
                     ToolTip = "点亮此通道为闪烁青色，便于核对机箱物理接线"
                 };
                 if (isSeeking) seekBtn.SetResourceReference(Control.ForegroundProperty, "AccentBrush");
@@ -445,11 +478,11 @@ namespace RgbLite
 
                 var addBtn = new Button
                 {
-                    Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                    Content = "＋ 添加设备",
-                    Height = 25,
+                    Style = (Style)FindResource("FluentGhostButtonStyle"),
+                    Content = "＋ 添加",
+                    Height = 24,
                     FontSize = 11.5,
-                    Padding = new Thickness(9, 0, 9, 0)
+                    Padding = new Thickness(8, 0, 8, 0)
                 };
                 addBtn.SetResourceReference(Control.ForegroundProperty, "AccentBrush");
                 addBtn.Click += (s, e) => OpenAddComponentDialog("yico", chNum);
@@ -459,15 +492,14 @@ namespace RgbLite
                 hdr.Children.Add(chBtns);
                 chStack.Children.Add(hdr);
 
-                // Attached Components List
+                // Attached Components List (flat rows with 1px hairline dividers — zero card-inside-card!)
                 if (comps.Count > 0)
                 {
-                    var listSp = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
                     for (int i = 0; i < comps.Count; i++)
                     {
-                        listSp.Children.Add(BuildComponentRow(comps[i], i, comps.Count, true));
+                        chStack.Children.Add(MakeRowDivider(14));
+                        chStack.Children.Add(BuildComponentRow(comps[i], i, comps.Count, true));
                     }
-                    chStack.Children.Add(listSp);
                 }
 
                 chCard.Child = chStack;
@@ -482,31 +514,44 @@ namespace RgbLite
             var rams = new List<LedComponent>();
             foreach (var c in _layout.Components) if (c.Kind == "ram") rams.Add(c);
 
-            _detailTitleText.Text = "ENE DDR5 内存条管理";
-            _detailSubText.Text = string.Format("当前已配置 {0} 条内存（共 {1} LED）· 支持独立亮度、开关与开机默认灯效", rams.Count, _layout.TotalRamLeds());
+            _detailTitleText.Text = "ENE DDR5 内存条";
+            _detailSubText.Text = string.Format("{0} 条内存 · 共 {1} LED", rams.Count, _layout.TotalRamLeds());
 
-            var topBar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
             var addRamBtn = new Button
             {
-                Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                Content = "＋ 添加内存条槽位 (SMBus)",
-                Height = 28
+                Style = (Style)FindResource("FluentGhostButtonStyle"),
+                Content = "＋ 添加槽位",
+                Height = 26,
+                FontSize = 11.5
             };
             addRamBtn.SetResourceReference(Control.ForegroundProperty, "AccentBrush");
             addRamBtn.Click += (s, e) => AddRamStickDialog();
-            topBar.Children.Add(addRamBtn);
-            _detailBodyPanel.Children.Add(topBar);
+            _detailHeaderActions.Children.Add(addRamBtn);
 
             if (rams.Count == 0)
             {
-                var empty = new TextBlock { Text = "当前未配置内存条，点击上方按钮添加或使用主界面「从 SignalRGB 导入」。", FontSize = 12, Margin = new Thickness(0, 0, 0, 6) };
+                var empty = new TextBlock { Text = "当前未配置内存条，点击右上角按钮添加或使用主界面「从 SignalRGB 导入」。", FontSize = 12, Margin = new Thickness(2, 0, 0, 6) };
                 empty.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
                 _detailBodyPanel.Children.Add(empty);
             }
             else
             {
+                var ramCard = new Border
+                {
+                    CornerRadius = new CornerRadius(8),
+                    BorderThickness = new Thickness(1),
+                    Padding = new Thickness(0)
+                };
+                ramCard.SetResourceReference(Border.BackgroundProperty, "CardBgBrush");
+                ramCard.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
+                var rSp = new StackPanel();
                 for (int i = 0; i < rams.Count; i++)
-                    _detailBodyPanel.Children.Add(BuildComponentRow(rams[i], i, rams.Count, false));
+                {
+                    if (i > 0) rSp.Children.Add(MakeRowDivider(14));
+                    rSp.Children.Add(BuildComponentRow(rams[i], i, rams.Count, false));
+                }
+                ramCard.Child = rSp;
+                _detailBodyPanel.Children.Add(ramCard);
             }
 
             AppendRamPowerBehaviorCard();
@@ -517,86 +562,70 @@ namespace RgbLite
         {
             if (_settings == null) return;
 
+            _detailBodyPanel.Children.Add(MakeSectionHeader("退出与睡眠行为", 14));
+
             var card = new Border
             {
                 CornerRadius = new CornerRadius(8),
                 BorderThickness = new Thickness(1),
-                Padding = new Thickness(14, 12, 14, 12),
-                Margin = new Thickness(0, 12, 0, 0)
+                Padding = new Thickness(0)
             };
-            card.SetResourceReference(Border.BackgroundProperty, "SubTileBgBrush");
-            card.SetResourceReference(Border.BorderBrushProperty, "SubTileBorderBrush");
+            card.SetResourceReference(Border.BackgroundProperty, "CardBgBrush");
+            card.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
 
             var sp = new StackPanel();
 
-            var hdr = new TextBlock
-            {
-                Text = "退出与睡眠行为",
-                FontSize = 13,
-                FontWeight = FontWeights.SemiBold,
-                Margin = new Thickness(0, 0, 0, 8)
-            };
-            hdr.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
-            sp.Children.Add(hdr);
-
-            // --- Row 1: Exit solid color toggle ---
-            var exitRow = new Grid { Margin = new Thickness(0, 0, 0, 10) };
+            // Row 1: Exit solid color toggle + inline compact color picker
+            var exitRow = new Grid { Margin = new Thickness(14, 10, 14, 10) };
             exitRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             exitRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            var exitTitle = new TextBlock
-            {
-                Text = "退出软件时保留纯色",
-                FontSize = 12.5,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 12, 0)
-            };
+            var exitLeft = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+            var exitTitle = new TextBlock { Text = "退出软件时保留纯色", FontSize = 13 };
             exitTitle.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
-            exitRow.Children.Add(exitTitle);
+            var exitSub = new TextBlock { Text = "仅写内存直控寄存器，不擦写板载 Flash", FontSize = 11.5, Margin = new Thickness(0, 2, 0, 0) };
+            exitSub.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+            exitLeft.Children.Add(exitTitle);
+            exitLeft.Children.Add(exitSub);
+            exitRow.Children.Add(exitLeft);
 
-            var exitToggle = new CheckBox
-            {
-                Style = (Style)FindResource("FluentToggleStyle"),
-                IsChecked = _settings.RamExitSolidEnabled,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            Grid.SetColumn(exitToggle, 1);
-            exitRow.Children.Add(exitToggle);
-            sp.Children.Add(exitRow);
-
-            // --- Row 2: Exit solid color picker ---
-            var colorRow = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 0, 12),
-                IsEnabled = _settings.RamExitSolidEnabled,
-                Opacity = _settings.RamExitSolidEnabled ? 1.0 : 0.45
-            };
+            var exitRight = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
 
             byte cr, cg, cb;
             string initHex = string.IsNullOrWhiteSpace(_settings.RamExitSolidHex) ? "#FF1800" : _settings.RamExitSolidHex;
             if (!ParseHexRgb(initHex, out cr, out cg, out cb)) { cr = 0xFF; cg = 0x18; cb = 0x00; initHex = "#FF1800"; }
 
+            var colorWrap = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 12, 0),
+                IsEnabled = _settings.RamExitSolidEnabled,
+                Opacity = _settings.RamExitSolidEnabled ? 1.0 : 0.40
+            };
+
             var swatch = new Border
             {
-                Width = 28,
-                Height = 28,
+                Width = 22,
+                Height = 22,
                 CornerRadius = new CornerRadius(5),
                 Background = new SolidColorBrush(Color.FromRgb(cr, cg, cb)),
                 BorderThickness = new Thickness(1),
-                Margin = new Thickness(0, 0, 8, 0),
-                Cursor = Cursors.Hand
+                Margin = new Thickness(0, 0, 6, 0),
+                Cursor = Cursors.Hand,
+                ToolTip = "点击打开调色盘与快捷色板"
             };
-            swatch.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
+            swatch.SetResourceReference(Border.BorderBrushProperty, "SwatchBorderBrush");
 
             var hexBox = new TextBox
             {
                 Style = (Style)FindResource("FluentTextBoxStyle"),
                 Text = initHex,
-                Width = 96,
-                Height = 28,
-                Margin = new Thickness(0, 0, 10, 0)
+                Width = 74,
+                Height = 24,
+                FontSize = 11.5,
+                Padding = new Thickness(6, 0, 6, 0),
+                HorizontalContentAlignment = HorizontalAlignment.Center
             };
 
             bool updatingHex = false;
@@ -634,64 +663,49 @@ namespace RgbLite
                 if (!string.IsNullOrEmpty(picker.SelectedHex)) setExitHex(picker.SelectedHex);
             };
 
-            colorRow.Children.Add(swatch);
-            colorRow.Children.Add(hexBox);
+            colorWrap.Children.Add(swatch);
+            colorWrap.Children.Add(hexBox);
+            exitRight.Children.Add(colorWrap);
 
-            string[] quickColors = new string[] { "#FF1800", "#00BFFF", "#00E676", "#A855F7", "#FFD000", "#FFFFFF", "#000000" };
-            foreach (string qc in quickColors)
+            var exitToggle = new CheckBox
             {
-                string captured = qc;
-                byte qr, qg, qb;
-                ParseHexRgb(captured, out qr, out qg, out qb);
-                var dot = new Border
-                {
-                    Width = 18,
-                    Height = 18,
-                    CornerRadius = new CornerRadius(4),
-                    Background = new SolidColorBrush(Color.FromRgb(qr, qg, qb)),
-                    BorderThickness = new Thickness(1),
-                    Margin = new Thickness(0, 0, 5, 0),
-                    Cursor = Cursors.Hand
-                };
-                dot.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
-                dot.MouseLeftButtonDown += (s, e) => setExitHex(captured);
-                colorRow.Children.Add(dot);
-            }
-
+                Style = (Style)FindResource("FluentToggleStyle"),
+                IsChecked = _settings.RamExitSolidEnabled,
+                VerticalAlignment = VerticalAlignment.Center
+            };
             exitToggle.Checked += (s, e) =>
             {
                 _settings.RamExitSolidEnabled = true;
-                colorRow.IsEnabled = true;
-                colorRow.Opacity = 1.0;
+                colorWrap.IsEnabled = true;
+                ThemeManager.AnimateOpacity(colorWrap, 1.0, 140);
             };
             exitToggle.Unchecked += (s, e) =>
             {
                 _settings.RamExitSolidEnabled = false;
-                colorRow.IsEnabled = false;
-                colorRow.Opacity = 0.45;
+                colorWrap.IsEnabled = false;
+                ThemeManager.AnimateOpacity(colorWrap, 0.40, 140);
             };
+            exitRight.Children.Add(exitToggle);
 
-            sp.Children.Add(colorRow);
+            Grid.SetColumn(exitRight, 1);
+            exitRow.Children.Add(exitRight);
+            sp.Children.Add(exitRow);
 
-            // Subtle divider
-            var div = new Border { Height = 1, Margin = new Thickness(0, 0, 0, 10) };
-            div.SetResourceReference(Border.BackgroundProperty, "SubTileBorderBrush");
-            sp.Children.Add(div);
+            sp.Children.Add(MakeRowDivider(14));
 
-            // --- Row 3: Keep RAM lit during Sleep toggle ---
-            var sleepRow = new Grid();
+            // Row 2: Keep RAM lit during Sleep toggle
+            var sleepRow = new Grid { Margin = new Thickness(14, 10, 14, 10) };
             sleepRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             sleepRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            var sleepTitle = new TextBlock
-            {
-                Text = "系统睡眠时保持常亮",
-                FontSize = 12.5,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 12, 0)
-            };
+            var sleepLeft = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+            var sleepTitle = new TextBlock { Text = "系统睡眠时保持常亮", FontSize = 13 };
             sleepTitle.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
-            sleepRow.Children.Add(sleepTitle);
+            var sleepSub = new TextBlock { Text = "关闭后进入睡眠时自动熄灭内存条灯光", FontSize = 11.5, Margin = new Thickness(0, 2, 0, 0) };
+            sleepSub.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+            sleepLeft.Children.Add(sleepTitle);
+            sleepLeft.Children.Add(sleepSub);
+            sleepRow.Children.Add(sleepLeft);
 
             var sleepToggle = new CheckBox
             {
@@ -722,21 +736,22 @@ namespace RgbLite
             }
             var fixedDev = pluginDev as IFixedGeometryDevice;
 
-            _detailTitleText.Text = pluginDev != null ? (pluginDev.DisplayName + " · 外置设备插件") : ("外置设备插件 · " + kind);
-            _detailSubText.Text = string.Format("已配置 {0} 个组件（共 {1} LED）{2}",
+            _detailTitleText.Text = pluginDev != null ? pluginDev.DisplayName : kind;
+            _detailSubText.Text = string.Format("{0} 个组件 · {1} LED · {2}",
                 comps.Count, CountLedsByKind(kind),
-                pluginDev != null ? (" · 状态：" + pluginDev.StatusText) : "");
+                pluginDev != null ? (pluginDev.IsConnected ? "已连接" : "未连接") : "离线");
+            _detailSubText.ToolTip = pluginDev != null ? pluginDev.StatusText : null;
 
-            var topBar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
             if (fixedDev != null)
             {
                 if (comps.Count == 0)
                 {
                     var addDefBtn = new Button
                     {
-                        Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                        Content = "＋ 添加内置默认灯珠布局",
-                        Height = 28
+                        Style = (Style)FindResource("FluentGhostButtonStyle"),
+                        Content = "＋ 添加默认布局",
+                        Height = 26,
+                        FontSize = 11.5
                     };
                     addDefBtn.SetResourceReference(Control.ForegroundProperty, "AccentBrush");
                     addDefBtn.Click += (s, e) =>
@@ -748,28 +763,180 @@ namespace RgbLite
                             NotifyLayoutChanged(true);
                         }
                     };
-                    topBar.Children.Add(addDefBtn);
+                    _detailHeaderActions.Children.Add(addDefBtn);
                 }
             }
             else
             {
                 var addBtn = new Button
                 {
-                    Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                    Content = "＋ 添加设备组件",
-                    Height = 28
+                    Style = (Style)FindResource("FluentGhostButtonStyle"),
+                    Content = "＋ 添加组件",
+                    Height = 26,
+                    FontSize = 11.5
                 };
                 addBtn.SetResourceReference(Control.ForegroundProperty, "AccentBrush");
                 addBtn.Click += (s, e) => OpenAddComponentDialog(kind, 0);
-                topBar.Children.Add(addBtn);
+                _detailHeaderActions.Children.Add(addBtn);
             }
-            if (topBar.Children.Count > 0)
-                _detailBodyPanel.Children.Add(topBar);
 
-            for (int i = 0; i < comps.Count; i++)
-                _detailBodyPanel.Children.Add(BuildComponentRow(comps[i], i, comps.Count, false));
+            if (comps.Count > 0)
+            {
+                var listCard = new Border
+                {
+                    CornerRadius = new CornerRadius(8),
+                    BorderThickness = new Thickness(1),
+                    Padding = new Thickness(0)
+                };
+                listCard.SetResourceReference(Border.BackgroundProperty, "CardBgBrush");
+                listCard.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
+                var sp = new StackPanel();
+                for (int i = 0; i < comps.Count; i++)
+                {
+                    if (i > 0) sp.Children.Add(MakeRowDivider(14));
+                    sp.Children.Add(BuildComponentRow(comps[i], i, comps.Count, false));
+                }
+                listCard.Child = sp;
+                _detailBodyPanel.Children.Add(listCard);
+            }
+
+            if (string.Equals(kind, "gigabyte_gpu", StringComparison.OrdinalIgnoreCase))
+                AppendGpuExitBehaviorCard();
 
             AppendOnboardCardIfSupported(kind);
+        }
+
+        void AppendGpuExitBehaviorCard()
+        {
+            if (_settings == null) return;
+
+            _detailBodyPanel.Children.Add(MakeSectionHeader("退出行为", 14));
+
+            var card = new Border
+            {
+                CornerRadius = new CornerRadius(8),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(0)
+            };
+            card.SetResourceReference(Border.BackgroundProperty, "CardBgBrush");
+            card.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
+
+            var exitRow = new Grid { Margin = new Thickness(14, 10, 14, 10) };
+            exitRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            exitRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var exitLeft = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+            var exitTitle = new TextBlock { Text = "退出软件时保留纯色", FontSize = 13 };
+            exitTitle.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
+            var exitSub = new TextBlock { Text = "仅写显卡 MCU 内存，不擦写板载 Flash", FontSize = 11.5, Margin = new Thickness(0, 2, 0, 0) };
+            exitSub.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+            exitLeft.Children.Add(exitTitle);
+            exitLeft.Children.Add(exitSub);
+            exitRow.Children.Add(exitLeft);
+
+            var exitRight = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+
+            byte cr, cg, cb;
+            string initHex = string.IsNullOrWhiteSpace(_settings.GpuExitSolidHex) ? "#FF1800" : _settings.GpuExitSolidHex;
+            if (!ParseHexRgb(initHex, out cr, out cg, out cb)) { cr = 0xFF; cg = 0x18; cb = 0x00; initHex = "#FF1800"; }
+
+            var colorWrap = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 12, 0),
+                IsEnabled = _settings.GpuExitSolidEnabled,
+                Opacity = _settings.GpuExitSolidEnabled ? 1.0 : 0.40
+            };
+
+            var swatch = new Border
+            {
+                Width = 22,
+                Height = 22,
+                CornerRadius = new CornerRadius(5),
+                Background = new SolidColorBrush(Color.FromRgb(cr, cg, cb)),
+                BorderThickness = new Thickness(1),
+                Margin = new Thickness(0, 0, 6, 0),
+                Cursor = Cursors.Hand,
+                ToolTip = "点击打开调色盘与快捷色板"
+            };
+            swatch.SetResourceReference(Border.BorderBrushProperty, "SwatchBorderBrush");
+
+            var hexBox = new TextBox
+            {
+                Style = (Style)FindResource("FluentTextBoxStyle"),
+                Text = initHex,
+                Width = 74,
+                Height = 24,
+                FontSize = 11.5,
+                Padding = new Thickness(6, 0, 6, 0),
+                HorizontalContentAlignment = HorizontalAlignment.Center
+            };
+
+            bool updatingHex = false;
+            Action<string> setExitHex = hex =>
+            {
+                byte nr, ng, nb;
+                if (!ParseHexRgb(hex, out nr, out ng, out nb)) return;
+                string norm = string.Format("#{0:X2}{1:X2}{2:X2}", nr, ng, nb);
+                _settings.GpuExitSolidHex = norm;
+                swatch.Background = new SolidColorBrush(Color.FromRgb(nr, ng, nb));
+                if (!updatingHex)
+                {
+                    updatingHex = true;
+                    hexBox.Text = norm;
+                    updatingHex = false;
+                }
+            };
+
+            hexBox.TextChanged += (s, e) =>
+            {
+                if (updatingHex) return;
+                byte nr, ng, nb;
+                if (ParseHexRgb(hexBox.Text, out nr, out ng, out nb))
+                {
+                    string norm = string.Format("#{0:X2}{1:X2}{2:X2}", nr, ng, nb);
+                    _settings.GpuExitSolidHex = norm;
+                    swatch.Background = new SolidColorBrush(Color.FromRgb(nr, ng, nb));
+                }
+            };
+
+            swatch.MouseLeftButtonDown += (s, e) =>
+            {
+                var picker = new FluentColorPickerWindow(this, "显卡退出保留纯色", _settings.GpuExitSolidHex, this.Resources, liveHex => setExitHex(liveHex));
+                picker.ShowDialog();
+                if (!string.IsNullOrEmpty(picker.SelectedHex)) setExitHex(picker.SelectedHex);
+            };
+
+            colorWrap.Children.Add(swatch);
+            colorWrap.Children.Add(hexBox);
+            exitRight.Children.Add(colorWrap);
+
+            var exitToggle = new CheckBox
+            {
+                Style = (Style)FindResource("FluentToggleStyle"),
+                IsChecked = _settings.GpuExitSolidEnabled,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            exitToggle.Checked += (s, e) =>
+            {
+                _settings.GpuExitSolidEnabled = true;
+                colorWrap.IsEnabled = true;
+                ThemeManager.AnimateOpacity(colorWrap, 1.0, 140);
+            };
+            exitToggle.Unchecked += (s, e) =>
+            {
+                _settings.GpuExitSolidEnabled = false;
+                colorWrap.IsEnabled = false;
+                ThemeManager.AnimateOpacity(colorWrap, 0.40, 140);
+            };
+            exitRight.Children.Add(exitToggle);
+
+            Grid.SetColumn(exitRight, 1);
+            exitRow.Children.Add(exitRight);
+
+            card.Child = exitRow;
+            _detailBodyPanel.Children.Add(card);
         }
 
         bool RestoreAllOnboardPreviews()
@@ -833,97 +1000,52 @@ namespace RgbLite
             bool isPreviewing = onboard.IsOnboardPreviewActive;
             bool connected = targetDev.IsConnected;
 
+            _detailBodyPanel.Children.Add(MakeSectionHeader(string.IsNullOrEmpty(onboard.OnboardTitle) ? "板载与开机默认灯效" : onboard.OnboardTitle, 14));
+
             var card = new Border
             {
-                CornerRadius = new CornerRadius(6),
+                CornerRadius = new CornerRadius(8),
                 BorderThickness = new Thickness(1),
-                Padding = new Thickness(14, 11, 14, 12),
-                Margin = new Thickness(0, 12, 0, 4)
+                Padding = new Thickness(0),
+                Margin = new Thickness(0, 0, 0, 6)
             };
-            card.SetResourceReference(Border.BackgroundProperty, "SubTileBgBrush");
-            card.SetResourceReference(Border.BorderBrushProperty, isPreviewing ? "AccentBrush" : "SubTileBorderBrush");
+            card.SetResourceReference(Border.BackgroundProperty, "CardBgBrush");
+            card.SetResourceReference(Border.BorderBrushProperty, isPreviewing ? "AccentBrush" : "CardBorderBrush");
 
             var sp = new StackPanel();
+            bool hasPrevRow = false;
 
-            // Header row
-            var hdr = new Grid { Margin = new Thickness(0, 0, 0, 10) };
-            hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-            var titleWrap = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            var titleTb = new TextBlock
+            Func<string, string, UIElement, Grid> makeOnboardRow = (title, sub, rightCtrl) =>
             {
-                Text = string.IsNullOrEmpty(onboard.OnboardTitle) ? "板载与开机默认灯效" : onboard.OnboardTitle,
-                FontSize = 13.5,
-                FontWeight = FontWeights.SemiBold,
-                VerticalAlignment = VerticalAlignment.Center
+                var g = new Grid { Margin = new Thickness(14, 10, 14, 10) };
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+                var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) };
+                var t = new TextBlock { Text = title, FontSize = 13 };
+                t.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
+                left.Children.Add(t);
+                if (!string.IsNullOrEmpty(sub))
+                {
+                    var sTb = new TextBlock { Text = sub, FontSize = 11.5, Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+                    sTb.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+                    left.Children.Add(sTb);
+                }
+                g.Children.Add(left);
+                Grid.SetColumn(rightCtrl, 1);
+                g.Children.Add(rightCtrl);
+                return g;
             };
-            titleTb.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
-            titleWrap.Children.Add(titleTb);
 
-            if (!connected)
-            {
-                titleWrap.Children.Add(new TextBlock
-                {
-                    Text = "· 设备未就绪（" + targetDev.StatusText + "）",
-                    FontSize = 11.5,
-                    Foreground = BrushAmber,
-                    Margin = new Thickness(8, 0, 0, 0),
-                    VerticalAlignment = VerticalAlignment.Center
-                });
-            }
-            else if (isPreviewing)
-            {
-                var pvBadge = new TextBlock
-                {
-                    Text = "· 正在临时预览硬件模式",
-                    FontSize = 11.5,
-                    Margin = new Thickness(8, 0, 0, 0),
-                    VerticalAlignment = VerticalAlignment.Center
-                };
-                pvBadge.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
-                titleWrap.Children.Add(pvBadge);
-            }
-            hdr.Children.Add(titleWrap);
-
-            if (isPreviewing)
-            {
-                var restoreBtn = new Button
-                {
-                    Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                    Content = "恢复软件同步",
-                    Height = 25,
-                    FontSize = 11.5,
-                    Padding = new Thickness(10, 0, 10, 0)
-                };
-                restoreBtn.SetResourceReference(Control.ForegroundProperty, "AccentBrush");
-                restoreBtn.Click += (s, e) =>
-                {
-                    string msg;
-                    bool ok = onboard.RestoreDirectMode(out msg);
-                    _onboardStatusText = msg;
-                    _onboardStatusIsError = !ok;
-                    if (_onSeekChannelChanged != null) _onSeekChannelChanged(0);
-                    RebuildDetailPanel();
-                };
-                Grid.SetColumn(restoreBtn, 1);
-                hdr.Children.Add(restoreBtn);
-            }
-            sp.Children.Add(hdr);
-
-            // Row 1: Target selector (when multiple sticks/zones exist) + Mode + Speed + Direction
-            var modeRow = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
-
+            // Row: Target selector (when multiple sticks/zones exist)
             if (targets != null && targets.Length > 1)
             {
-                var tgtGroup = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 4) };
-                var tgtLbl = new TextBlock { Text = "生效对象", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
-                tgtLbl.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
                 var tgtCombo = new ComboBox
                 {
                     Style = (Style)FindResource("FluentComboBoxStyle"),
-                    Width = 200,
+                    Width = 186,
                     Height = 28,
+                    VerticalAlignment = VerticalAlignment.Center,
                     IsEnabled = connected
                 };
                 int selTgtIdx = 0;
@@ -937,23 +1059,20 @@ namespace RgbLite
                 tgtCombo.SelectionChanged += (s, e) =>
                 {
                     if (tgtCombo.SelectedIndex >= 0 && tgtCombo.SelectedIndex < targets.Length)
-                    {
                         _onboardTargetId = targets[tgtCombo.SelectedIndex].TargetId;
-                    }
                 };
-                tgtGroup.Children.Add(tgtLbl);
-                tgtGroup.Children.Add(tgtCombo);
-                modeRow.Children.Add(tgtGroup);
+                sp.Children.Add(makeOnboardRow("生效对象", "支持单条独立配置或全部同步", tgtCombo));
+                hasPrevRow = true;
             }
 
-            var modeGroup = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 4) };
-            var modeLbl = new TextBlock { Text = "开机模式", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
-            modeLbl.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+            // Row: Boot Mode
+            if (hasPrevRow) sp.Children.Add(MakeRowDivider(14));
             var modeCombo = new ComboBox
             {
                 Style = (Style)FindResource("FluentComboBoxStyle"),
-                Width = 158,
+                Width = 186,
                 Height = 28,
+                VerticalAlignment = VerticalAlignment.Center,
                 IsEnabled = connected
             };
             int selIdx = 0;
@@ -971,20 +1090,18 @@ namespace RgbLite
                     RebuildDetailPanel();
                 }
             };
-            modeGroup.Children.Add(modeLbl);
-            modeGroup.Children.Add(modeCombo);
-            modeRow.Children.Add(modeGroup);
+            sp.Children.Add(makeOnboardRow("开机模式", "开机及进入系统前硬件默认运行的板载模式", modeCombo));
 
+            // Row: Speed (if supported)
             if (selectedMode.SupportsSpeed)
             {
-                var spdGroup = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 4) };
-                var spdLbl = new TextBlock { Text = "速度", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
-                spdLbl.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+                sp.Children.Add(MakeRowDivider(14));
                 var spdCombo = new ComboBox
                 {
                     Style = (Style)FindResource("FluentComboBoxStyle"),
-                    Width = 88,
+                    Width = 110,
                     Height = 28,
+                    VerticalAlignment = VerticalAlignment.Center,
                     IsEnabled = connected
                 };
                 string[] spdNames = new string[] { "极快", "较快", "标准", "较慢", "极慢" };
@@ -994,21 +1111,19 @@ namespace RgbLite
                 {
                     if (spdCombo.SelectedIndex >= 0) _onboardSpeed = (byte)spdCombo.SelectedIndex;
                 };
-                spdGroup.Children.Add(spdLbl);
-                spdGroup.Children.Add(spdCombo);
-                modeRow.Children.Add(spdGroup);
+                sp.Children.Add(makeOnboardRow("灯效速度", null, spdCombo));
             }
 
+            // Row: Direction (if supported)
             if (selectedMode.SupportsDirection)
             {
-                var dirGroup = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 4) };
-                var dirLbl = new TextBlock { Text = "方向", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
-                dirLbl.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+                sp.Children.Add(MakeRowDivider(14));
                 var dirCombo = new ComboBox
                 {
                     Style = (Style)FindResource("FluentComboBoxStyle"),
-                    Width = 84,
+                    Width = 110,
                     Height = 28,
+                    VerticalAlignment = VerticalAlignment.Center,
                     IsEnabled = connected
                 };
                 dirCombo.Items.Add("正向");
@@ -1018,44 +1133,39 @@ namespace RgbLite
                 {
                     if (dirCombo.SelectedIndex >= 0) _onboardDirection = (byte)dirCombo.SelectedIndex;
                 };
-                dirGroup.Children.Add(dirLbl);
-                dirGroup.Children.Add(dirCombo);
-                modeRow.Children.Add(dirGroup);
+                sp.Children.Add(makeOnboardRow("运动方向", null, dirCombo));
             }
 
-            sp.Children.Add(modeRow);
-
-            // Row 2: Color picker (only when mode supports color)
+            // Row: Color (if supported)
             if (selectedMode.SupportsColor)
             {
-                var colorRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 12) };
-                var colLbl = new TextBlock { Text = "开机颜色", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
-                colLbl.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
-                colorRow.Children.Add(colLbl);
-
+                sp.Children.Add(MakeRowDivider(14));
                 byte cr, cg, cb;
                 ParseHexRgb(_onboardHex, out cr, out cg, out cb);
 
+                var colorCtrl = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
                 var swatch = new Border
                 {
-                    Width = 28,
-                    Height = 28,
+                    Width = 22,
+                    Height = 22,
                     CornerRadius = new CornerRadius(5),
                     Background = new SolidColorBrush(Color.FromRgb(cr, cg, cb)),
                     BorderThickness = new Thickness(1),
-                    Margin = new Thickness(0, 0, 8, 0),
+                    Margin = new Thickness(0, 0, 6, 0),
                     Cursor = connected ? Cursors.Hand : Cursors.Arrow,
-                    ToolTip = "点击打开色盘自由选色"
+                    ToolTip = "点击打开取色盘与快捷色板"
                 };
-                swatch.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
+                swatch.SetResourceReference(Border.BorderBrushProperty, "SwatchBorderBrush");
 
                 var hexBox = new TextBox
                 {
                     Style = (Style)FindResource("FluentTextBoxStyle"),
                     Text = _onboardHex,
-                    Width = 96,
-                    Height = 28,
-                    Margin = new Thickness(0, 0, 10, 0),
+                    Width = 76,
+                    Height = 24,
+                    FontSize = 11.5,
+                    Padding = new Thickness(6, 0, 6, 0),
+                    HorizontalContentAlignment = HorizontalAlignment.Center,
                     IsEnabled = connected
                 };
 
@@ -1088,51 +1198,79 @@ namespace RgbLite
                 swatch.MouseLeftButtonDown += (s, e) =>
                 {
                     if (!connected) return;
-                    var picker = new FluentColorPickerWindow(this, "内存开机灯效", _onboardHex, this.Resources, liveHex => setHex(liveHex));
+                    var picker = new FluentColorPickerWindow(this, onboard.OnboardTitle, _onboardHex, this.Resources, liveHex => setHex(liveHex));
                     picker.ShowDialog();
                     if (!string.IsNullOrEmpty(picker.SelectedHex)) setHex(picker.SelectedHex);
                 };
 
-                colorRow.Children.Add(swatch);
-                colorRow.Children.Add(hexBox);
-
-                // Quick swatches
-                string[] quickColors = new string[] { "#FF1800", "#00BFFF", "#FF2400", "#00E676", "#A855F7", "#FFD000", "#FFFFFF" };
-                foreach (string qc in quickColors)
-                {
-                    string captured = qc;
-                    byte qr, qg, qb;
-                    ParseHexRgb(captured, out qr, out qg, out qb);
-                    var dot = new Border
-                    {
-                        Width = 18,
-                        Height = 18,
-                        CornerRadius = new CornerRadius(4),
-                        Background = new SolidColorBrush(Color.FromRgb(qr, qg, qb)),
-                        BorderThickness = new Thickness(1),
-                        Margin = new Thickness(0, 0, 5, 0),
-                        Cursor = connected ? Cursors.Hand : Cursors.Arrow,
-                        ToolTip = captured
-                    };
-                    dot.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
-                    dot.MouseLeftButtonDown += (s, e) => { if (connected) setHex(captured); };
-                    colorRow.Children.Add(dot);
-                }
-
-                sp.Children.Add(colorRow);
+                colorCtrl.Children.Add(swatch);
+                colorCtrl.Children.Add(hexBox);
+                sp.Children.Add(makeOnboardRow("开机颜色", "点击色块打开调色盘", colorCtrl));
             }
 
-            // Row 3: Action Buttons
-            var actionRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
+            // Footer Action Row (Left: concise status/safety hint; Right: right-aligned action buttons per Fluent/HIG)
+            sp.Children.Add(MakeRowDivider(14));
+            var footerRow = new Grid { Margin = new Thickness(14, 10, 14, 10) };
+            footerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            footerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            string hintMsg = !connected
+                ? ("设备未就绪：" + targetDev.StatusText)
+                : (!string.IsNullOrEmpty(_onboardStatusText)
+                    ? _onboardStatusText
+                    : (isPreviewing ? "正在临时预览板载模式（未写入 Flash）" : "临时预览不损耗 Flash，仅点击写入时固化"));
+
+            var hintTb = new TextBlock
+            {
+                Text = hintMsg,
+                FontSize = 11.5,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Margin = new Thickness(0, 0, 12, 0),
+                ToolTip = !string.IsNullOrEmpty(onboard.OnboardNote) ? onboard.OnboardNote : hintMsg
+            };
+            if (!connected) hintTb.Foreground = BrushAmber;
+            else if (!string.IsNullOrEmpty(_onboardStatusText)) hintTb.Foreground = _onboardStatusIsError ? BrushRed : BrushGreen;
+            else if (isPreviewing) hintTb.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+            else hintTb.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+            footerRow.Children.Add(hintTb);
+
+            var actionRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+
+            if (isPreviewing)
+            {
+                var restoreBtn = new Button
+                {
+                    Style = (Style)FindResource("FluentGhostButtonStyle"),
+                    Content = "恢复同步",
+                    Height = 27,
+                    FontSize = 11.5,
+                    Padding = new Thickness(8, 0, 8, 0),
+                    Margin = new Thickness(0, 0, 6, 0)
+                };
+                restoreBtn.SetResourceReference(Control.ForegroundProperty, "AccentBrush");
+                restoreBtn.Click += (s, e) =>
+                {
+                    string msg;
+                    bool ok = onboard.RestoreDirectMode(out msg);
+                    _onboardStatusText = msg;
+                    _onboardStatusIsError = !ok;
+                    if (_onSeekChannelChanged != null) _onSeekChannelChanged(0);
+                    RebuildDetailPanel();
+                };
+                actionRow.Children.Add(restoreBtn);
+            }
 
             var previewBtn = new Button
             {
                 Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                Content = "临时预览（不写 Flash）",
-                Height = 29,
-                Padding = new Thickness(12, 0, 12, 0),
-                Margin = new Thickness(0, 0, 8, 0),
-                IsEnabled = connected
+                Content = "临时预览",
+                Height = 27,
+                FontSize = 12,
+                Padding = new Thickness(11, 0, 11, 0),
+                Margin = new Thickness(0, 0, 6, 0),
+                IsEnabled = connected,
+                ToolTip = "仅写入硬件内存临时预览效果，不损耗 Flash 寿命"
             };
             previewBtn.Click += (s, e) =>
             {
@@ -1148,14 +1286,14 @@ namespace RgbLite
 
             var flashBtn = new Button
             {
-                Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                Content = "写入开机默认 (Flash)",
-                Height = 29,
-                FontWeight = FontWeights.SemiBold,
-                Padding = new Thickness(14, 0, 14, 0),
-                IsEnabled = connected
+                Style = (Style)FindResource("FluentAccentButtonStyle"),
+                Content = "写入 Flash",
+                Height = 27,
+                FontSize = 12,
+                Padding = new Thickness(12, 0, 12, 0),
+                IsEnabled = connected,
+                ToolTip = !string.IsNullOrEmpty(onboard.OnboardNote) ? onboard.OnboardNote : "固化为硬件开机默认灯效"
             };
-            flashBtn.SetResourceReference(Control.ForegroundProperty, "AccentBrush");
             flashBtn.Click += (s, e) =>
             {
                 byte fr, fg, fb;
@@ -1172,16 +1310,24 @@ namespace RgbLite
                         }
                     }
                 }
-                string summary = selectedMode.SupportsColor
-                    ? string.Format("对象：{0}\n模式：{1}\n颜色：#{2:X2}{3:X2}{4:X2}", targetDisplay, selectedMode.Name, fr, fg, fb)
-                    : string.Format("对象：{0}\n模式：{1}", targetDisplay, selectedMode.Name);
-                var confirm = MessageBox.Show(
+                string[] labels = selectedMode.SupportsColor
+                    ? new string[] { "对象", "模式", "颜色" }
+                    : new string[] { "对象", "模式" };
+                string[] values = selectedMode.SupportsColor
+                    ? new string[] { targetDisplay, selectedMode.Name, string.Format("#{0:X2}{1:X2}{2:X2}", fr, fg, fb) }
+                    : new string[] { targetDisplay, selectedMode.Name };
+                Color? swColor = selectedMode.SupportsColor ? (Color?)Color.FromRgb(fr, fg, fb) : null;
+
+                bool confirmed = ThemeManager.ShowFluentConfirm(
                     this,
-                    summary + "\n\n即将把此灯效写入所选内存条的板载 Flash（下次开机 / 进系统前默认生效）。\n写入完成后会自动切回 RgbLite 软件实时同步。\n\n确定写入吗？",
                     "确认写入板载 Flash",
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Question);
-                if (confirm != MessageBoxResult.Yes) return;
+                    labels,
+                    values,
+                    swColor,
+                    "即将把此灯效固化写入硬件板载 Flash（下次开机 / 进系统前默认生效）。写入完成后会自动切回 RgbLite 软件实时同步。",
+                    "确认写入",
+                    "取消");
+                if (!confirmed) return;
 
                 string msg;
                 bool ok = onboard.ApplyOnboardEffect(_onboardTargetId, selectedMode.ModeId, fr, fg, fb, _onboardSpeed, _onboardDirection, true, out msg);
@@ -1192,33 +1338,9 @@ namespace RgbLite
             };
             actionRow.Children.Add(flashBtn);
 
-            sp.Children.Add(actionRow);
-
-            // Row 4: Operation result message
-            if (!string.IsNullOrEmpty(_onboardStatusText))
-            {
-                sp.Children.Add(new TextBlock
-                {
-                    Text = _onboardStatusText,
-                    FontSize = 11.5,
-                    Foreground = _onboardStatusIsError ? BrushRed : BrushGreen,
-                    TextWrapping = TextWrapping.Wrap,
-                    Margin = new Thickness(0, 0, 0, 6)
-                });
-            }
-
-            // Row 5: Safety note
-            if (!string.IsNullOrEmpty(onboard.OnboardNote))
-            {
-                var noteTb = new TextBlock
-                {
-                    Text = onboard.OnboardNote,
-                    FontSize = 11,
-                    TextWrapping = TextWrapping.Wrap
-                };
-                noteTb.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
-                sp.Children.Add(noteTb);
-            }
+            Grid.SetColumn(actionRow, 1);
+            footerRow.Children.Add(actionRow);
+            sp.Children.Add(footerRow);
 
             card.Child = sp;
             _detailBodyPanel.Children.Add(card);
@@ -1241,57 +1363,54 @@ namespace RgbLite
             catch { return false; }
         }
 
-        Border BuildComponentRow(LedComponent comp, int indexInGroup, int groupCount, bool allowReorder)
+        Grid BuildComponentRow(LedComponent comp, int indexInGroup, int groupCount, bool allowReorder)
         {
-            var rowCard = new Border
-            {
-                CornerRadius = new CornerRadius(5),
-                BorderThickness = new Thickness(1),
-                Padding = new Thickness(9, 7, 9, 7),
-                Margin = new Thickness(0, 4, 0, 0)
-            };
-            rowCard.SetResourceReference(Border.BackgroundProperty, "CardBgBrush");
-            rowCard.SetResourceReference(Border.BorderBrushProperty, "SubTileBorderBrush");
-
-            var g = new Grid();
+            var g = new Grid { Margin = new Thickness(14, 8, 10, 8) };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // Mini LED preview
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); // Name & info
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); // Name
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // Brightness
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // Enable + Actions
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // Enable + Overflow '⋯'
 
             // Mini vector thumbnail
             var thumbBezel = new Border
             {
-                Width = 30, Height = 30, CornerRadius = new CornerRadius(4),
+                Width = 28, Height = 28, CornerRadius = new CornerRadius(5),
                 Background = new SolidColorBrush(Color.FromRgb(14, 16, 22)),
                 BorderThickness = new Thickness(1),
                 Margin = new Thickness(0, 0, 10, 0),
                 VerticalAlignment = VerticalAlignment.Center
             };
             thumbBezel.SetResourceReference(Border.BorderBrushProperty, "SubTileBorderBrush");
-            var thumbCanvas = new Canvas { Width = 28, Height = 28 };
-            DrawLedPreview(thumbCanvas, comp.Width, comp.Height, comp.LocalCoords, 28, 28, 1.8, false);
+            var thumbCanvas = new Canvas { Width = 26, Height = 26 };
+            DrawLedPreview(thumbCanvas, comp.Width, comp.Height, comp.LocalCoords, 26, 26, 1.7, false);
             thumbBezel.Child = thumbCanvas;
             g.Children.Add(thumbBezel);
 
-            // Name & sub-info
-            var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
+            // Name & LED count
+            var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
             var nameTb = new TextBlock { Text = comp.Name, FontSize = 12.5, FontWeight = FontWeights.Medium, TextTrimming = TextTrimming.CharacterEllipsis };
             nameTb.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
             info.Children.Add(nameTb);
             Grid.SetColumn(info, 1);
             g.Children.Add(info);
 
-            // Per-device brightness slider
-            var brPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
-            var brVal = new TextBlock { Text = comp.Brightness + "%", FontSize = 11, Width = 32, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
-            brVal.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+            // Per-device brightness slider (with integer tick snap + wheel ±1)
+            var brPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
             var brSlider = new Slider
             {
                 Style = (Style)FindResource("FluentSliderStyle"),
-                Width = 74, Minimum = 0, Maximum = 100, Value = Math.Max(0, Math.Min(100, comp.Brightness)),
+                Width = 82, Minimum = 0, Maximum = 100, Value = Math.Max(0, Math.Min(100, comp.Brightness)),
+                IsSnapToTickEnabled = true, TickFrequency = 1, SmallChange = 1, LargeChange = 5,
                 VerticalAlignment = VerticalAlignment.Center,
-                ToolTip = "该设备独立亮度"
+                ToolTip = "该设备独立亮度（支持滚轮微调）"
+            };
+            var brVal = new TextBlock { Text = comp.Brightness + "%", FontSize = 11.5, Width = 34, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
+            brVal.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+            brSlider.PreviewMouseWheel += (s, e) =>
+            {
+                double step = (Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? 5 : 1;
+                brSlider.Value = Math.Max(0, Math.Min(100, Math.Round(brSlider.Value) + (e.Delta > 0 ? step : -step)));
+                e.Handled = true;
             };
             brSlider.ValueChanged += (s, e) =>
             {
@@ -1299,12 +1418,12 @@ namespace RgbLite
                 brVal.Text = comp.Brightness + "%";
                 NotifyLayoutChanged(false);
             };
-            brPanel.Children.Add(brVal);
             brPanel.Children.Add(brSlider);
+            brPanel.Children.Add(brVal);
             Grid.SetColumn(brPanel, 2);
             g.Children.Add(brPanel);
 
-            // Toggle + Reorder + Rename + Delete
+            // Toggle + Overflow '⋯' menu (replaces 3-5 repeated bordered buttons per row!)
             var act = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
 
             var enToggle = new CheckBox
@@ -1312,35 +1431,12 @@ namespace RgbLite
                 Style = (Style)FindResource("FluentToggleStyle"),
                 IsChecked = comp.Enabled,
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 8, 0),
+                Margin = new Thickness(0, 0, 6, 0),
                 ToolTip = "启用 / 单独关闭该设备灯光"
             };
             enToggle.Checked += (s, e) => { comp.Enabled = true; NotifyLayoutChanged(false); };
             enToggle.Unchecked += (s, e) => { comp.Enabled = false; NotifyLayoutChanged(false); };
             act.Children.Add(enToggle);
-
-            if (allowReorder && groupCount > 1)
-            {
-                var upBtn = new Button
-                {
-                    Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                    Content = "↑", Width = 24, Height = 24, Padding = new Thickness(0), Margin = new Thickness(0, 0, 4, 0),
-                    IsEnabled = indexInGroup > 0,
-                    ToolTip = "上移（调整串联灯珠先后顺序）"
-                };
-                upBtn.Click += (s, e) => { MoveComponentInChannel(comp, -1); };
-                act.Children.Add(upBtn);
-
-                var dnBtn = new Button
-                {
-                    Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                    Content = "↓", Width = 24, Height = 24, Padding = new Thickness(0), Margin = new Thickness(0, 0, 4, 0),
-                    IsEnabled = indexInGroup < groupCount - 1,
-                    ToolTip = "下移（调整串联灯珠先后顺序）"
-                };
-                dnBtn.Click += (s, e) => { MoveComponentInChannel(comp, +1); };
-                act.Children.Add(dnBtn);
-            }
 
             bool isFixedPlugin = false;
             if (_deviceMgr != null && string.IsNullOrWhiteSpace(comp.ModelFile))
@@ -1350,24 +1446,30 @@ namespace RgbLite
                     { isFixedPlugin = true; break; }
             }
 
-            if (comp.Kind != "ram" && !isFixedPlugin)
+            var menu = new ContextMenu { Style = (Style)FindResource("FluentContextMenuStyle") };
+
+            if (allowReorder && groupCount > 1)
             {
-                var swapBtn = new Button
-                {
-                    Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                    Content = "换模型", Height = 24, FontSize = 11, Padding = new Thickness(7, 0, 7, 0), Margin = new Thickness(0, 0, 4, 0),
-                    ToolTip = "更换此设备绑定的 .json 灯珠布局模型（保留画布位置、旋转和亮度）"
-                };
-                swapBtn.Click += (s, e) => ReplaceComponentModelDialog(comp);
-                act.Children.Add(swapBtn);
+                var miUp = new MenuItem { Header = "上移顺序", IsEnabled = indexInGroup > 0 };
+                miUp.Click += (s, e) => MoveComponentInChannel(comp, -1);
+                menu.Items.Add(miUp);
+
+                var miDn = new MenuItem { Header = "下移顺序", IsEnabled = indexInGroup < groupCount - 1 };
+                miDn.Click += (s, e) => MoveComponentInChannel(comp, +1);
+                menu.Items.Add(miDn);
+
+                menu.Items.Add(new Separator());
             }
 
-            var renBtn = new Button
+            if (comp.Kind != "ram" && !isFixedPlugin)
             {
-                Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                Content = "改名", Height = 24, FontSize = 11, Padding = new Thickness(7, 0, 7, 0), Margin = new Thickness(0, 0, 4, 0)
-            };
-            renBtn.Click += (s, e) =>
+                var miSwap = new MenuItem { Header = "更换模型 JSON…" };
+                miSwap.Click += (s, e) => ReplaceComponentModelDialog(comp);
+                menu.Items.Add(miSwap);
+            }
+
+            var miRen = new MenuItem { Header = "重命名…" };
+            miRen.Click += (s, e) =>
             {
                 string nextName = PromptSimpleText("重命名设备", "输入新的设备名称：", comp.Name);
                 if (!string.IsNullOrWhiteSpace(nextName))
@@ -1376,26 +1478,40 @@ namespace RgbLite
                     NotifyLayoutChanged(true);
                 }
             };
-            act.Children.Add(renBtn);
+            menu.Items.Add(miRen);
 
-            var delBtn = new Button
-            {
-                Style = (Style)FindResource("FluentSubtleButtonStyle"),
-                Content = "删除", Height = 24, FontSize = 11, Padding = new Thickness(7, 0, 7, 0),
-                Foreground = BrushRed
-            };
-            delBtn.Click += (s, e) =>
+            menu.Items.Add(new Separator());
+
+            var miDel = new MenuItem { Header = "删除设备", Foreground = BrushRed };
+            miDel.Click += (s, e) =>
             {
                 _layout.Components.Remove(comp);
                 NotifyLayoutChanged(true);
             };
-            act.Children.Add(delBtn);
+            menu.Items.Add(miDel);
+
+            var moreBtn = new Button
+            {
+                Style = (Style)FindResource("FluentGhostButtonStyle"),
+                Content = "⋯",
+                Width = 26,
+                Height = 24,
+                FontSize = 14,
+                Padding = new Thickness(0, -2, 0, 0),
+                ToolTip = "更多操作（更换模型、重命名、顺序、删除）"
+            };
+            moreBtn.Click += (s, e) =>
+            {
+                menu.PlacementTarget = moreBtn;
+                menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+                menu.IsOpen = true;
+            };
+            act.Children.Add(moreBtn);
 
             Grid.SetColumn(act, 3);
             g.Children.Add(act);
 
-            rowCard.Child = g;
-            return rowCard;
+            return g;
         }
 
         void MoveComponentInChannel(LedComponent comp, int delta)
@@ -1434,9 +1550,10 @@ namespace RgbLite
                     foreach (var c in GetYicoChannelComponents(targetChannel)) chNow += c.LedCount;
                     if (chNow + m.LedCount > YicoChannelMaxLeds)
                     {
-                        MessageBox.Show(
-                            string.Format("Channel {0} 添加后将达到 {1} 颗灯珠，超过 YICO 单通道上限 {2} 颗。", targetChannel, chNow + m.LedCount, YicoChannelMaxLeds),
-                            "灯珠超限提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        ThemeManager.ShowFluentAlert(
+                            this,
+                            "灯珠数量超限",
+                            string.Format("Channel {0} 添加后将达到 {1} 颗灯珠，超过 YICO 单通道上限 {2} 颗。", targetChannel, chNow + m.LedCount, YicoChannelMaxLeds));
                         return;
                     }
                 }
@@ -1491,9 +1608,10 @@ namespace RgbLite
                         if (c != comp) chNow += c.LedCount;
                     if (chNow + m.LedCount > YicoChannelMaxLeds)
                     {
-                        MessageBox.Show(
-                            string.Format("Channel {0} 更换模型后将达到 {1} 颗灯珠，超过 YICO 单通道上限 {2} 颗。", comp.Channel, chNow + m.LedCount, YicoChannelMaxLeds),
-                            "灯珠超限提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        ThemeManager.ShowFluentAlert(
+                            this,
+                            "灯珠数量超限",
+                            string.Format("Channel {0} 更换模型后将达到 {1} 颗灯珠，超过 YICO 单通道上限 {2} 颗。", comp.Channel, chNow + m.LedCount, YicoChannelMaxLeds));
                         return;
                     }
                 }
@@ -1535,7 +1653,7 @@ namespace RgbLite
                 {
                     if (existing.Kind == "ram" && existing.SmbusAddr == addr)
                     {
-                        MessageBox.Show("地址 0x" + addr.ToString("X2") + " 的内存条已存在。", "添加内存条", MessageBoxButton.OK, MessageBoxImage.Information);
+                        ThemeManager.ShowFluentAlert(this, "添加内存条", "地址 0x" + addr.ToString("X2") + " 的内存条已存在。");
                         return;
                     }
                 }
@@ -1568,7 +1686,7 @@ namespace RgbLite
             }
             catch
             {
-                MessageBox.Show("地址格式无效，请输入如 0x72 的十六进制地址。", "添加内存条", MessageBoxButton.OK, MessageBoxImage.Warning);
+                ThemeManager.ShowFluentAlert(this, "地址格式无效", "请输入有效的十六进制 SMBus 地址（如 0x72）。");
             }
         }
 
@@ -1604,13 +1722,12 @@ namespace RgbLite
             btns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
             btns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-            var ok = new Button { Style = (Style)dlg.FindResource("FluentSubtleButtonStyle"), Content = "确定", Height = 28 };
-            ok.SetResourceReference(Control.ForegroundProperty, "AccentBrush");
+            var ok = new Button { Style = (Style)dlg.FindResource("FluentAccentButtonStyle"), Content = "确定", Height = 28 };
             ok.Click += (s, e) => { result = tb.Text; dlg.DialogResult = true; };
             Grid.SetColumn(ok, 0);
             btns.Children.Add(ok);
 
-            var cancel = new Button { Style = (Style)dlg.FindResource("FluentSubtleButtonStyle"), Content = "取消", Height = 28 };
+            var cancel = new Button { Style = (Style)dlg.FindResource("FluentGhostButtonStyle"), Content = "取消", Height = 28 };
             cancel.Click += (s, e) => { dlg.DialogResult = false; };
             Grid.SetColumn(cancel, 2);
             btns.Children.Add(cancel);
@@ -1837,19 +1954,19 @@ namespace RgbLite
             var hdrBtns = new StackPanel { Orientation = Orientation.Horizontal };
             var browseJsonBtn = new Button
             {
-                Style = (Style)FindResource("FluentSubtleButtonStyle"),
+                Style = (Style)FindResource("FluentGhostButtonStyle"),
                 Content = "浏览 .json…",
                 Height = 24,
                 FontSize = 11,
                 Padding = new Thickness(8, 0, 8, 0),
-                Margin = new Thickness(0, 0, 6, 0),
+                Margin = new Thickness(0, 0, 4, 0),
                 ToolTip = "直接选择外部任意标准 .json 灯光布局文件并导入本地 Components 目录"
             };
             browseJsonBtn.SetResourceReference(Control.ForegroundProperty, "AccentBrush");
             browseJsonBtn.Click += (s, e) => ImportExternalJsonFile();
             hdrBtns.Children.Add(browseJsonBtn);
 
-            var pickDirBtn = new Button { Style = (Style)FindResource("FluentSubtleButtonStyle"), Content = "扫描目录…", Height = 24, FontSize = 11, Padding = new Thickness(8, 0, 8, 0) };
+            var pickDirBtn = new Button { Style = (Style)FindResource("FluentGhostButtonStyle"), Content = "扫描目录…", Height = 24, FontSize = 11, Padding = new Thickness(8, 0, 8, 0) };
             pickDirBtn.Click += (s, e) => PickComponentsFolder();
             hdrBtns.Children.Add(pickDirBtn);
 
@@ -1912,8 +2029,7 @@ namespace RgbLite
             _libNameBox = new TextBox { Style = (Style)FindResource("FluentTextBoxStyle"), Height = 30, Margin = new Thickness(0, 0, 0, 14) };
             libRight.Children.Add(_libNameBox);
 
-            _libAddBtn = new Button { Style = (Style)FindResource("FluentSubtleButtonStyle"), Content = isReplace ? "确认更换模型（保留画布位置）" : "添加到目标通道", Height = 32, IsEnabled = false };
-            _libAddBtn.SetResourceReference(Control.ForegroundProperty, "AccentBrush");
+            _libAddBtn = new Button { Style = (Style)FindResource("FluentAccentButtonStyle"), Content = isReplace ? "确认更换模型（保留画布位置）" : "添加到目标通道", Height = 32, IsEnabled = false };
             _libAddBtn.Click += (s, e) =>
             {
                 if (_selectedLibModel == null) return;
@@ -1968,7 +2084,7 @@ namespace RgbLite
             ledHdr.Children.Add(_ledValText);
             cForm.Children.Add(ledHdr);
 
-            _ledSlider = new Slider { Style = (Style)FindResource("FluentSliderStyle"), Minimum = 1, Maximum = 132, Value = 16, Margin = new Thickness(0, 0, 0, 12) };
+            _ledSlider = new Slider { Style = (Style)FindResource("FluentSliderStyle"), Minimum = 1, Maximum = 132, Value = 16, IsSnapToTickEnabled = true, TickFrequency = 1, SmallChange = 1, Margin = new Thickness(0, 0, 0, 12) };
             _ledSlider.ValueChanged += (s, e) => UpdateCustomPreview();
             cForm.Children.Add(_ledSlider);
 
@@ -1976,16 +2092,15 @@ namespace RgbLite
             _matrixValText = new TextBlock { Text = "矩阵尺寸：8 列 × 4 行 (32 颗)", FontSize = 12, Margin = new Thickness(0, 0, 0, 6) };
             _matrixValText.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
             _matrixPanel.Children.Add(_matrixValText);
-            _colsSlider = new Slider { Style = (Style)FindResource("FluentSliderStyle"), Minimum = 1, Maximum = 24, Value = 8, Margin = new Thickness(0, 0, 0, 6) };
+            _colsSlider = new Slider { Style = (Style)FindResource("FluentSliderStyle"), Minimum = 1, Maximum = 24, Value = 8, IsSnapToTickEnabled = true, TickFrequency = 1, SmallChange = 1, Margin = new Thickness(0, 0, 0, 6) };
             _colsSlider.ValueChanged += (s, e) => UpdateCustomPreview();
-            _rowsSlider = new Slider { Style = (Style)FindResource("FluentSliderStyle"), Minimum = 1, Maximum = 24, Value = 4 };
+            _rowsSlider = new Slider { Style = (Style)FindResource("FluentSliderStyle"), Minimum = 1, Maximum = 24, Value = 4, IsSnapToTickEnabled = true, TickFrequency = 1, SmallChange = 1 };
             _rowsSlider.ValueChanged += (s, e) => UpdateCustomPreview();
             _matrixPanel.Children.Add(_colsSlider);
             _matrixPanel.Children.Add(_rowsSlider);
             cForm.Children.Add(_matrixPanel);
 
-            var customAddBtn = new Button { Style = (Style)FindResource("FluentSubtleButtonStyle"), Content = isReplace ? "生成并更换模型（自动存为本地 JSON）" : "生成并添加到目标通道（自动存为本地 JSON）", Height = 32, Margin = new Thickness(0, 6, 0, 0) };
-            customAddBtn.SetResourceReference(Control.ForegroundProperty, "AccentBrush");
+            var customAddBtn = new Button { Style = (Style)FindResource("FluentAccentButtonStyle"), Content = isReplace ? "生成并更换模型（自动存为本地 JSON）" : "生成并添加到目标通道（自动存为本地 JSON）", Height = 32, Margin = new Thickness(0, 6, 0, 0) };
             customAddBtn.Click += (s, e) =>
             {
                 if (_customModel == null) return;
@@ -2030,6 +2145,8 @@ namespace RgbLite
 
         void SwitchTab(bool showCustom)
         {
+            bool changed = (showCustom && _customPanel.Visibility != Visibility.Visible) ||
+                           (!showCustom && _libPanel.Visibility != Visibility.Visible);
             _libPanel.Visibility = showCustom ? Visibility.Collapsed : Visibility.Visible;
             _customPanel.Visibility = showCustom ? Visibility.Visible : Visibility.Collapsed;
 
@@ -2047,6 +2164,8 @@ namespace RgbLite
                 _tabCustomBtn.Background = Brushes.Transparent;
                 _tabCustomBtn.SetResourceReference(Control.ForegroundProperty, "TextSecondaryBrush");
             }
+            if (IsLoaded && changed)
+                ThemeManager.AnimateHorizontalEntrance(showCustom ? (UIElement)_customPanel : _libPanel, showCustom ? 10 : -10, 170);
         }
 
         void ScanLibrary()
@@ -2072,7 +2191,7 @@ namespace RgbLite
             var model = ComponentLibrary.LoadFromFile(ofd.FileName);
             if (model == null)
             {
-                MessageBox.Show(this, "无法解析该 JSON 文件，请确认其包含有效的 LedCoordinates 灯珠坐标数组。", "导入模型失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+                ThemeManager.ShowFluentAlert(this, "导入模型失败", "无法解析该 JSON 文件，请确认其包含有效的 LedCoordinates 灯珠坐标数组。");
                 return;
             }
 

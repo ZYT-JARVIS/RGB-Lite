@@ -97,6 +97,14 @@
       "Scale": 3.6,
       "Rotation": 0,
       "Flipped": false
+    },
+    {
+      "Id": "gigabyte_gpu_main",
+      "X": 244.5,
+      "Y": 112.9,
+      "Scale": 0.5,
+      "Rotation": 0,
+      "Flipped": false
     }
   ]
 }

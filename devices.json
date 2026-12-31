@@ -132,6 +132,17 @@
       "LedCount": 12,
       "Brightness": 100,
       "Enabled": true
+    },
+    {
+      "Id": "gigabyte_gpu_main",
+      "Name": "技嘉 RTX 5060 Ti",
+      "Kind": "gigabyte_gpu",
+      "Channel": 0,
+      "SmbusAddr": 0,
+      "ModelFile": "",
+      "LedCount": 1,
+      "Brightness": 100,
+      "Enabled": true
     }
   ]
 }

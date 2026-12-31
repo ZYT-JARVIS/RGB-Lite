@@ -71,6 +71,15 @@ namespace RgbLite
         void ApplyGeometry(LedComponent existing);
     }
 
+    /// <summary>
+    /// Optional capability interface for plugins that want custom RAM-only exit solid color handling
+    /// (preventing Dispose() from overwriting the final solid color with factory onboard mode).
+    /// </summary>
+    public interface IExitSolidColorDevice
+    {
+        bool ApplyExitSolidColor(byte r, byte g, byte b);
+    }
+
     public sealed class DeviceManager : IDisposable
     {
         readonly object _lock = new object();
@@ -262,6 +271,12 @@ namespace RgbLite
                 if (!string.Equals(dev.Kind, kind, StringComparison.OrdinalIgnoreCase)) continue;
                 try
                 {
+                    var exitDev = dev as IExitSolidColorDevice;
+                    if (exitDev != null)
+                    {
+                        exitDev.ApplyExitSolidColor(r, g, b);
+                        continue;
+                    }
                     var ob = dev as IOnboardLightingDevice;
                     if (ob != null && ob.IsOnboardPreviewActive)
                     {
