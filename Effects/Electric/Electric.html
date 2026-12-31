@@ -1,0 +1,211 @@
+<head>
+  <title>Electric</title>
+  <meta description="电子" />
+  <meta publisher="SignalRGB，言之" />
+  <meta property="tapEffect" label="Tap Effects" type="boolean" default="0" />
+  <meta property="col1" label="Foreground color" type="color" min="0" max="360" default="#36d9fc" />
+  <meta property="gridCol" label="Grid color" type="color" min="0" max="360" default="#026980" />
+  <meta property="col2" label="Background color" type="color" min="0" max="360" default="#000000" />
+  <meta property="cubeSize" label="Cube Size" type="number" min="3" max="30" default="8" />
+  <meta property="effectsSpeed" label="Background Speed" type="number" min="0" max="100" default="15" />
+  <meta property="sparkSpeed" label="Spark Speed" type="number" min="0" max="100" default="15" />
+  <meta property="sparkFade" label="Spark Dissipation" type="number" min="0" max="100" default="50" />
+</head>
+
+<body style="margin: 0; padding: 0; background: #000;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var canvas, ctx;
+  var cubes = [];
+  var moveCubes = [];
+  var prevCol1 = 0;
+  var prevCol2 = 0;
+  var prevSize = 5;
+  var col1RGB = [], col2RGB = [], bgRGB = [], gridColRGB = [];
+  var pulse;
+  var pulseval = 0;
+  var tappedAlpha = 0;
+  var tappedCounter = 0;
+  var tapCubes = [];
+  var timer = Date.now();
+  var timer2 = Date.now();
+
+
+
+  function update() {
+    fillRect(0, 0, 320, 200, col2)
+    if (Date.now() > tappedCounter) {
+      tappedAlpha -= 0.01;
+      tappedAlpha = SetRange(tappedAlpha, 0, 1)
+    }
+    if (cubes.length == 0 || cubeSize != prevSize) {
+      setupCanvas();
+      prevSize = cubeSize;
+    }
+
+    if (Date.now() - timer > 1500 && effectsSpeed > 0) {
+      for (let index = 0; index < 20; index++) {
+        moveCubes.push(new rainCube(160, index * 10, 10, 30, { x: (Math.random() - .5) * sparkSpeed / 10, y: 0 }, col1));
+      }
+      timer = Date.now();
+    }
+
+    if (Date.now() - timer2 > 1500 && effectsSpeed > 0 && Math.random() >0.99) {
+      for (let index = 0; index < 20; index++) {
+        moveCubes.push(new rainCube(160, index * 10, 10, 30, { x: (Math.random() - .5) * sparkSpeed / 10, y: 0 }, col1));
+      }
+      timer2 = Date.now();
+    }
+
+
+
+
+    col1RGB = hexToRgb(col1);
+    col2RGB = hexToRgb(col2);
+    gridColRGB = hexToRgb(gridCol)
+    cubes.forEach(cube => {
+      cube.draw();
+    });
+
+    if (Math.random() > 0.995) {
+      pulse = true;
+    }
+
+    if (pulse) {
+      pulseval += 0.01;
+      if (pulseval > 0.5) {
+        pulse = false;
+      }
+    } else {
+      pulseval -= 0.01;
+    }
+    pulseval = SetRange(pulseval, 0, 1);
+    moveCubes.forEach((moveCube, i) => {
+      moveCube.draw();
+      if (moveCube.lifetime <= 0) {
+        moveCubes.splice(i, 1)
+      }
+    });
+
+
+    ctx.globalAlpha = tappedAlpha;
+    fillRect(0, 0, 320, 200, "black")
+    ctx.globalAlpha = 1;
+
+    tapCubes.forEach((cube, i) => {
+      if (tappedAlpha > 0) {
+        cube.draw();
+        if (cube.lifetime <= 0) {
+          tapCubes.splice(i, 1)
+        }
+      }
+    });
+    window.requestAnimationFrame(update);
+  }
+
+  function onCanvasTapped(x, y) {
+    if(tapEffect && effectsSpeed > 0){
+      tappedAlpha = SetRange(tappedAlpha + 0.2, 0, 1);
+      for (let index = 0; index < 20; index++) {
+        tapCubes.push(new rainCube(x, index * 10, 10, 30, { x: ((Math.random() - .5)) * 35 * sparkSpeed / 50, y: 0 }, col1));
+      }
+      tappedCounter = Date.now() + 2000;
+    }
+  }
+
+
+  function setupCanvas() {
+    cubes = [];
+    for (let x = 0; x < 320 / cubeSize; x++) {
+      for (let y = 0; y < 200 / cubeSize; y++) {
+        if ((x + (y % 2 == 1 ? 3 : 0)) % 6 < 3) {
+          cubes.push(new Cube(x * cubeSize, y * cubeSize, cubeSize, cubeSize, true))
+        } else {
+          cubes.push(new Cube(x * cubeSize, y * cubeSize, cubeSize, cubeSize, false))
+        }
+      }
+    }
+  }
+
+  function Cube(x, y, width, height, isOffset) {
+    this.x = x
+    this.y = y
+    this.width = width
+    this.height = height
+    this.isOffset = isOffset;
+    this.counter = isOffset ? 0 : 80;
+
+    this.draw = function () {
+      this.colorState = rgbInterpolate(gridColRGB, col2RGB, ((Math.sin(this.counter)) + 1) / 2)
+      fillRect(this.x, this.y, this.width, this.height, this.colorState)
+      this.counter += effectsSpeed / 200;
+    }
+  }
+
+
+  function rainCube(x, y, width, height, speed, color) {
+    this.x = x
+    this.y = y
+    this.width = width
+    this.height = height
+    this.speed = speed;
+    this.color = color;
+    this.alpha = 1;
+    this.count = 0;
+    this.lifetime = 1;
+
+    this.draw = function () {
+      if(sparkSpeed > 0){
+        this.y += this.speed.y; 
+        this.x += this.speed.x;
+        if(this.y > 200 || this.y < -50 || this.x > 320 || this.x < -20) this.lifetime = 0
+      }
+      if (sparkSpeed > 0) {
+        this.alpha >= sparkFade / 10000 ? this.alpha -= sparkFade / 10000: this.lifetime = 0;
+      }
+      ctx.globalAlpha = this.alpha
+      fillRect(this.x, this.y, this.width, this.height, this.color);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function SetRange(num, min, max) {
+    return Math.min(Math.max(num, min), max)
+  }
+
+  function fillRect(x, y, width, height, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  }
+
+  function rgbInterpolate(colorA, colorB, percentage) {
+    let finalColor = [];
+    for (let index = 0; index < 3; index++) {
+      finalColor.push(Math.round(colorA[index] * (1 - percentage) + colorB[index] * percentage));
+    }
+    return `rgb(${finalColor[0]},${finalColor[1]},${finalColor[2]})`
+  }
+
+  function hexToRgb(hex) {
+    var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    return result ? [
+      parseInt(result[1], 16),
+      parseInt(result[2], 16),
+      parseInt(result[3], 16)
+    ] : null;
+  }
+
+  function onEngineReady() {
+    // Grab canvas and rendering context.
+    canvas = document.getElementById('exCanvas');
+    ctx = canvas.getContext('2d');
+    window.requestAnimationFrame(update);
+  }
+
+
+  onEngineReady();
+
+</script>

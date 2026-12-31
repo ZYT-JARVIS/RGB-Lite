@@ -1,0 +1,84 @@
+<head>
+  <title>樱桃</title>
+  <meta description="流行樱桃浆果配色方案中的四个波浪系列." />
+  <meta publisher="Alex Krastev，言之" />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="50"
+  />
+  <meta
+    property="direction"
+    label="波向"
+    type="combobox"
+    values="Left,Right,Up,Down"
+    default="Right"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+
+  var horizGradientSrc =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUAAAAABCAIAAAAggeCAAAAACXBIWXMAAC4jAAAuIwF4pT92AAAIsGlUWHRYTUw6Y29tLmFkb2JlLnhtcAAAAAAAPD94cGFja2V0IGJlZ2luPSLvu78iIGlkPSJXNU0wTXBDZWhpSHpyZVN6TlRjemtjOWQiPz4gPHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyIgeDp4bXB0az0iQWRvYmUgWE1QIENvcmUgNi4wLWMwMDYgNzkuMTY0NjQ4LCAyMDIxLzAxLzEyLTE1OjUyOjI5ICAgICAgICAiPiA8cmRmOlJERiB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiPiA8cmRmOkRlc2NyaXB0aW9uIHJkZjphYm91dD0iIiB4bWxuczp4bXA9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC8iIHhtbG5zOmRjPSJodHRwOi8vcHVybC5vcmcvZGMvZWxlbWVudHMvMS4xLyIgeG1sbnM6eG1wTU09Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9tbS8iIHhtbG5zOnN0RXZ0PSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvc1R5cGUvUmVzb3VyY2VFdmVudCMiIHhtbG5zOnN0UmVmPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvc1R5cGUvUmVzb3VyY2VSZWYjIiB4bWxuczpwaG90b3Nob3A9Imh0dHA6Ly9ucy5hZG9iZS5jb20vcGhvdG9zaG9wLzEuMC8iIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIDIyLjIgKFdpbmRvd3MpIiB4bXA6Q3JlYXRlRGF0ZT0iMjAyMS0wMy0yMVQxMTo1Njo0Mi0wNTowMCIgeG1wOk1ldGFkYXRhRGF0ZT0iMjAyMS0wMy0yMVQxMTo1ODoyNi0wNTowMCIgeG1wOk1vZGlmeURhdGU9IjIwMjEtMDMtMjFUMTE6NTg6MjYtMDU6MDAiIGRjOmZvcm1hdD0iaW1hZ2UvcG5nIiB4bXBNTTpJbnN0YW5jZUlEPSJ4bXAuaWlkOjM4OGI5N2U2LWIxZDktNmE0Yi05ODcxLWM0MDJlNDlkNWNmOSIgeG1wTU06RG9jdW1lbnRJRD0iYWRvYmU6ZG9jaWQ6cGhvdG9zaG9wOjY4OTlmZDI0LWEyNDUtNWI0Zi04ODRhLWVkYTg3NzFmODUxZCIgeG1wTU06T3JpZ2luYWxEb2N1bWVudElEPSJ4bXAuZGlkOmJiMTNkYmI0LWUxYjAtZmQ0MS1hMWNjLTI5MzA2MTE0ZmM4OCIgcGhvdG9zaG9wOkNvbG9yTW9kZT0iMyIgcGhvdG9zaG9wOklDQ1Byb2ZpbGU9InNSR0IgSUVDNjE5NjYtMi4xIj4gPHhtcE1NOkhpc3Rvcnk+IDxyZGY6U2VxPiA8cmRmOmxpIHN0RXZ0OmFjdGlvbj0iY3JlYXRlZCIgc3RFdnQ6aW5zdGFuY2VJRD0ieG1wLmlpZDpiYjEzZGJiNC1lMWIwLWZkNDEtYTFjYy0yOTMwNjExNGZjODgiIHN0RXZ0OndoZW49IjIwMjEtMDMtMjFUMTE6NTY6NDItMDU6MDAiIHN0RXZ0OnNvZnR3YXJlQWdlbnQ9IkFkb2JlIFBob3Rvc2hvcCAyMi4yIChXaW5kb3dzKSIvPiA8cmRmOmxpIHN0RXZ0OmFjdGlvbj0ic2F2ZWQiIHN0RXZ0Omluc3RhbmNlSUQ9InhtcC5paWQ6ZjFkZGUzMTMtMzE5Yi03ODRkLWE0MzYtN2Q3MTJiZTEzYTk3IiBzdEV2dDp3aGVuPSIyMDIxLTAzLTIxVDExOjU4OjI2LTA1OjAwIiBzdEV2dDpzb2Z0d2FyZUFnZW50PSJBZG9iZSBQaG90b3Nob3AgMjIuMiAoV2luZG93cykiIHN0RXZ0OmNoYW5nZWQ9Ii8iLz4gPHJkZjpsaSBzdEV2dDphY3Rpb249ImNvbnZlcnRlZCIgc3RFdnQ6cGFyYW1ldGVycz0iZnJvbSBhcHBsaWNhdGlvbi92bmQuYWRvYmUucGhvdG9zaG9wIHRvIGltYWdlL3BuZyIvPiA8cmRmOmxpIHN0RXZ0OmFjdGlvbj0iZGVyaXZlZCIgc3RFdnQ6cGFyYW1ldGVycz0iY29udmVydGVkIGZyb20gYXBwbGljYXRpb24vdm5kLmFkb2JlLnBob3Rvc2hvcCB0byBpbWFnZS9wbmciLz4gPHJkZjpsaSBzdEV2dDphY3Rpb249InNhdmVkIiBzdEV2dDppbnN0YW5jZUlEPSJ4bXAuaWlkOjM4OGI5N2U2LWIxZDktNmE0Yi05ODcxLWM0MDJlNDlkNWNmOSIgc3RFdnQ6d2hlbj0iMjAyMS0wMy0yMVQxMTo1ODoyNi0wNTowMCIgc3RFdnQ6c29mdHdhcmVBZ2VudD0iQWRvYmUgUGhvdG9zaG9wIDIyLjIgKFdpbmRvd3MpIiBzdEV2dDpjaGFuZ2VkPSIvIi8+IDwvcmRmOlNlcT4gPC94bXBNTTpIaXN0b3J5PiA8eG1wTU06RGVyaXZlZEZyb20gc3RSZWY6aW5zdGFuY2VJRD0ieG1wLmlpZDpmMWRkZTMxMy0zMTliLTc4NGQtYTQzNi03ZDcxMmJlMTNhOTciIHN0UmVmOmRvY3VtZW50SUQ9InhtcC5kaWQ6YmIxM2RiYjQtZTFiMC1mZDQxLWExY2MtMjkzMDYxMTRmYzg4IiBzdFJlZjpvcmlnaW5hbERvY3VtZW50SUQ9InhtcC5kaWQ6YmIxM2RiYjQtZTFiMC1mZDQxLWExY2MtMjkzMDYxMTRmYzg4Ii8+IDwvcmRmOkRlc2NyaXB0aW9uPiA8L3JkZjpSREY+IDwveDp4bXBtZXRhPiA8P3hwYWNrZXQgZW5kPSJyIj8+vfKdjwAAALFJREFUKJGFkVEOhSAMBBeB+x8YsO9jw9q06DObZiAqpVMMuHHduAxloZIJC9VnorF6yBnomQm7tumWAfhn7uTjQkuMGvYxFEMhAOAS7ikw5cLNylQs1pCG2TAFTMfwoMo4nu2wOcKHHsJxuR+1yugiOwBM17U9BI1FszrqfnP94rQz4ok+Ho4vHO3/dR1E6yJK9kvQWDSrb9HZNYFqKlaWtYGiv5wGv2+us3Gvu2LxOj+nZjIQ09+6LQAAAABJRU5ErkJggg==";
+  var horizGradientImage = new Image();
+  horizGradientImage.src = horizGradientSrc;
+
+  var vertGradientSrc =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAADICAIAAACmkByiAAAACXBIWXMAAC4jAAAuIwF4pT92AAAIsGlUWHRYTUw6Y29tLmFkb2JlLnhtcAAAAAAAPD94cGFja2V0IGJlZ2luPSLvu78iIGlkPSJXNU0wTXBDZWhpSHpyZVN6TlRjemtjOWQiPz4gPHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyIgeDp4bXB0az0iQWRvYmUgWE1QIENvcmUgNi4wLWMwMDYgNzkuMTY0NjQ4LCAyMDIxLzAxLzEyLTE1OjUyOjI5ICAgICAgICAiPiA8cmRmOlJERiB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiPiA8cmRmOkRlc2NyaXB0aW9uIHJkZjphYm91dD0iIiB4bWxuczp4bXA9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC8iIHhtbG5zOmRjPSJodHRwOi8vcHVybC5vcmcvZGMvZWxlbWVudHMvMS4xLyIgeG1sbnM6eG1wTU09Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9tbS8iIHhtbG5zOnN0RXZ0PSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvc1R5cGUvUmVzb3VyY2VFdmVudCMiIHhtbG5zOnN0UmVmPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvc1R5cGUvUmVzb3VyY2VSZWYjIiB4bWxuczpwaG90b3Nob3A9Imh0dHA6Ly9ucy5hZG9iZS5jb20vcGhvdG9zaG9wLzEuMC8iIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIDIyLjIgKFdpbmRvd3MpIiB4bXA6Q3JlYXRlRGF0ZT0iMjAyMS0wMy0yMVQxMTo1Njo0Mi0wNTowMCIgeG1wOk1ldGFkYXRhRGF0ZT0iMjAyMS0wMy0yMVQxMjoyNTo1OC0wNTowMCIgeG1wOk1vZGlmeURhdGU9IjIwMjEtMDMtMjFUMTI6MjU6NTgtMDU6MDAiIGRjOmZvcm1hdD0iaW1hZ2UvcG5nIiB4bXBNTTpJbnN0YW5jZUlEPSJ4bXAuaWlkOjIyNDdkMWE5LWFlNWUtZDM0Ni1iNmU1LTZjZmExOGVmMzZlYyIgeG1wTU06RG9jdW1lbnRJRD0iYWRvYmU6ZG9jaWQ6cGhvdG9zaG9wOjBkYWFmZjg0LTc4Y2EtMGQ0Mi1iNjE5LWNkYjNkYzBiNDIyNCIgeG1wTU06T3JpZ2luYWxEb2N1bWVudElEPSJ4bXAuZGlkOmJiMTNkYmI0LWUxYjAtZmQ0MS1hMWNjLTI5MzA2MTE0ZmM4OCIgcGhvdG9zaG9wOkNvbG9yTW9kZT0iMyIgcGhvdG9zaG9wOklDQ1Byb2ZpbGU9InNSR0IgSUVDNjE5NjYtMi4xIj4gPHhtcE1NOkhpc3Rvcnk+IDxyZGY6U2VxPiA8cmRmOmxpIHN0RXZ0OmFjdGlvbj0iY3JlYXRlZCIgc3RFdnQ6aW5zdGFuY2VJRD0ieG1wLmlpZDpiYjEzZGJiNC1lMWIwLWZkNDEtYTFjYy0yOTMwNjExNGZjODgiIHN0RXZ0OndoZW49IjIwMjEtMDMtMjFUMTE6NTY6NDItMDU6MDAiIHN0RXZ0OnNvZnR3YXJlQWdlbnQ9IkFkb2JlIFBob3Rvc2hvcCAyMi4yIChXaW5kb3dzKSIvPiA8cmRmOmxpIHN0RXZ0OmFjdGlvbj0ic2F2ZWQiIHN0RXZ0Omluc3RhbmNlSUQ9InhtcC5paWQ6OGUzYWQ4YzktMWFkNC02YjRmLThmNjMtYWNiOGNlYzk4N2Y3IiBzdEV2dDp3aGVuPSIyMDIxLTAzLTIxVDEyOjI1OjU4LTA1OjAwIiBzdEV2dDpzb2Z0d2FyZUFnZW50PSJBZG9iZSBQaG90b3Nob3AgMjIuMiAoV2luZG93cykiIHN0RXZ0OmNoYW5nZWQ9Ii8iLz4gPHJkZjpsaSBzdEV2dDphY3Rpb249ImNvbnZlcnRlZCIgc3RFdnQ6cGFyYW1ldGVycz0iZnJvbSBhcHBsaWNhdGlvbi92bmQuYWRvYmUucGhvdG9zaG9wIHRvIGltYWdlL3BuZyIvPiA8cmRmOmxpIHN0RXZ0OmFjdGlvbj0iZGVyaXZlZCIgc3RFdnQ6cGFyYW1ldGVycz0iY29udmVydGVkIGZyb20gYXBwbGljYXRpb24vdm5kLmFkb2JlLnBob3Rvc2hvcCB0byBpbWFnZS9wbmciLz4gPHJkZjpsaSBzdEV2dDphY3Rpb249InNhdmVkIiBzdEV2dDppbnN0YW5jZUlEPSJ4bXAuaWlkOjIyNDdkMWE5LWFlNWUtZDM0Ni1iNmU1LTZjZmExOGVmMzZlYyIgc3RFdnQ6d2hlbj0iMjAyMS0wMy0yMVQxMjoyNTo1OC0wNTowMCIgc3RFdnQ6c29mdHdhcmVBZ2VudD0iQWRvYmUgUGhvdG9zaG9wIDIyLjIgKFdpbmRvd3MpIiBzdEV2dDpjaGFuZ2VkPSIvIi8+IDwvcmRmOlNlcT4gPC94bXBNTTpIaXN0b3J5PiA8eG1wTU06RGVyaXZlZEZyb20gc3RSZWY6aW5zdGFuY2VJRD0ieG1wLmlpZDo4ZTNhZDhjOS0xYWQ0LTZiNGYtOGY2My1hY2I4Y2VjOTg3ZjciIHN0UmVmOmRvY3VtZW50SUQ9InhtcC5kaWQ6YmIxM2RiYjQtZTFiMC1mZDQxLWExY2MtMjkzMDYxMTRmYzg4IiBzdFJlZjpvcmlnaW5hbERvY3VtZW50SUQ9InhtcC5kaWQ6YmIxM2RiYjQtZTFiMC1mZDQxLWExY2MtMjkzMDYxMTRmYzg4Ii8+IDwvcmRmOkRlc2NyaXB0aW9uPiA8L3JkZjpSREY+IDwveDp4bXBtZXRhPiA8P3hwYWNrZXQgZW5kPSJyIj8+qWoIOAAAAK5JREFUKJF1kVkOxCAMQ9104/6npStDkIw8QD+ejBoV7NgSYA/myo2lcGH948TWcWAv6LklIgzn/Nbeybdc6cOV3l5YObs6CVMBOYczIZnhrcx4bMFdWXFVNpyVHUdVJyB2GsosDmf8T+8i+qZ6cW/q1b0zh2diRmZmN20/bSe6b99/ryHr1+y7H31TvWgf7ET70E6YmfnZCZX70v2N+tF96/5Hcz23aDfaj3vL/ADAAsOQ9R1f3gAAAABJRU5ErkJggg==";
+  var vertGradientImage = new Image();
+  vertGradientImage.src = vertGradientSrc;
+
+  var xPos = 0;
+  var yPos = 0;
+
+  function update() {
+    if (direction == "Left") {
+      ctx.drawImage(horizGradientImage, xPos, 0, 640, 200);
+
+      if (xPos > -320) {
+        xPos -= speed / 10;
+      } else {
+        xPos = 0;
+      }
+    } else if (direction == "Right") {
+      ctx.drawImage(horizGradientImage, xPos - 320, 0, 640, 200);
+
+      if (xPos < 320) {
+        xPos += speed / 10;
+      } else {
+        xPos = 0;
+      }
+    } else if (direction == "Down") {
+      ctx.drawImage(vertGradientImage, 0, yPos - 200, 320, 400);
+
+      if (yPos < 200) {
+        yPos += speed / 10;
+      } else {
+        yPos = 0;
+      }
+    } else if (direction == "Up") {
+      ctx.drawImage(vertGradientImage, 0, yPos, 320, 400);
+
+      if (yPos > -200) {
+        yPos -= speed / 10;
+      } else {
+        yPos = 0;
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  window.requestAnimationFrame(update);
+</script>

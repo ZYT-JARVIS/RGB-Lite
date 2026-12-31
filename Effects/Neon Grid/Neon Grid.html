@@ -1,0 +1,325 @@
+<head>
+  <title>Neon Grid</title>
+  <meta description="凝视虚空" />
+  <meta publisher="SignalRGB，言之" />
+
+  <meta property="lineType" label="组合框控件" type="combobox" values="Down,Up,Left,Right,Double Vertical,Double Horizontal"
+    default="Down"/>
+    <meta property="startPoint" label="网格起点" type="number" default="0" min="0" max="100">
+    <meta property="gSpeed" label="线速度" type="number" default="55" min="0" max="100">
+    <meta property="backgroundAlpha" label="跟踪金额" type="number" default="90" min="0" max="100" />
+    <meta property="backColor" label="背景颜色" type="color" default="#22001D" min="0" max="360" />
+    <meta property="groundColor" label="地线颜色" type="color" default="#cc00cc" min="0" max="360" />
+    <meta property="colorCycle" label="颜色循环" type="boolean" default="0" />
+    <meta property="cycleSpeed" label="颜色循环速度" type="number" default="50" min="0" max="100" />
+  <meta property="gLineSpace" label="生产线繁殖延迟" type="number" default="70" min="0" max="100">
+  <meta property="gLineWidth" label="线条宽度" type="number" default="25" min="0" max="100">
+</head>
+
+<body style="margin: 0; padding: 0; background: #000;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  //engine.
+  var canvas, ctx;
+  canvas = document.getElementById('exCanvas');
+  ctx = canvas.getContext('2d');
+  var width = 320;
+  var height = 200;
+  var effects = [];
+  var modSpeed = 1
+  var zeroGo = false
+
+  var proBackColor = [0, 100, 5]
+  var proGroundColor = []
+  var frontCycle = 0;
+
+  function update() {
+    let timesValue = gSpeed/100;
+    modSpeed = gSpeed * (timesValue*timesValue);
+      
+      if(colorCycle) frontCycle < 360 ? frontCycle += cycleSpeed / 50 : frontCycle %= 360;
+      else frontCycle = 0;
+      
+      if(effects.length < 1){
+          effects.push(new gridDrawer())
+      }
+      
+      if(gSpeed){
+        DrawRect(0, 0, 320, 200, `hsla(${proBackColor[0] + frontCycle}, ${proBackColor[1]}%, ${proBackColor[2]}%, ${1 - backgroundAlpha / 101})`)
+        effects.forEach((ele, i)=>{
+          ele.draw()
+          if(ele.lifetime <= 0) effects.splice(i, 1)
+        })
+        zeroGo = false;
+      } else {
+        if(!zeroGo){
+          DrawRect(0, 0, 320, 200, `hsla(${proBackColor[0] + frontCycle}, ${proBackColor[1]}%, ${proBackColor[2]}%, 1)`)
+          if(lineType == "Down"){
+              drawGridVertical(1)
+          } else if (lineType == "Up"){
+              drawGridVerticalUp(1)
+          } else if (lineType == "Double Vertical"){
+              drawGridVerticalUp(1)
+              drawGridVertical(1)
+          } else if (lineType == "Left"){
+              drawGridHorizontal(1)
+          } else if (lineType == "Right"){
+              drawGridHorizontalRight(1)
+          } else if (lineType == "Double Horizontal"){
+              drawGridHorizontal(1)
+              drawGridHorizontalRight(1)
+          }
+        }
+      }
+      zeroGo = true;
+
+    window.requestAnimationFrame(update);
+  };
+
+  function ongroundColorChanged(){
+      proGroundColor = hexToHSL(groundColor)
+  }
+
+  function onbackColorChanged(){
+      proBackColor = hexToHSL(backColor)
+  }
+
+  function onlineTypeChanged(){
+    effects = []
+  }
+
+  function onstartPointChanged(){
+    effects = []
+  }
+
+  function gridDrawer(){
+      this.effects = []
+      this.start = Date.now()
+      this.draw = function(){
+
+          if(lineType == "Down"){
+              if(this.effects.length ? this.effects[this.effects.length - 1].y > startPoint * 2 + gLineSpace / 5 + 1 : true) {
+                  this.effects.push(new horizontalLine("down"))
+                  this.start = Date.now()
+              }
+              drawGridVertical()
+          } else if (lineType == "Up"){
+              if(this.effects.length ? this.effects[this.effects.length - 1].y < startPoint * 2 - gLineSpace / 5 + 1 : true) {
+                  this.effects.push(new horizontalLine("up"))
+                  this.start = Date.now()
+              }
+              drawGridVerticalUp()
+          } else if (lineType == "Double Vertical"){
+              if(this.effects.length ? this.effects[this.effects.length - 1].y < startPoint * 2 - gLineSpace / 5 + 1 : true) {
+                  this.effects.push(new horizontalLine("down"))
+                  this.effects.push(new horizontalLine("up"))
+                  this.start = Date.now()
+              }
+              drawGridVerticalUp()
+              drawGridVertical()
+          } else if (lineType == "Left"){
+              if(this.effects.length ? this.effects[this.effects.length - 1].x < startPoint * 3.2 - gLineSpace / 5 + 1 : true) {
+                  this.effects.push(new verticalLine("left"))
+                  this.start = Date.now()
+              }
+              drawGridHorizontal()
+          } else if (lineType == "Right"){
+              if(this.effects.length ? this.effects[this.effects.length - 1].x > startPoint * 3.2 + gLineSpace / 5 + 1 : true) {
+                  this.effects.push(new verticalLine("right"))
+                  this.start = Date.now()
+              }
+              drawGridHorizontalRight()
+          } else if (lineType == "Double Horizontal"){
+              if(this.effects.length ? this.effects[this.effects.length - 1].x > startPoint * 3.2 + gLineSpace / 5 + 1 : true) {
+                  this.effects.push(new verticalLine("left"))
+                  this.effects.push(new verticalLine("right"))
+                  this.start = Date.now()
+              }
+              drawGridHorizontal()
+              drawGridHorizontalRight()
+          }
+          
+
+          this.effects.forEach((ele, i)=>{
+              ele.draw()
+              if(ele.lifetime <= 0) this.effects.splice(i, 1)
+          })
+      }
+  }
+
+  function drawGridHorizontal(first){
+      for (let i = 0; i < 10; i++){
+          ctx.moveTo(startPoint * 3.2, i * 20 + 10)
+          ctx.lineTo(-10, i * 100 - 350)
+          ctx.lineWidth = 10 * gLineWidth / 50;
+          if(first) ctx.strokeStyle = `#CC00CC`
+          else ctx.strokeStyle = `hsl(${proGroundColor[0] + frontCycle}, ${proGroundColor[1]}%, ${proGroundColor[2]}%)`
+          ctx.stroke()
+      }
+      ctx.moveTo(startPoint * 3.2, 0)
+      ctx.lineTo(startPoint * 3.2, 200)
+      ctx.lineWidth = 10 * gLineWidth / 50 + .1;
+      if(first) ctx.strokeStyle = `#CC00CC`
+          else ctx.strokeStyle = `hsl(${proGroundColor[0] + frontCycle}, ${proGroundColor[1]}%, ${proGroundColor[2]}%)`
+      ctx.stroke()
+  }
+
+  function drawGridHorizontalRight(first){
+      for (let i = 0; i < 10; i++){
+          ctx.moveTo(startPoint * 3.2, i * 20 + 10)
+          ctx.lineTo(330, i * 100 - 350)
+          ctx.lineWidth = 10 * gLineWidth / 50;
+          if(first) ctx.strokeStyle = `#CC00CC`
+          else ctx.strokeStyle = `hsl(${proGroundColor[0] + frontCycle}, ${proGroundColor[1]}%, ${proGroundColor[2]}%)`
+          ctx.stroke()
+      }
+      ctx.moveTo(startPoint * 3.2, 0)
+      ctx.lineTo(startPoint * 3.2, 200)
+      ctx.lineWidth = 10 * gLineWidth / 50 + .1;
+      if(first) ctx.strokeStyle = `#CC00CC`
+      else ctx.strokeStyle = `hsl(${proGroundColor[0] + frontCycle}, ${proGroundColor[1]}%, ${proGroundColor[2]}%)`
+      ctx.stroke()
+  }
+
+  function drawGridVertical(first){
+      for (let i = 0; i < 10; i++){
+          ctx.moveTo(i * 32 + 16, startPoint * 2)
+          ctx.lineTo(i * 128 - 415, 210)
+          ctx.lineWidth = 10 * gLineWidth / 50;
+          if(first) ctx.strokeStyle = `#CC00CC`
+          else ctx.strokeStyle = `hsl(${proGroundColor[0] + frontCycle}, ${proGroundColor[1]}%, ${proGroundColor[2]}%)`
+          ctx.stroke()
+      }
+      ctx.moveTo(0, startPoint * 2)
+      ctx.lineTo(320, startPoint * 2)
+      ctx.lineWidth = 10 * gLineWidth / 50 + .1;
+      if(first) ctx.strokeStyle = `#CC00CC`
+          else ctx.strokeStyle = `hsl(${proGroundColor[0] + frontCycle}, ${proGroundColor[1]}%, ${proGroundColor[2]}%)`
+      ctx.stroke()
+  }
+
+  function drawGridVerticalUp(first){
+      for (let i = 0; i < 10; i++){
+          ctx.moveTo(i * 32 + 16, startPoint * 2)
+          ctx.lineTo(i * 128 - 415, -10)
+          ctx.lineWidth = 10 * gLineWidth / 50;
+          if(first) ctx.strokeStyle = `#CC00CC`
+          else ctx.strokeStyle = `hsl(${proGroundColor[0] + frontCycle}, ${proGroundColor[1]}%, ${proGroundColor[2]}%)`
+          ctx.stroke()
+      }
+      ctx.moveTo(0, startPoint * 2)
+      ctx.lineTo(320, startPoint * 2)
+      ctx.lineWidth = 10 * gLineWidth / 50 + .1;
+      if(first) ctx.strokeStyle = `#CC00CC`
+          else ctx.strokeStyle = `hsl(${proGroundColor[0] + frontCycle}, ${proGroundColor[1]}%, ${proGroundColor[2]}%)`
+      ctx.stroke()
+  }
+
+  function horizontalLine(dir){
+      this.y = startPoint * 2;
+      this.dir = dir
+      this.lineWidth = 10 * gLineWidth / 50 + .1;
+      this.color = `hsl(${proGroundColor[0] + frontCycle}, ${proGroundColor[1]}%, ${proGroundColor[2]}%)`
+      this.speed = modSpeed / 200 + .001
+      this.lifetime = 10;
+      this.draw = function(){
+          this.lineWidth = 10 * gLineWidth / 50 + .1;
+          this.color = `hsl(${proGroundColor[0] + frontCycle}, ${proGroundColor[1]}%, ${proGroundColor[2]}%)`
+          ctx.moveTo(0, this.y)
+          ctx.lineTo(320, this.y)
+          ctx.lineWidth = this.lineWidth
+          ctx.strokeStyle = this.color
+          ctx.stroke()
+
+          if(this.dir == "up"){
+            this.speed*=(1.001 + modSpeed / 500)
+              this.y > -10 ? this.y -= this.speed : this.lifetime = 0;
+          } else {
+            this.speed*=(1.001 + modSpeed / 500)
+              this.y < 210 ? this.y += this.speed : this.lifetime = 0;
+          }
+      }
+  }
+
+  function verticalLine(dir){
+      this.x = startPoint * 3.2;
+      this.dir = dir
+      this.lineWidth = 10 * gLineWidth / 50 + .1;
+      this.color = `hsl(${proGroundColor[0] + frontCycle}, ${proGroundColor[1]}%, ${proGroundColor[2]}%)`
+      this.speed = modSpeed / 200 + .001
+      this.lifetime = 10;
+      this.draw = function(){
+        this.lineWidth = 10 * gLineWidth / 50 + .1;
+          this.color = `hsl(${proGroundColor[0] + frontCycle}, ${proGroundColor[1]}%, ${proGroundColor[2]}%)`
+          ctx.moveTo(this.x, 0)
+          ctx.lineTo(this.x, 200)
+          ctx.lineWidth = this.lineWidth
+          ctx.strokeStyle = this.color
+          ctx.stroke()
+
+          if(this.dir == "left"){
+            this.speed*=(1.001 + modSpeed / 500)
+              this.x > -10 ? this.x -= this.speed : this.lifetime = 0;
+          } else {
+            this.speed*=(1.001 + modSpeed / 500)
+              this.x < 330 ? this.x += this.speed : this.lifetime = 0;
+          }
+      }
+  }
+
+
+  function DrawRect(x, y, width, height, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  };
+
+  function hexToHSL(H) {
+  // Convert hex to RGB first
+  let r = 0, g = 0, b = 0;
+  if (H.length == 4) {
+    r = "0x" + H[1] + H[1];
+    g = "0x" + H[2] + H[2];
+    b = "0x" + H[3] + H[3];
+  } else if (H.length == 7) {
+    r = "0x" + H[1] + H[2];
+    g = "0x" + H[3] + H[4];
+    b = "0x" + H[5] + H[6];
+  }
+  // Then to HSL
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  let cmin = Math.min(r,g,b),
+      cmax = Math.max(r,g,b),
+      delta = cmax - cmin,
+      h = 0,
+      s = 0,
+      l = 0;
+
+  if (delta == 0)
+    h = 0;
+  else if (cmax == r)
+    h = ((g - b) / delta) % 6;
+  else if (cmax == g)
+    h = (b - r) / delta + 2;
+  else
+    h = (r - g) / delta + 4;
+
+  h = Math.round(h * 60);
+
+  if (h < 0)
+    h += 360;
+
+  l = (cmax + cmin) / 2;
+  s = delta == 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+  s = +(s * 100).toFixed(1);
+  l = +(l * 100).toFixed(1);
+
+  return [h, s, l];
+}
+
+  window.requestAnimationFrame(update);
+</script>

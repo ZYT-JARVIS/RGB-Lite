@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<head>
+  <meta charset="utf-8" />
+  <title>毒药 + 晴朗（双区）</title>
+  <meta description="主画布运行「毒药」动画（机箱/内存），划定副区独立运行「晴朗」扫光动画（把 LeobogHI8 键盘拖入副区即可独立生效）。" />
+  <meta publisher="RgbLite Custom" />
+
+  <!-- 主区：毒药参数 -->
+  <meta property="bgColor" label="机箱·毒药背景色" type="color" min="0" max="360" default="#3a0900" />
+  <meta property="color1" label="机箱·毒药颜色 1" type="color" min="0" max="360" default="#ff4000" />
+  <meta property="color2" label="机箱·毒药颜色 2" type="color" min="0" max="360" default="#ff1800" />
+  <meta property="color3" label="机箱·毒药颜色 3" type="color" min="0" max="360" default="#ff1800" />
+  <meta property="speedRaw" label="机箱·毒药速度" type="number" min="0" max="100" default="50" />
+
+  <!-- 副区：晴朗（键盘区）参数 -->
+  <meta property="kbColor" label="键盘·晴朗光条颜色" type="color" min="0" max="360" default="#00c8ff" />
+  <meta property="kbBgColor" label="键盘·晴朗背景色" type="color" min="0" max="360" default="#000000" />
+  <meta property="kbRandomColors" label="键盘·晴朗随机颜色" type="boolean" default="0" />
+  <meta property="kbSpeed" label="键盘·晴朗速度" type="number" min="0" max="100" default="30" />
+  <meta property="kbBarWidth" label="键盘·晴朗光条宽度" type="number" min="1" max="80" default="24" />
+  <meta property="kbVertical" label="键盘·垂直扫光" type="boolean" default="1" />
+
+  <!-- 副区（键盘区）在 320x200 画布上的位置与大小 -->
+  <meta property="kbX" label="键盘区位置 X" type="number" min="0" max="300" default="172" />
+  <meta property="kbY" label="键盘区位置 Y" type="number" min="0" max="180" default="70" />
+  <meta property="kbW" label="键盘区宽度 W" type="number" min="20" max="320" default="148" />
+  <meta property="kbH" label="键盘区高度 H" type="number" min="20" max="200" default="60" />
+  <meta property="showZoneBorder" label="显示键盘区参考框" type="boolean" default="0" />
+</head>
+
+<body style="margin: 0; padding: 0; background: #000">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var width = 320;
+  var height = 200;
+
+  // 先创建离屏画布，最后获取主 exCanvas 上下文，确保所有宿主都精准采样主画布
+  var poisonCanvas = document.createElement("canvas");
+  poisonCanvas.width = width;
+  poisonCanvas.height = height;
+  var pctx = poisonCanvas.getContext("2d");
+
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+
+  // 默认参数（由 RgbLite 的 Object.defineProperty 在预设加载时自动接管，避免闪烁）
+  var bgColor = "#3a0900";
+  var color1 = "#ff4000";
+  var color2 = "#ff1800";
+  var color3 = "#ff1800";
+  var speedRaw = 50;
+
+  var kbColor = "#00c8ff";
+  var kbBgColor = "#000000";
+  var kbRandomColors = 0;
+  var kbSpeed = 30;
+  var kbBarWidth = 24;
+  var kbVertical = 1;
+
+  var kbX = 172;
+  var kbY = 70;
+  var kbW = 148;
+  var kbH = 60;
+  var showZoneBorder = 0;
+
+  // =========================================================================
+  // 主区离屏画布：毒药动画（独立维护残影，不与键盘区互相污染）
+  // =========================================================================
+
+  var effects = [];
+  var colors = [color1, color2, color3];
+
+  function createParticle(mode) {
+    var obj = {};
+    obj.x = Math.random() * 320;
+    if (mode === "initDown" || mode === "initUp") {
+      obj.y = Math.random() * 200;
+    } else if (mode === "down") {
+      obj.y = Math.random() * -100;
+    } else {
+      obj.y = 300 + Math.random() * 100;
+    }
+    obj.up = (mode === "initUp" || mode === "up");
+    obj.speedX = Math.random() * (Math.round(Math.random()) ? 1 : -1);
+    obj.speedY = Math.random() * 2 + 0.5;
+    obj.size = Math.round(Math.random() * 10) + 1;
+    obj.radius = 1;
+    obj.ssi = Math.floor(Math.random() * 3);
+    return obj;
+  }
+
+  for (var initIdx = 0; initIdx < 30; initIdx++) {
+    effects.push(createParticle("initDown"));
+    effects.push(createParticle("initUp"));
+    pctx.fillStyle = bgColor + "22";
+    pctx.fillRect(0, 0, width, height);
+  }
+
+  function stepPoison() {
+    colors = [color1, color2, color3];
+    pctx.fillStyle = bgColor + "22";
+    if (speedRaw > 0) {
+      pctx.fillRect(0, 0, width, height);
+    }
+
+    if (effects.length < 30) {
+      effects.push(createParticle("down"));
+      effects.push(createParticle("up"));
+    }
+
+    var spd = speedRaw / 50.0;
+    for (var i = effects.length - 1; i >= 0; i--) {
+      var p = effects[i];
+      pctx.strokeStyle = (colors[p.ssi] || color1) + "88";
+      pctx.lineWidth = p.size;
+      pctx.beginPath();
+      pctx.arc(p.x, p.y, p.radius, 0, 2 * Math.PI);
+      pctx.stroke();
+
+      p.x += p.speedX * spd;
+      p.y += (p.up ? -p.speedY : p.speedY) * spd;
+      if (speedRaw > 0) {
+        p.radius += (Math.random() / 1.3) * spd;
+      }
+
+      if ((!p.up && p.y > 250) || (p.up && p.y < 0)) {
+        effects.splice(i, 1);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 副区：晴朗扫光动画（严格限定在 kbX, kbY, kbW, kbH 区域内往返扫光）
+  // =========================================================================
+  var sunnyCurrentColor = kbColor;
+  var xV = 0;
+  var yH = 0;
+  var vIsNegative = false;
+  var hIsNegative = false;
+
+  function generateColor() {
+    var hex = Math.floor(Math.random() * 16777215).toString(16);
+    while (hex.length < 6) hex = "0" + hex;
+    return "#" + hex;
+  }
+
+  function drawSunnyZone() {
+    var zx = Math.max(0, Math.min(width - 10, Number(kbX) || 0));
+    var zy = Math.max(0, Math.min(height - 10, Number(kbY) || 0));
+    var zw = Math.max(10, Math.min(width - zx, Number(kbW) || 120));
+    var zh = Math.max(10, Math.min(height - zy, Number(kbH) || 60));
+
+    if (!kbRandomColors) {
+      sunnyCurrentColor = kbColor;
+    } else if (!sunnyCurrentColor) {
+      sunnyCurrentColor = generateColor();
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(zx, zy, zw, zh);
+    ctx.clip();
+
+    // 副区背景
+    ctx.fillStyle = kbBgColor;
+    ctx.fillRect(zx, zy, zw, zh);
+
+    var spd = (Number(kbSpeed) || 0) / 10.0;
+    if (kbVertical) {
+      var bw = Math.min(zw, Math.max(1, Number(kbBarWidth) || 20));
+      var maxX = Math.max(0, zw - bw);
+      if (xV > maxX) xV = maxX;
+      if (xV < 0) xV = 0;
+
+      ctx.fillStyle = sunnyCurrentColor;
+      ctx.fillRect(zx + xV, zy, bw, zh);
+
+      xV += (vIsNegative ? -spd : spd);
+      if (xV >= maxX) {
+        xV = maxX;
+        vIsNegative = true;
+        sunnyCurrentColor = kbRandomColors ? generateColor() : kbColor;
+      } else if (xV <= 0) {
+        xV = 0;
+        vIsNegative = false;
+        sunnyCurrentColor = kbRandomColors ? generateColor() : kbColor;
+      }
+    } else {
+      var bh = Math.min(zh, Math.max(1, Number(kbBarWidth) || 20));
+      var maxY = Math.max(0, zh - bh);
+      if (yH > maxY) yH = maxY;
+      if (yH < 0) yH = 0;
+
+      ctx.fillStyle = sunnyCurrentColor;
+      ctx.fillRect(zx, zy + yH, zw, bh);
+
+      yH += (hIsNegative ? -spd : spd);
+      if (yH >= maxY) {
+        yH = maxY;
+        hIsNegative = true;
+        sunnyCurrentColor = kbRandomColors ? generateColor() : kbColor;
+      } else if (yH <= 0) {
+        yH = 0;
+        hIsNegative = false;
+        sunnyCurrentColor = kbRandomColors ? generateColor() : kbColor;
+      }
+    }
+
+    ctx.restore();
+
+    // 可选：微弱参考边框（仅对齐键盘时开启，平时关闭避免污染边缘键）
+    if (showZoneBorder) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,255,255,0.45)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 3]);
+      ctx.strokeRect(zx + 0.5, zy + 0.5, zw - 1, zh - 1);
+      ctx.restore();
+    }
+  }
+
+  function update() {
+    stepPoison();
+    ctx.drawImage(poisonCanvas, 0, 0);
+    drawSunnyZone();
+    window.requestAnimationFrame(update);
+  }
+
+  window.requestAnimationFrame(update);
+</script>

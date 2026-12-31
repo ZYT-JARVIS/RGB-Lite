@@ -1,0 +1,82 @@
+<head>
+  <title>彩虹升起</title>
+  <meta
+    description="速度和方向可控的彩虹日出/太阳爆发."
+  />
+  <meta publisher="SignalRGB，言之" />
+
+  <meta
+    property="xPos"
+    label="左右位置"
+    type="number"
+    min="0"
+    max="360"
+    default="160"
+  />
+  <meta
+    property="yPos"
+    label="上下位置"
+    type="number"
+    min="0"
+    max="200"
+    default="200"
+  />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="30"
+  />
+  <meta
+    property="scale"
+    label="间距"
+    type="number"
+    min="0"
+    max="5"
+    default="1"
+  />
+  <meta
+    property="reverse"
+    label="扩散"
+    type="boolean"
+    default="0"
+  />
+</head>
+
+<body style="margin: 0; padding: 0;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var hue = 1;
+
+  function update() {
+    for (i = 0; i < 360; i++) {
+      var ringHue = hue + (i / (scale + 0.1));
+      ctx.beginPath();
+      ctx.strokeStyle = "hsl(" + ringHue + ",100%, 50%)";
+      ctx.arc(xPos, yPos, i, 0, 2 * Math.PI);
+      ctx.stroke();
+    }
+
+    if (reverse) {
+      hue += speed / 20;
+    } else {
+      hue -= speed / 20;
+    }
+
+    if (hue > 360) {
+      hue %= 360;
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  window.requestAnimationFrame(update);
+</script>

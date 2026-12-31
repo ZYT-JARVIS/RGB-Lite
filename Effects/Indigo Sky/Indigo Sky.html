@@ -1,0 +1,201 @@
+<head>
+  <title>Indigo Sky</title>
+  <meta description="把你的键盘变成碧蓝的天空." />
+  <meta publisher="SignalRGB" />
+  <meta property="keyOn" label="Key Press Effect" type="boolean" default="0" />
+  <meta property="col1" label="First color" type="color" min="0" max="360" default="#36d9fc" />
+  <meta property="col2" label="Second color" type="color" min="0" max="360" default="#6603d4" />
+  <meta property="bgCol" label="Background color" type="color" min="0" max="360" default="#101430" />
+  <meta property="tapCol" label="TapColor color" type="color" min="0" max="360" default="#ffffff" />
+  <meta property="cubeSize" label="Cube Size" type="number" min="3" max="30" default="8" />
+</head>
+
+<body style="margin: 0; padding: 0; background: #000;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var canvas, ctx;
+  var cubes = [];
+  var prevCol1 = 0;
+  var prevCol2 = 0;
+  var prevSize = 5;
+  var col1RGB = [], col2RGB = [], bgRGB = [];
+  var pulse;
+  var pulseval = 0;
+  var tappedAlpha = 0;
+  var tappedCounter = 0;
+  var tapCubes = [];
+
+
+
+  function update() {
+    if (Date.now() > tappedCounter) {
+      tappedAlpha -= 0.01;
+      tappedAlpha = SetRange(tappedAlpha, 0, 1)
+    }
+    if (cubes.length == 0 || cubeSize != prevSize) {
+      setupCanvas();
+      prevSize = cubeSize;
+    }
+
+    col1RGB = hexToRgb(col1);
+    col2RGB = hexToRgb(col2);
+    bgRGB = hexToRgb(bgCol);
+    cubes.forEach(cube => {
+      cube.draw();
+    });
+
+    if (Math.random() > 0.995) {
+      pulse = true;
+    }
+
+    if (pulse) {
+      pulseval += 0.01;
+      if (pulseval > 0.5) {
+        pulse = false;
+      }
+    } else {
+      pulseval -= 0.01;
+    }
+    pulseval = SetRange(pulseval, 0, 1);
+
+
+    ctx.globalAlpha = pulseval;
+    fillRect(0, 0, 320, 200, col2)
+    ctx.globalAlpha = 1;
+
+    ctx.globalAlpha = tappedAlpha;
+    fillRect(0, 0, 320, 200, `#1f255a `)
+    ctx.globalAlpha = 1;
+
+    tapCubes.forEach((cube, i) => {
+      if (tappedAlpha > 0) {
+        cube.draw();
+        if (cube.lifetime <= 0) {
+          tapCubes.splice(i, 1)
+        }
+      }
+    });
+    window.requestAnimationFrame(update);
+  }
+
+  function onCanvasTapped(x, y) {
+    if(keyOn){
+      tappedAlpha = SetRange(tappedAlpha + 0.2, 0, 1);
+      tapCubes.push(new fadeCube(x, y, 10, 10, 3500, 1500, 0.03))
+      tappedCounter = Date.now() + 2000;
+    }
+  }
+
+
+  function setupCanvas() {
+    cubes = [];
+    for (let x = 0; x < 320 / cubeSize; x++) {
+      for (let y = 0; y < 200 / cubeSize; y++) {
+        cubes.push(new Cube(x * cubeSize, y * cubeSize, cubeSize, cubeSize, col1, col2))
+      }
+    }
+  }
+
+  function Cube(x, y, width, height, color1, color2) {
+    this.x = x
+    this.y = y
+    this.width = width
+    this.height = height
+
+    this.percentage = Math.random() * 2;
+    this.offset = Math.random() * 5000;
+    this.counter = 0 + this.offset;
+    this.state = Math.random() > 0.5;
+
+    this.draw = function () {
+
+      if (this.percentage >= 3) {
+        this.state = false
+      }
+      if (Math.random() > 0.99) {
+        this.state = !this.state;
+      }
+      if (this.percentage <= 1) {
+        this.colorState = rgbInterpolate(bgRGB, col1RGB, this.percentage)
+      } else if (this.percentage >= 1) {
+        this.colorState = rgbInterpolate(col1RGB, col2RGB, this.percentage - 1)
+      }
+      if (this.state == true) {
+        this.percentage += 0.05
+      } else {
+        this.percentage -= 0.05
+      }
+      this.percentage = SetRange(this.percentage, 0, 3)
+      fillRect(this.x, this.y, this.width, this.height, this.colorState)
+    }
+  }
+
+
+  function fadeCube(x, y, width, height, duration = 10000, fadeTime = 1000, fadesSpeed = 0.01) {
+    this.x = x
+    this.y = y
+    this.width = width
+    this.height = height
+    this.fadeTime = fadeTime;
+    this.fadeSpeed = fadesSpeed;
+    this.duration = duration;
+    this.alpha = 1;
+    this.start = Date.now();
+    this.lifetime = 1;
+
+    this.draw = function () {
+    
+      if (Date.now() - this.start > this.fadeTime) {
+        this.alpha -= this.fadeSpeed;
+      }
+      ctx.globalAlpha = SetRange(this.alpha, 0, 1);
+      fillRect(this.x, this.y, this.width, this.height, tapCol);
+      ctx.globalAlpha = 1;
+      if ((Date.now() - this.start > this.duration) || this.alpha <= 0) {
+        this.lifetime = 0;
+      }
+
+    }
+  }
+
+  function SetRange(num, min, max) {
+    return Math.min(Math.max(num, min), max)
+  }
+
+  function fillRect(x, y, width, height, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  }
+
+  function rgbInterpolate(colorA, colorB, percentage) {
+    let finalColor = [];
+    for (let index = 0; index < 3; index++) {
+      finalColor.push(Math.round(colorA[index] * (1 - percentage) + colorB[index] * percentage));
+    }
+    return `rgb(${finalColor[0]},${finalColor[1]},${finalColor[2]})`
+  }
+
+  function hexToRgb(hex) {
+    var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    return result ? [
+      parseInt(result[1], 16),
+      parseInt(result[2], 16),
+      parseInt(result[3], 16)
+    ] : null;
+  }
+
+  function onEngineReady() {
+    // Grab canvas and rendering context.
+    canvas = document.getElementById('exCanvas');
+    ctx = canvas.getContext('2d');
+
+    window.requestAnimationFrame(update);
+  }
+
+
+  onEngineReady();
+
+</script>

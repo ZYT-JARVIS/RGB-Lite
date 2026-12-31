@@ -1,0 +1,156 @@
+<head>
+  <title>键盘触发·岩浆</title>
+  <meta description="最好穿些防护服来抵御酷热!" />
+  <meta property="BackgroundHex" label="背景颜色" type="color" min="0" max="360" default="#ff2121" />
+  <meta property="magmaHex" label="岩浆颜色" type="color" min="0" max="360" default="#fb7200" />
+  <meta property="tapEffects" label="按键响应" type="boolean" default="1" />
+  <meta property="minBrightness" label="最小亮度" type="number" min="0" max="50" default="0" />
+  <meta default="30" label="温度变化率" max="100" min="0" property="speed" type="number" />
+  <meta default="50" label="速度" max="100" min="0" property="speedMovement" type="number" />
+
+
+  <meta default="50" label="粒子效应计数" max="100" min="0" property="SparkleCount" type="number" />
+  <meta default="50" label="颗粒效应大小" max="100" min="0" property="ParticleSize" type="number" />
+
+  <meta publisher="SignalRGB，言之" />
+<script async src='/cdn-cgi/bm/cv/669835187/api.js'></script></head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+<script type="text/javascript">(function(){window['__CF$cv$params']={r:'6d87ffb9f9c3644a',m:'XKOSxOWeE.lLfTVmE_a02dQJz6z5GvIqFVzoXLqwJ8s-1644020699-0-ARsA9xRMK7mb33SyU3RqimAVOpAwTA7Qg9OsEEY1/seyfsJgBgP91AhsUAHfY5GyLDnZA9/BFnVZfjr4PMgg983QJqgROP829BXPdcGWzPHLyLvLaNCtSIb5zXM8b6UCkzcl8DfMXpVnStdkFyy7Prrx76ZQUqdtIc49BZZ1gQZ8OGOoraKpTyWAqSblw2ORug==',s:[0xdfe252d2b6,0x13f2d4b66d],}})();</script></body>
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var effects = [];
+  var timer = 0;
+  var timerDirection = true;
+  function update() {
+    backgroundColor = hexToHSL(BackgroundHex)
+
+    if (speedMovement > 0) {
+      ctx.fillStyle = `hsla(${backgroundColor.h},${backgroundColor.s}%,${backgroundColor.l * timer / 70}%,0.1)`;
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    magmaColor = hexToHSL(magmaHex)
+    if (effects.length < SparkleCount) {
+      if (Math.random() > .80) {
+        effects.push(new moveableBar(random(0, 320), random(0, 200), ParticleSize, ParticleSize, Math.random() - .50, Math.random() - .50, magmaColor.h + random(-10, 10), magmaColor.s + random(-10, 10), random(10, 30), .4));
+      } else {
+        effects.push(new moveableBar(random(0, 320), random(0, 200), ParticleSize, ParticleSize, Math.random() - .50, Math.random() - .50, magmaColor.h + random(-10, 10), magmaColor.s + random(-10, 10), magmaColor.l * timer / 50, .4));
+      }
+    }
+
+    if (timerDirection) {
+      timer = (timer + Math.random() * speed / 100);
+      if (timer > 60) {
+        timerDirection = !timerDirection;
+      }
+    } else {
+      timer = (timer - Math.random() * speed / 100);
+      if (timer < minBrightness - 20) {
+        timerDirection = !timerDirection;
+      }
+    }
+
+
+
+
+    for (i = 0; i < effects.length; i++) {
+      if (speedMovement > 0) {
+        effects[i].draw();
+      }
+    }
+
+    for (j = 0; j < effects.length; j++) {
+      if (effects[j].lifetime < 0) {
+        effects.splice(j, 1);
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+  window.requestAnimationFrame(update);
+
+  function onCanvasTapped(x, y) {
+    if (tapEffects) {
+      for (let i = 0; i < 3; i++) {
+        effects.push(new moveableBar(x - ParticleSize / 2, y - ParticleSize / 2, ParticleSize, ParticleSize, Math.random() * 2 - 1, Math.random() * 2 - 1, magmaColor.h + random(-10, 10), magmaColor.s + random(-10, 10), magmaColor.l - 20 + Math.random() * 20, .4));
+      }
+    }
+  }
+  function hexToHSL(hex) {
+    var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+
+    var r = parseInt(result[1], 16);
+    var g = parseInt(result[2], 16);
+    var b = parseInt(result[3], 16);
+
+    (r /= 255), (g /= 255), (b /= 255);
+    var max = Math.max(r, g, b),
+      min = Math.min(r, g, b);
+    var h,
+      s,
+      l = (max + min) / 2;
+
+    if (max === min) {
+      h = s = 0; // achromatic
+    } else {
+      var d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      switch (max) {
+        case r:
+          h = (g - b) / d + (g < b ? 6 : 0);
+          break;
+        case g:
+          h = (b - r) / d + 2;
+          break;
+        case b:
+          h = (r - g) / d + 4;
+          break;
+      }
+      h /= 6;
+    }
+
+    s = s * 100;
+    s = Math.round(s);
+    l = l * 100;
+    l = Math.round(l);
+    h = Math.round(360 * h);
+
+    var colors = [];
+    colors['h'] = h;
+    colors['s'] = s;
+    colors['l'] = l;
+
+    return colors;
+  }
+  function random(min, max) {
+    // if min = 10 max = 15 random var = 0.1544465; it will return approximately 10 because of math.floor
+    return Math.floor(Math.random() * (max - min)) + min;
+  }
+  function moveableBar(x, y, width, height, xDirection, yDirection, hue, sat, lit, alpha) {
+    this.x = x;
+    this.y = y;
+    this.hue = hue;
+    this.sat = sat;
+    this.lit = lit;
+    this.alpha = alpha;
+    this.lifetime = 50;
+    this.size = 0;
+    this.ydirection = yDirection;
+    this.xdirection = xDirection;
+    this.width = width;
+    this.height = height;
+    this.draw = function () {
+      ctx.fillStyle = 'hsla(' + this.hue + ',' + this.sat + '%,' + this.lit + '%,' + this.alpha + ' )';
+      ctx.fillRect(this.x, this.y, this.height, this.width);
+      this.lifetime--;
+      this.y -= this.ydirection * (speedMovement / 50);
+      this.x += this.xdirection * (speedMovement / 50);
+    };
+  }
+
+</script>

@@ -1,0 +1,192 @@
+<head>
+  <title>Fireflies</title>
+  <meta
+    description="萤火虫领域，可定制颜色、大小和速度."
+  />
+  <meta
+    property="bg"
+    label="Background Color"
+    type="color"
+    min="0"
+    max="360"
+    default="#000000"
+  />
+  <meta
+    property="fg"
+    label="Firefly Hue"
+    type="hue"
+    min="0"
+    max="360"
+    default="70"
+  />
+  <meta
+    property="color_mode"
+    label="Color Mode"
+    type="combobox"
+    values="Single,Random,Rainbow"
+    default="Single"
+  />
+  <meta
+    property="size"
+    label="Firefly Size"
+    type="number"
+    min="1"
+    max="10"
+    default="2"
+  />
+  <meta
+    property="speed"
+    label="Speed"
+    type="number"
+    min="0"
+    max="100"
+    default="50"
+  />
+  <meta
+    property="count"
+    label="Number of fireflies"
+    type="number"
+    min="1"
+    max="50"
+    default="25"
+  />
+  <meta publisher="SignalRGB" />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var hue = 1;
+
+  var rainbow = [
+    "hsla(0,100%,50%,",
+    "hsla(30,100%,50%,",
+    "hsla(60,100%,50%,",
+    "hsla(90,100%,50%,",
+    "hsla(120,100%,50%,",
+    "hsla(150,100%,50%,",
+    "hsla(180,100%,50%,",
+    "hsla(210,100%,50%,",
+    "hsla(240,100%,50%,",
+    "hsla(270,100%,50%,",
+    "hsla(300,100%,50%,",
+    "hsla(330,100%,50%,",
+  ];
+
+  var effects = [];
+
+  function update() {
+    colorMode = color_mode;
+
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 320, 200);
+
+    if (effects.length < count) {
+      effects.push(new Firefly());
+    }
+
+    for (i = 0; i < effects.length; i++) {
+      effects[i].Draw();
+    }
+
+    for (j = 0; j < effects.length; j++) {
+      if (effects[j].IsFinished()) {
+        effects.splice(j, 1);
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  function Firefly() {
+    this.complete = false;
+    this.x = Math.random() * 320;
+    this.y = Math.random() * 200;
+    this.maxLifetime = Math.random() * 100;
+    this.lifetime = this.maxLifetime;
+    this.color1 = randomColor();
+
+    this.xDirection = Math.round(Math.random() * 2);
+    this.yDirection = Math.round(Math.random() * 2);
+
+    this.rainbowColor = rainbow[Math.floor(Math.random() * rainbow.length)];
+
+    this.Draw = function () {
+      ctx.beginPath();
+
+      console.log(colorMode);
+
+      if (colorMode == "Random") {
+        ctx.fillStyle = this.color1 + alpha + ")";
+      } else if (colorMode == "Rainbow") {
+        ctx.fillStyle = this.rainbowColor + alpha + ")";
+      } else {
+        ctx.fillStyle = "hsl(" + fg + ",100%, 50%)";
+      }
+
+      ctx.arc(this.x, this.y, size, 0, 2 * Math.PI);
+      ctx.fill();
+
+      var alpha =
+        1 - Math.abs(this.maxLifetime / 2 - this.lifetime) / this.maxLifetime;
+
+      if (colorMode == "Random") {
+        ctx.fillStyle = this.color1 + alpha + ")";
+      } else if (colorMode == "Rainbow") {
+        ctx.fillStyle = this.rainbowColor + alpha + ")";
+      } else {
+        ctx.fillStyle = "hsla(" + fg + ",100%, 50%," + alpha + ")";
+      }
+
+      ctx.arc(this.x, this.y, size * 3, 0, 2 * Math.PI);
+      ctx.fill();
+
+      if (this.xDirection == 2) {
+        this.x += Math.random() * (speed / 50);
+      } else {
+        this.x -= Math.random() * (speed / 50);
+      }
+
+      if (this.yDirection == 2) {
+        this.y += Math.random() * (speed / 50);
+      } else {
+        this.y -= Math.random() * (speed / 50);
+      }
+
+      if (speed > 0) {
+        this.lifetime -= Math.random() * (speed / 50) + 0.1;
+      }
+    };
+
+    this.IsFinished = function () {
+      if (this.lifetime < -50) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  window.requestAnimationFrame(update);
+
+  const randomColor = (() => {
+    "use strict";
+
+    const randomInt = (min, max) => {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    };
+
+    return () => {
+      var h = randomInt(0, 360);
+      var s = randomInt(42, 98);
+      var l = randomInt(40, 90);
+      return `hsla(${h},${s}%,${l}%,`;
+    };
+  })();
+</script>

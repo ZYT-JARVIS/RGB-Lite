@@ -1,0 +1,380 @@
+<head>
+  <title>音频响应·火焰</title>
+  <meta
+    description="基于火焰效果的音频可视化工具."
+  />
+  <meta publisher="Jack Pendleton，言之" />
+  <meta
+    property="sense"
+    label="强度"
+    type="number"
+    min="1"
+    max="10"
+    default="5"
+  />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="1"
+    max="10"
+    default="5"
+  />
+  <meta
+    property="flHeight"
+    label="火焰高度"
+    type="number"
+    min="1"
+    max="10"
+    default="10"
+  />
+  <meta
+    property="randomPeaks"
+    label="位置随机化"
+    type="boolean"
+    min="0"
+    max="1"
+    default="0"
+  />
+  <meta
+    property="colorMode"
+    label="颜色模式"
+    type="combobox"
+    values="Default,Custom,Rainbow,Random"
+    default="Default"
+  />
+  <meta
+    property="cstHue"
+    label="Custom色调"
+    type="hue"
+    min="0"
+    max="360"
+    default="30"
+  />
+  <meta
+    property="rainDev"
+    label="彩虹蔓延"
+    type="number"
+    min="1"
+    max="5"
+    default="3"
+  />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#000000"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  //engine,zone
+  var palette,
+    hue,
+    cstHue,
+    currentRandData,
+    currentHue = 0,
+    rainDev;
+
+  delta = 1;
+  oldTime = 0;
+
+  function customPalette() {
+    return [
+      "hsl(" + hue + ",100%,20%)",
+      "hsl(" + hue + ",100%,22%)",
+      "hsl(" + hue + ",100%,24%)",
+      "hsl(" + hue + ",100%,26%)",
+      "hsl(" + hue + ",100%,28%)",
+      "hsl(" + hue + ",100%,30%)",
+      "hsl(" + hue + ",100%,32%)",
+      "hsl(" + hue + ",100%,34%)",
+      "hsl(" + hue + ",100%,36%)",
+      "hsl(" + hue + ",100%,38%)",
+      "hsl(" + hue + ",100%,40%)",
+      "hsl(" + hue + ",100%,41%)",
+      "hsl(" + hue + ",100%,42%)",
+      "hsl(" + hue + ",100%,43%)",
+      "hsl(" + hue + ",100%,44%)",
+      "hsl(" + hue + ",100%,45%)",
+      "hsl(" + hue + ",100%,46%)",
+      "hsl(" + hue + ",100%,47%)",
+      "hsl(" + hue + ",100%,48%)",
+      "hsl(" + hue + ",100%,49%)",
+      "hsl(" + hue + ",100%,50%)",
+      "hsl(" + hue + ",100%,51%)",
+      "hsl(" + hue + ",100%,52%)",
+      "hsl(" + hue + ",100%,53%)",
+      "hsl(" + hue + ",100%,54%)",
+      "hsl(" + hue + ",100%,55%)",
+      "hsl(" + hue + ",100%,56%)",
+      "hsl(" + hue + ",100%,58%)",
+      "hsl(" + hue + ",100%,60%)",
+      "hsl(" + hue + ",100%,62%)",
+      "hsl(" + hue + ",100%,64%)",
+      "hsl(" + hue + ",100%,66%)",
+      "hsl(" + hue + ",100%,68%)",
+      "hsl(" + hue + ",100%,70%)",
+      "hsl(" + hue + ",100%,72%)",
+      "hsl(" + hue + ",100%,74%)",
+    ];
+  }
+
+  function rainbowPalette() {
+    return [
+      "hsl(" + currentHue + ",100%,20%)",
+      "hsl(" + (currentHue + 1 * rainDev) + ",100%,22%)",
+      "hsl(" + (currentHue + 2 * rainDev) + ",100%,24%)",
+      "hsl(" + (currentHue + 3 * rainDev) + ",100%,26%)",
+      "hsl(" + (currentHue + 4 * rainDev) + ",100%,28%)",
+      "hsl(" + (currentHue + 5 * rainDev) + ",100%,30%)",
+      "hsl(" + (currentHue + 6 * rainDev) + ",100%,32%)",
+      "hsl(" + (currentHue + 7 * rainDev) + ",100%,34%)",
+      "hsl(" + (currentHue + 8 * rainDev) + ",100%,36%)",
+      "hsl(" + (currentHue + 9 * rainDev) + ",100%,38%)",
+      "hsl(" + (currentHue + 10 * rainDev) + ",100%,40%)",
+      "hsl(" + (currentHue + 11 * rainDev) + ",100%,41%)",
+      "hsl(" + (currentHue + 12 * rainDev) + ",100%,42%)",
+      "hsl(" + (currentHue + 13 * rainDev) + ",100%,43%)",
+      "hsl(" + (currentHue + 14 * rainDev) + ",100%,44%)",
+      "hsl(" + (currentHue + 15 * rainDev) + ",100%,45%)",
+      "hsl(" + (currentHue + 16 * rainDev) + ",100%,46%)",
+      "hsl(" + (currentHue + 17 * rainDev) + ",100%,47%)",
+      "hsl(" + (currentHue + 18 * rainDev) + ",100%,48%)",
+      "hsl(" + (currentHue + 19 * rainDev) + ",100%,49%)",
+      "hsl(" + (currentHue + 20 * rainDev) + ",100%,50%)",
+      "hsl(" + (currentHue + 21 * rainDev) + ",100%,51%)",
+      "hsl(" + (currentHue + 22 * rainDev) + ",100%,52%)",
+      "hsl(" + (currentHue + 23 * rainDev) + ",100%,53%)",
+      "hsl(" + (currentHue + 24 * rainDev) + ",100%,54%)",
+      "hsl(" + (currentHue + 25 * rainDev) + ",100%,55%)",
+      "hsl(" + (currentHue + 26 * rainDev) + ",100%,56%)",
+      "hsl(" + (currentHue + 27 * rainDev) + ",100%,58%)",
+      "hsl(" + (currentHue + 28 * rainDev) + ",100%,60%)",
+      "hsl(" + (currentHue + 29 * rainDev) + ",100%,62%)",
+      "hsl(" + (currentHue + 30 * rainDev) + ",100%,64%)",
+      "hsl(" + (currentHue + 31 * rainDev) + ",100%,66%)",
+      "hsl(" + (currentHue + 32 * rainDev) + ",100%,68%)",
+      "hsl(" + (currentHue + 33 * rainDev) + ",100%,70%)",
+      "hsl(" + (currentHue + 34 * rainDev) + ",100%,72%)",
+      "hsl(" + (currentHue + 35 * rainDev) + ",100%,74%)",
+    ];
+  }
+
+  function randomPalette() {
+    if (Math.round(Math.random() * 100) == 50 || currentRandData == undefined) {
+      currentRandData = [
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,20%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,22%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,24%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,26%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,28%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,30%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,32%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,34%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,36%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,38%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,40%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,41%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,42%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,43%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,44%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,45%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,46%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,47%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,48%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,49%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,50%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,51%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,52%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,53%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,54%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,55%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,56%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,58%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,60%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,62%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,64%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,66%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,68%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,70%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,72%)",
+        "hsl(" + Math.round(Math.random() * 360) + ",100%,74%)",
+      ];
+    } else {
+    }
+    return currentRandData;
+  }
+
+  var defaultPalette = [
+    "#070707",
+    "#1f0707",
+    "#2f0f07",
+    "#470f07",
+    "#571707",
+    "#671f07",
+    "#771f07",
+    "#8f2707",
+    "#9f2f07",
+    "#af3f07",
+    "#bf4707",
+    "#c74707",
+    "#df4f07",
+    "#df5707",
+    "#df5707",
+    "#d75f07",
+    "#d7670f",
+    "#cf6f0f",
+    "#cf770f",
+    "#cf7f0f",
+    "#cf8717",
+    "#c78717",
+    "#c78f17",
+    "#c7971f",
+    "#bf9f1f",
+    "#bf9f1f",
+    "#bfa727",
+    "#bfa727",
+    "#bfaf2f",
+    "#b7af2f",
+    "#b7b72f",
+    "#b7b737",
+    "#cfcf6f",
+    "#dfdf9f",
+    "#efefc7",
+    "#ffffff",
+  ];
+  var global = { w: 0, h: 0 };
+  var scalex = 1;
+  var scaley = 4;
+  var dots = [];
+  var sense = 5;
+  var freq;
+  var freq2 = [];
+
+  var map = [];
+  for (let index = 0; index < 160; index++) {
+    map[index] = Math.round(Math.random() * 160);
+  }
+
+  function start() {
+    global.w = Math.min(320, Math.round(window.innerWidth / scalex));
+    global.h = Math.min(240, Math.round(window.innerHeight / scaley));
+
+    // Get and init canvas
+    var canvas = document.getElementById("exCanvas");
+    canvas.width = global.w * scalex;
+    canvas.height = global.h * scaley;
+    if (canvas.getContext) {
+      ctx = canvas.getContext("2d");
+      ctx.globalCompositeOperation = "new content";
+    }
+
+    // Init all dots array with zeros except first line
+    for (var x = 0; x < global.w; x++) {
+      for (var y = 0; y < global.h; y++) {
+        dots[y * global.w + x] = y == global.h - 1 ? 35 : 0;
+      }
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  function update() {
+    freq = new Int8Array(engine.audio.freq);
+
+    if (randomPeaks) {
+      for (let index = 0; index < freq.length; index++) {
+        const f = freq[index];
+        const v = map[index];
+        freq2[v] = f;
+      }
+    } else {
+      for (let index = 0; index < freq.length; index++) {
+        const f = freq[index];
+        freq2[75 + index] = f;
+        freq2[75 - index] = f;
+      }
+    }
+
+    console.log(engine.audio.freq[0] + " | " + Math.random());
+    var heightScaled = 4 * (flHeight / 10);
+    var heightOffset = (10 - flHeight) * 20;
+    if (currentHue >= 360) {
+      currentHue = 0;
+    } else {
+      currentHue++;
+    }
+    hue = cstHue;
+    if (colorMode == "Default") {
+      palette = defaultPalette;
+    } else if (colorMode == "Custom") {
+      palette = customPalette();
+    } else if (colorMode == "Random") {
+      palette = randomPalette();
+    } else if (colorMode == "Rainbow") {
+      palette = rainbowPalette();
+    }
+    if (ctx == null) return;
+
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, global.w * scalex, global.h * scaley);
+
+    /* Move & draw */
+    for (var x = 0; x < global.w; x++) {
+      var xp = x * scalex;
+      for (var y = 1; y < global.h; y++) {
+        var rand = Math.round(Math.random() * 3);
+        var from = y * global.w + x;
+        var to = from - global.w - rand + 1;
+        dots[to] = dots[from] - (rand & 2);
+
+        var index = Math.max(0, dots[from]);
+        if (index == 0) continue;
+        ctx.fillStyle = palette[index];
+        ctx.fillRect(xp, y + 150, scalex, scaley);
+      }
+    }
+    for (var x = 0; x < global.w; x++) {
+      var xp = x * scalex;
+      for (var y = 1; y < global.h; y++) {
+        var rand = Math.round(Math.random() * 3);
+        var from = y * global.w + x;
+        var to = from - global.w - rand + 1;
+        dots[to] = dots[from] - (rand & 2);
+
+        var index = Math.max(0, dots[from]);
+        if (index == 0) continue;
+        ctx.fillStyle = palette[index];
+        //ctx.fillRect(xp, freq[y], scalex, scaley);
+        ctx.fillRect(
+          xp,
+          y * heightScaled + heightOffset - freq2[xp / 2] * (sense / 5),
+          scalex,
+          scaley
+        );
+      }
+    }
+  }
+
+  function loop(currentTime) {
+    delta = (10 - speed) * 10;
+    if (oldTime === 0) {
+      oldTime = currentTime;
+    }
+
+    if (currentTime - oldTime >= delta) {
+      update();
+      oldTime = currentTime;
+    }
+    requestAnimationFrame(loop);
+  }
+
+  start();
+</script>

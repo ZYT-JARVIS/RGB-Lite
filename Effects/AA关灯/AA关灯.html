@@ -1,0 +1,25 @@
+<head>
+  <title>AA关灯</title>
+  <meta description="关闭所有灯光"/>
+  <meta publisher="FeuerSturm，言之"/>
+</head>
+
+<body style="margin: 0; padding: 0;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");  
+  var width = 320;
+  var height = 200;
+  var color = "#000000";
+
+  function update() 
+  {
+	ctx.fillStyle = color;
+    ctx.fillRect(0, 0, width, height);
+	window.requestAnimationFrame(update);
+  }
+  window.requestAnimationFrame(update);
+</script>

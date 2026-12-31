@@ -1,0 +1,188 @@
+<head>
+  <title>Candy Cane</title>
+  <meta description="A festive candy cane effect with customizable speed, size, and color." />
+  <meta publisher="WhirlwindFX" />
+
+  <meta
+    property="colorsRaw"
+    label="Number of Colors"
+    type="number"
+    min="1"
+    max="2"
+    default="2"
+  />
+  <meta
+    property="speed"
+    label="Effect speed"
+    type="number"
+    min="0"
+    max="10"
+    default="2"
+  />
+  <meta
+    property="offset"
+    label="Stripe angle"
+    type="number"
+    min="0"
+    max="100"
+    default="15"
+  />
+  <meta
+    property="sWidth"
+    label="Stripe width"
+    type="number"
+    min="15"
+    max="50"
+    default="30"
+  />
+  <meta
+    property="offset"
+    label="Stripe rotation"
+    type="number"
+    min="0"
+    max="100"
+    default="15"
+  />
+  <meta
+    property="color1"
+    label="Background Color"
+    type="color"
+    min="1"
+    max="359"
+    default="#ffffff"
+  />
+  <meta
+    property="color2"
+    label="Accent color 1"
+    type="color"
+    min="1"
+    max="359"
+    default="#ff0000"
+  />
+  <meta
+    property="color3"
+    label="Accent color 2"
+    type="color"
+    min="1"
+    max="359"
+    default="#00ff00"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var hue = 1;
+  var i = 0;
+  var colors;
+  var stWidth;
+  var offset;
+  var stripes = [];
+
+  var widthMeter = new Meter(3, wipeCanvas);
+
+  function update() {
+    ctx.fillStyle = color1;
+    ctx.fillRect(0, 0, 320, 200);
+
+    colors = Math.round(colorsRaw);
+    stWidth = Math.round(sWidth);
+
+    widthMeter.setValue(stWidth);
+
+    if (stripes.length < 1) {
+      wipeCanvas();
+    }
+
+    for (i = 0; i < stripes.length; i++) {
+      stripes[i].draw();
+    }
+
+    for (i = 0; i < stripes.length; i++) {
+      if (stripes[i].x >= (320 + stWidth) && !stripes[i].beenReplaced) {
+        if (stripes[i].color == 1) {
+          stripes.push(new Stripe(2, 0));
+        } else {
+          stripes.push(new Stripe(1, 0));
+        }
+        stripes[i].beenReplaced = true;
+      }
+      if (stripes[i].x >= 500) {
+        stripes.splice(i, 1);
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  function wipeCanvas() {
+    stripes = [];
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, 320, 200);
+
+    for (let index = 0; index < ((width / stWidth) * 0.5); index++) {
+      stripes.push(new Stripe(index % 2, stWidth * (index * 2)));
+    }
+  }
+
+  function Stripe(color, pos) {
+    this.x = pos;
+    this.color = color;
+    this.beenReplaced = false;
+
+    this.draw = function () {
+      if (this.color == 1 || colors < 2) {
+        ctx.strokeStyle = color2;
+      } else {
+        ctx.strokeStyle = color3;
+      }
+      ctx.lineWidth = stWidth;
+      ctx.beginPath();
+      ctx.moveTo(this.x, 200);
+      ctx.lineTo(this.x - offset, 0);
+      ctx.stroke();
+      this.x += speed / 2;
+    };
+  }
+
+  function Meter(count, callback) {
+    this.size = count;
+    this.value = 0;
+    this.diff = 0;
+    this.increased = false;
+    this.decreased = false;
+    var values = [];
+
+    this.setValue = function (updatedValue) {
+      // Add and shift.
+      values.push(updatedValue);
+      if (values.length > this.size) {
+        values.shift();
+      }
+
+      // Exit early if we've got a long-term match.
+      for (var i = 0; i < values.length - 1; i++) {
+        if (values[i] !== values[i + 1]) return;
+      }
+
+      // We got here, so we've got a matching value collection.
+      if (this.value !== values[0]) {
+        //var fromZero = this.value === 0;
+        //var toZero = values[0] === 0;
+        this.diff = Math.abs(this.value - values[0]);
+        this.increased = this.value < values[0];
+        this.decreased = this.value > values[0];
+        this.value = values[0];
+        callback();
+      }
+    };
+  }
+
+  window.requestAnimationFrame(update);
+</script>

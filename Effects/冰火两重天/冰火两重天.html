@@ -1,0 +1,224 @@
+<head>
+  <title>冰火两重天</title>
+  <meta description="这个效果是...冰火两重天." />
+  <meta publisher="SignalRGB" />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="50"
+  />
+  <meta
+    property="flHeight"
+    label="高度"
+    type="number"
+    min="1"
+    max="10"
+    default="10"
+  />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#000000"
+  />
+  <meta
+    property="flipColors"
+    label="翻转"
+    type="boolean"
+    min="0"
+    max="1"
+    default="0"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var palette,
+    hue,
+    cstHue,
+    currentRandData,
+    currentHue = 0,
+    rainDev,
+    flHeight = 10,
+    flipColors = false;
+
+  delta = 1;
+  oldTime = 0;
+  var bgColor = "black";
+
+  var defaultPalette = [
+    "#070707",
+    "#1f0707",
+    "#2f0f07",
+    "#470f07",
+    "#571707",
+    "#671f07",
+    "#771f07",
+    "#8f2707",
+    "#9f2f07",
+    "#af3f07",
+    "#bf4707",
+    "#c74707",
+    "#df4f07",
+    "#df5707",
+    "#df5707",
+    "#d75f07",
+    "#d7670f",
+    "#cf6f0f",
+    "#cf770f",
+    "#cf7f0f",
+    "#cf8717",
+    "#c78717",
+    "#c78f17",
+    "#c7971f",
+    "#bf9f1f",
+    "#bf9f1f",
+    "#bfa727",
+    "#bfa727",
+    "#bfaf2f",
+    "#b7af2f",
+    "#b7b72f",
+    "#b7b737",
+    "#cfcf6f",
+    "#dfdf9f",
+    "#efefc7",
+    "#ffffff",
+  ];
+
+  var icepalette = [
+    "#070707",
+    "#07071f",
+    "#0f072f",
+    "#0f0747",
+    "#170757",
+    "#1f0767",
+    "#1f0777",
+    "#1f078f",
+    "#1f079f",
+    "#1f07af",
+    "#1f07bf",
+    "#1f07c7",
+    "#1f17df",
+    "#1f27df",
+    "#1f37df",
+    "#1f47d7",
+    "#1f57d7",
+    "#3d62b8",
+    "#476cc2",
+    "#4f72c4",
+    "#5778c7",
+    "#5e7ec9",
+    "#6e8bcf",
+    "#7994d2",
+    "#859dd6",
+    "#94a9db",
+    "#9fb3df",
+    "#99b7ff",
+    "#9cb9ff",
+    "#abc4ff",
+    "#afc5fa",
+    "#b8cdff",
+    "#c7d7ff",
+    "#c4d5ff",
+    "#e3ebff",
+    "#ffffff",
+  ];
+
+  var global = { w: 0, h: 0 };
+  var scalex = 1;
+  var scaley = 4;
+  var dots = [];
+  var canvas = document.getElementById("exCanvas");
+  var ctx = canvas.getContext("2d");
+
+  function start() {
+    global.w = Math.min(320, Math.round(window.innerWidth / scalex));
+    global.h = Math.min(240, Math.round(window.innerHeight / scaley));
+
+    // Get and init canvas
+    canvas.width = global.w * scalex;
+    canvas.height = global.h * scaley;
+    ctx.globalCompositeOperation = "new content";
+
+    // Init all dots array with zeros except first line
+    for (var x = 0; x < global.w; x++) {
+      for (var y = 0; y < global.h; y++) {
+        dots[y * global.w + x] = y == global.h - 1 ? 35 : 0;
+      }
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  function update() {
+    var heightScaled = 4 * (flHeight / 10);
+    var heightOffset = (10 - flHeight) * 20;
+    if (currentHue >= 360) {
+      currentHue = 0;
+    } else {
+      currentHue++;
+    }
+    hue = cstHue;
+    console.log(hue);
+    palette = defaultPalette;
+    if (ctx == null) return;
+
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, global.w * scalex, global.h * scaley);
+
+    /* Move & draw */
+    for (var x = 0; x < global.w; x++) {
+      var xp = x * scalex;
+      for (var y = 1; y < global.h; y++) {
+        var rand = Math.round(Math.random() * 3);
+        var from = y * global.w + x;
+        var to = from - global.w - rand + 1;
+        dots[to] = dots[from] - (rand & 2);
+
+        var index = Math.max(0, dots[from]);
+        if (index == 0) continue;
+        if (flipColors) {
+          if (x > 160) {
+            ctx.fillStyle = palette[index];
+          } else {
+            ctx.fillStyle = icepalette[index];
+          }
+        } else {
+          if (x > 160) {
+            ctx.fillStyle = icepalette[index];
+          } else {
+            ctx.fillStyle = palette[index];
+          }
+        }
+        ctx.fillRect(xp, y * heightScaled + heightOffset, scalex, scaley);
+      }
+    }
+  }
+
+  update();
+
+  function loop(currentTime) {
+    delta = 100 - speed;
+    if (oldTime === 0) {
+      oldTime = currentTime;
+    }
+
+    if (currentTime - oldTime >= delta) {
+      if (speed != 0) {
+        update();
+      }
+      oldTime = currentTime;
+    }
+    requestAnimationFrame(loop);
+  }
+
+  start();
+</script>

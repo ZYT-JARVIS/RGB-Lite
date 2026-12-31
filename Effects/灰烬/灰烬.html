@@ -1,0 +1,175 @@
+<head>
+  <title>灰烬</title>
+  <meta description="发光的灰烬在画布上飞过." />
+  <meta publisher="Alex Krastev" />
+  <meta
+    property="emberSize"
+    label="尺寸"
+    type="number"
+    min="1"
+    max="30"
+    default="20"
+  />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="20"
+  />
+  <meta
+    property="bgColor"
+    label="背景颜色 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#8f1600"
+  />
+  <meta
+    property="bgAlt"
+    label="背景颜色 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#ff8000"
+  />
+  <meta
+    property="color1"
+    label="颜色 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#ff4000"
+  />
+  <meta
+    property="color2"
+    label="颜色 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#ff1800"
+  />
+  <meta
+    property="color3"
+    label="颜色 3"
+    type="color"
+    min="0"
+    max="360"
+    default="#802000"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var hue = 1;
+  var bgColor = "#8f1600";
+  var bgAlt = "##ff8000";
+  var colors = ["#ff4000", "#ff1800", "#802000"];
+  var speed = 50;
+  var embers = [];
+  var rings = [];
+
+  function update() {
+    colors = [color1, color2, color3];
+    ctx.fillStyle = bgColor + "44";
+    ctx.fillRect(0, 0, width, height);
+
+    if (rings.length < 1) {
+      rings.push(new Ring());
+    }
+
+    for (i = 0; i < rings.length; i++) {
+      rings[i].draw();
+      rings[i].update();
+      if (rings[i].isFinished == true) {
+        rings.splice(i, 1);
+      }
+    }
+
+    if (embers.length < 75) {
+      embers.push(new Ember());
+    }
+
+    for (i = 0; i < embers.length; i++) {
+      embers[i].draw();
+      embers[i].update();
+      if (embers[i].isFinished == true) {
+        embers.splice(i, 1);
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  function Ember() {
+    this.x = randomIntFromInterval(140, 180);
+    this.y = randomIntFromInterval(80, 120);
+    this.xRng = randomIntFromInterval(0, 20) / 10;
+    this.yRng = randomIntFromInterval(0, 20) / 10;
+    this.color = Math.floor(Math.random() * colors.length);
+    this.isFinished = false;
+
+    this.draw = function () {
+      ctx.fillStyle = colors[this.color];
+      ctx.fillRect(this.x, this.y, emberSize, emberSize);
+    };
+
+    this.update = function () {
+      if (speed > 0) {
+        if (this.x > 160) {
+          this.x += (speed / 50) * this.xRng + 0.25;
+        } else {
+          this.x -= (speed / 50) * this.xRng + 0.25;
+        }
+
+        if (this.y > 100) {
+          this.y += (speed / 50) * this.yRng + 0.25;
+        } else {
+          this.y -= (speed / 50) * this.yRng + 0.25;
+        }
+      }
+
+      if (this.x > 330 || this.x < -10 || this.y > 210 || this.y < -10) {
+        this.isFinished = true;
+      }
+    };
+  }
+
+  function Ring() {
+    this.radius = 1;
+    this.isFinished = false;
+
+    this.draw = function () {
+      ctx.strokeStyle = bgAlt + "22";
+      ctx.lineWidth = 30;
+      ctx.beginPath();
+      ctx.arc(160, 100, this.radius, 0, 2 * Math.PI);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(160, 100, this.radius / 2, 0, 2 * Math.PI);
+      ctx.stroke();
+    };
+
+    this.update = function () {
+      this.radius += speed / 50;
+      if (this.radius > 400) {
+        this.isFinished = true;
+      }
+    };
+  }
+
+  function randomIntFromInterval(min, max) {
+    // min and max included
+    return Math.floor(Math.random() * (max - min + 1) + min);
+  }
+
+  window.requestAnimationFrame(update);
+</script>

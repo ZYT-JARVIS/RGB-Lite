@@ -1,0 +1,140 @@
+<head>
+  <title>水波</title>
+  <meta
+    description="具有可编辑颜色、速度和方向的彩虹日出/太阳暴/水波."
+  />
+  <meta publisher="SignalRGB，言之" />
+
+  <meta
+    property="xPos"
+    label="左右位置"
+    type="number"
+    min="0"
+    max="320"
+    default="160"
+  />
+  <meta
+    property="yPos"
+    label="上下位置"
+    type="number"
+    min="0"
+    max="200"
+    default="200"
+  />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="30"
+  />
+  <meta
+    property="scale"
+    label="大小"
+    type="number"
+    min="1"
+    max="50"
+    default="25"
+  />
+  <meta
+    property="hue1"
+    label="颜色 1"
+    type="color"
+    default="#FFFF00"
+    min="0"
+    max="360"
+  />
+  <meta
+    property="hue2"
+    label="颜色 2"
+    type="color"
+    default="#00FF00"
+    min="0"
+    max="360"
+  />
+  <meta
+    property="hue3"
+    label="颜色 3"
+    type="color"
+    default="#0000FF"
+    min="0"
+    max="360"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var hue = 0;
+  var currentcolor = 1;
+  var timing = 0;
+
+  var rings = [];
+
+  function update() {
+    ctx.fillStyle = hue1;
+    ctx.fillRect(0, 0, 320, 200);
+
+    for (i = 0; i < rings.length; i++) {
+      rings[i].draw();
+    }
+
+    for (i = 0; i < rings.length; i++) {
+      if (rings[i].diameter > 400) {
+        rings.splice(i, 1);
+        rings.push(new Ring());
+      }
+    }
+
+    if (rings.length < 400) {
+      rings.push(new Ring());
+    }
+
+    if (timing < 3 * scale) {
+      timing += speed / 40;
+    } else {
+      timing = 0;
+    }
+
+    if (timing > scale) {
+      if (timing > 2 * scale) {
+        currentcolor = 2;
+      } else {
+        currentcolor = 1;
+      }
+    } else {
+      currentcolor = 3;
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  function Ring() {
+    this.diameter = 1;
+    this.color = currentcolor;
+    this.draw = function () {
+      ctx.beginPath();
+      ctx.lineWidth = 5;
+      if (this.color == 1) {
+        ctx.strokeStyle = hue1;
+      } else if (this.color == 2) {
+        ctx.strokeStyle = hue2;
+      } else {
+        ctx.strokeStyle = hue3;
+      }
+
+      ctx.arc(xPos, yPos, this.diameter, 0, 2 * Math.PI);
+      ctx.stroke();
+      this.diameter +=  speed / 40;
+    };
+  }
+
+  window.requestAnimationFrame(update);
+</script>

@@ -1,0 +1,257 @@
+<head>
+  <title>雷达</title>
+  <meta description="模拟雷达显示的效果." />
+  <meta publisher="SignalRGB，言之" />
+  <meta
+    property="fgColor"
+    label="前景色"
+    type="color"
+    min="0"
+    max="360"
+    default="#00ff2a"
+  />
+  <meta
+    property="bColor"
+    label="光点颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#ffffff"
+  />
+  <meta
+    property="rColor"
+    label="波纹色"
+    type="color"
+    min="0"
+    max="360"
+    default="#ffffff"
+  />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#001704"
+  />
+  <meta
+    property="rainbowMode"
+    label="彩虹模式"
+    type="boolean"
+    default="0"
+  />
+
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="20"
+  />
+  <meta
+    property="enableBlips"
+    label="启用光点"
+    type="boolean"
+    default="1"
+  />
+  <meta
+    property="enableRipples"
+    label="启用涟漪"
+    type="boolean"
+    default="1"
+  />
+  <meta property="moveBlips" label="Blip movement" type="boolean" default="1" />
+  <meta
+    property="blipSize"
+    label="光点大小"
+    type="number"
+    min="1"
+    max="30"
+    default="10"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var deg = 1;
+  var radians = 1;
+  var blips = [];
+  var rippleTiming = 1;
+  var hue = 0;
+
+  function update() {
+    if (hue < 360) {
+      if (speed > 0) {
+        hue++;
+      }
+    } else {
+      hue = 0;
+    }
+
+    if (rainbowMode) {
+      ctx.fillStyle = "hsl(" + hue + ",100%,10%)";
+    } else {
+      ctx.fillStyle = bgColor;
+    }
+
+    ctx.fillRect(0, 0, width, height);
+
+    if (enableRipples) {
+      if (rippleTiming < 750) {
+        rippleTiming += speed / 10;
+      } else {
+        rippleTiming = 1;
+      }
+      if (rainbowMode) {
+        ctx.strokeStyle = "hsl(" + (deg + 120) + ",100%,50%)";
+      } else {
+        ctx.strokeStyle = rColor;
+      }
+      ctx.beginPath();
+      ctx.arc(160, 100, rippleTiming, 0, 2 * Math.PI);
+      ctx.stroke();
+    }
+
+    if (rainbowMode) {
+      ctx.strokeStyle = "hsl(" + deg + ",100%,50%)";
+      ctx.fillStyle = "hsl(" + deg + ",100%,50%)";
+    } else {
+      ctx.strokeStyle = fgColor;
+      ctx.fillStyle = fgColor;
+    }
+
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.arc(160, 100, 5, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(160, 100);
+    radians = degrees_to_radians(deg);
+    ctx.lineTo(
+      getPointX(160, 100, 200, radians),
+      getPointY(160, 100, 200, radians)
+    );
+
+    if (
+      Math.round(Math.random() * (30 - speed / 10)) == 5 &&
+      blips.length < 5
+    ) {
+      if (speed > 0) {
+        blips.push(new Blip(radians));
+      }
+    }
+    ctx.stroke();
+
+    if (deg < 360) {
+      deg += speed / 10;
+    } else {
+      deg = 0;
+    }
+
+    if (enableBlips) {
+      for (i = 0; i < blips.length; i++) {
+        blips[i].draw();
+        blips[i].update();
+      }
+
+      for (i = 0; i < blips.length; i++) {
+        if (blips[i].lifetime <= 0) {
+          blips.splice(i, 1);
+        }
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  function Blip(inRads) {
+    this.radians = inRads;
+    this.x;
+    this.y;
+    this.offset = Math.round(Math.random() * 360);
+    this.rad = Math.random() * 50 + 50;
+    this.dir = Math.round(Math.random() * 2);
+    this.alpha = 255;
+
+    this.lifetime = Math.random() * 20 + 20;
+
+    this.draw = function () {
+      if (rainbowMode) {
+        var bColorHex = hslToHex(deg + this.offset, 100, 50);
+        ctx.fillStyle = bColorHex + Math.round(this.alpha).toString(16);
+        //console.log(bColorHex + Math.round(this.alpha).toString(16));
+      } else {
+        ctx.fillStyle = bColor + Math.round(this.alpha).toString(16);
+      }
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, blipSize, 0, 2 * Math.PI);
+      ctx.fill();
+    };
+
+    this.update = function () {
+      var thisRads = Math.round(radians_to_degrees(this.radians));
+      var scanRads = Math.round(radians_to_degrees(radians));
+
+      if (this.alpha - 8 > 25) {
+        this.alpha -= 8;
+      } else {
+        this.alpha = 25;
+      }
+      if (Math.abs(scanRads - thisRads) < 10) {
+        this.lifetime--;
+        this.alpha = 255;
+        if (moveBlips) {
+          if (this.dir == 1) {
+            this.rad -= speed / 10;
+          } else {
+            this.rad += speed / 10;
+          }
+        }
+      }
+
+      this.x = getPointX(160, 100, this.rad, this.radians);
+      this.y = getPointY(160, 100, this.rad, this.radians);
+    };
+  }
+
+  function getPointX(c1, c2, radius, angle) {
+    return c1 + Math.cos(angle) * radius;
+  }
+
+  function getPointY(c1, c2, radius, angle) {
+    return c2 + Math.sin(angle) * radius;
+  }
+
+  function degrees_to_radians(degrees) {
+    var pi = Math.PI;
+    return degrees * (pi / 180);
+  }
+
+  function radians_to_degrees(radians) {
+    var pi = Math.PI;
+    return radians * (180 / pi);
+  }
+
+  function hslToHex(h, s, l) {
+    l /= 100;
+    const a = (s * Math.min(l, 1 - l)) / 100;
+    const f = (n) => {
+      const k = (n + h / 30) % 12;
+      const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+      return Math.round(255 * color)
+        .toString(16)
+        .padStart(2, "0"); // convert to Hex and prefix "0" if needed
+    };
+    return `#${f(0)}${f(8)}${f(4)}`;
+  }
+
+  window.requestAnimationFrame(update);
+</script>

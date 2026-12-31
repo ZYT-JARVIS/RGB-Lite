@@ -1,0 +1,125 @@
+<head>
+  <title>Stack</title>
+  <meta description="在屏幕清除之前，块慢慢堆叠在一起." />
+  <meta publisher="SignalRGB，言之" />
+  <meta property="backgroundColor" label="背景颜色" type="color" min="0" max="360" default="#000000" />
+  <meta property="blockColor" label="块颜色" type="color" min="0" max="360" default="#00ff80" />
+  <meta property="fallingSpeed" label="下降速度" type="number" min="1" max="10" default="2" />
+  <meta property="blockSize" label="块大小" type="number" min="5" max="100" default="30" />
+  <meta property="globalRotate" label="效果旋转" type="number" min="0" max="360" default="0" />
+  <meta property="secondsBeforeClearing" label="清除前的秒数" type="number" min="0" max="10" default="1" />
+  <meta property="rainbowStack" label="彩虹烟囱" type="boolean" default="0" />
+  <meta property="rainbowSpeed" label="彩虹缩放" type="number" min="5" max="100" default="30" />
+  <meta property="colorCycleEnabled" label="颜色循环" type="boolean" default="0" />
+  <meta property="colorCycleSpeed" label="颜色循环速度" type="number" min="0" max="100" default="50" />
+</head>
+
+<body style="margin: 0; padding: 0;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  //engine.
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var rectangles = [];
+  var globalCycle = 0;
+  var counter = 0;
+  var CUBESIZE = 15;
+  var globalDir = false;
+  var totalHeight = 200;
+  let completeTimer = 0;
+  function init() {
+      rectangles = [];
+      counter = 0;
+      for (let index = 0; index < Math.ceil(totalHeight / CUBESIZE + 1); index++) {
+          rectangles.push(new Rectangle(-CUBESIZE, index));
+      }
+  }
+  function Rectangle(y, index) {
+      this.startY = y;
+      this.y = y;
+      this.index = index;
+      this.draw = function (dir) {
+          if (dir == "down") {
+              this.y += fallingSpeed;
+          } else if (dir == "up") {
+              this.y -= fallingSpeed;
+          }
+
+          let loopColor;
+          if(rainbowStack && !colorCycleEnabled) loopColor = `hsla(${0 + (index * rainbowSpeed / 50) * CUBESIZE},100%,50%)`
+          else if(rainbowStack && colorCycleEnabled) loopColor = `hsla(${0 + (index * rainbowSpeed / 50) * CUBESIZE + globalCycle},100%,50%)`
+          else if(!rainbowStack && colorCycleEnabled) loopColor = `hsla(${globalCycle},100%,50%)`
+          else loopColor = blockColor
+          
+          DrawRect(-300, this.y - 100, 1000, CUBESIZE, loopColor);
+      }
+  }
+
+  function update() {
+      globalCycle += colorCycleSpeed / 10;
+      //scalingFactor is used to scale the effect on angles from the edges, because these need to be extra large
+      let scalingFactor = Math.abs(Math.sin((globalRotate * Math.PI) / 90))
+      //calculated HeightAbs is used to calculate the height of the effect to get a perfect fill on full 90 degree angles, scaling factor is 0 here, so value is between 0 and 120 as this is the difference between 320 -200
+      let calculatedHeightAbs = Math.abs(Math.sin(globalRotate * Math.PI / 180)) * 120 + 200 + (scalingFactor * 100);
+      //calculated Height  is used the same as abs, but is used for the canvas offset.
+      let calculatedHeight = (Math.sin((globalRotate * Math.PI) / 180)) * 120 + 200 + (scalingFactor * 100);
+
+      if (blockSize != CUBESIZE || calculatedHeightAbs != totalHeight) {
+          CUBESIZE = blockSize;
+          totalHeight = calculatedHeightAbs;
+          init();
+      }
+      ctx.fillStyle = backgroundColor;
+      ctx.fillRect(0, 0, 320, 200);
+      ctx.save();
+      //translate canvas to center the effect
+      ctx.translate(160 + (calculatedHeight - 200) / 2 + (globalRotate > 180 ? globalRotate > 270 ? -scalingFactor * 150 : -scalingFactor * 150 : scalingFactor * 50), 100);
+      ctx.rotate(globalRotate * Math.PI / 180);
+      for (let index = 0; index < rectangles.length; index++) {
+          const element = rectangles[index];
+          if ((element.y - element.startY < totalHeight - counter * CUBESIZE && index == counter && globalDir == false)) {
+              if (element.y - element.startY + fallingSpeed >= totalHeight - counter * CUBESIZE) {
+                  element.y = totalHeight - counter * CUBESIZE + element.startY + 0.0001;
+              }
+              element.draw("down");
+          } else if ((element.y - element.startY > -CUBESIZE && index == counter && globalDir == true)) {
+              element.draw("up");
+          } else {
+              if (counter == index) {
+                  if (globalDir == false) {
+                      counter++;
+                  } else[
+                      counter--
+                  ]
+              } else if (counter == rectangles.length) {
+                  if (completeTimer == 0) {
+                      completeTimer = Date.now();
+                  } else if (Date.now() - completeTimer > secondsBeforeClearing * 1000) {
+                      counter--;
+                      globalDir = !globalDir;
+                      completeTimer = 0;
+                  }
+              } else if (counter == -1) {
+                  counter++;
+                  globalDir = !globalDir;
+              }
+              element.draw("hold")
+          }
+      }
+      ctx.restore();
+      window.requestAnimationFrame(update);
+  }
+
+  function DrawRect(x, y, width, height, color) {
+      ctx.beginPath();
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, width, height);
+  };
+
+  init();
+  window.requestAnimationFrame(update);
+</script>

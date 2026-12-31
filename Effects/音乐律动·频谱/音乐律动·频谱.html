@@ -1,0 +1,202 @@
+<head>
+  <title>音乐律动·频谱</title>
+  <meta
+    description="音频可视化工具，显示当前播放音频的频谱视图."
+  />
+  <meta publisher="WhirlwindFX" />
+
+  <meta
+    property="ypos"
+    label="上下位置"
+    type="number"
+    min="0"
+    max="200"
+    default="100"
+  />
+  <meta
+    property="offset"
+    label="颜色"
+    type="hue"
+    min="1"
+    max="360"
+    default="150"
+  />
+  <meta
+    property="spread"
+    label="色宽"
+    type="number"
+    min="1"
+    max="8"
+    default="5"
+  />
+  <meta
+    property="boost"
+    label="大小"
+    type="number"
+    min="1"
+    max="5"
+    default="1"
+  />
+
+  <meta
+  property="BgColor"
+  label="背景颜色"
+  type="color"
+  default="#000000"
+  min="0"
+  max="360"
+  />
+  <meta
+  property="smooth"
+  label="平滑不透明度"
+  type="number"
+  min="0"
+  max="10"
+  default="9"
+/>
+  <meta
+    property="autocycle"
+    label="停止时的随机色调"
+    type="boolean"
+    default="0"
+  />
+  <meta property="effectMode" label="颜色模式" type="combobox" values="Normal,Single Color,Rainbow" default="Normal"/>  
+  <meta property="BeatMode" label="节拍检测" type="combobox" values="None,Foreground,Background" default="None"/>  
+
+  <meta
+  property="rainbowSpeed"
+  label="彩虹速度"
+  type="number"
+  min="0"
+  max="10"
+  default="2"
+/>
+<meta
+property="brightness"
+label="亮度"
+type="number"
+min="0"
+max="100"
+default="100"
+/>
+  <meta
+    property="beatColor"
+    label="节拍脉冲颜色"
+    type="color"
+    default="#FFFFFF"
+    min="0"
+    max="360"
+    />
+    <meta property="beatSensitivity" label="节拍拍频检测灵敏度" type="number" min="20" max="80" default="40"/>
+  <!--  -->
+</head>
+
+<body style="margin: 0; padding: 0; background: #000;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var canvas, ctx;
+  var prev = [];
+
+  function onEngineReady() {
+    // Grab canvas and rendering context.
+    canvas = document.getElementById("exCanvas");
+    ctx = canvas.getContext("2d");
+
+    for (var i = 0; i < 200; i++) {
+      prev.push(0);
+    }
+    // Start updates *after* our engine is accessible and ready.
+    window.requestAnimationFrame(update);
+  }
+
+  var offset = 150;
+  var repeats = 5;
+  var smooth = 9;
+  var cycle = 0;
+  var rainBowOffset = 0;
+  var nHue;
+  var nBright;
+
+  function update() {
+
+    var clearBrightness = true == 1 ? 6 : 1;
+   
+    var iSm = (Math.round(((11-smooth)/11)*255)).toString(16)
+    var alpha = iSm < 16 ? '0' + iSm : iSm;
+    BgColor += alpha
+    ctx.fillStyle = BgColor
+
+
+    ctx.fillRect(0, 0, 320, 200);
+
+
+    if (BeatMode == "Background") {
+      let freq = new Int8Array(engine.audio.freq);
+      var freqAvg = (freq[0] + freq[1] + freq[2] + freq[3]) / 4;
+      if(freqAvg > beatSensitivity){
+        ctx.fillStyle = beatColor;
+        ctx.fillRect(0,0,320,200);
+      }
+    }
+
+
+
+    let freqs = new Int8Array(engine.audio.freq);
+    rainBowOffset = (rainBowOffset+rainbowSpeed)%360;
+    if (engine.audio.level > -40) {
+      for (var iZone = 0; iZone < 80; iZone++) {
+        if (effectMode == "Single Color") {
+          var hue = offset;
+        } else if(effectMode == "Rainbow"){
+          var hue = (Math.abs(40-iZone)*4 + rainBowOffset)%360;
+        }else{
+          var hue = cycle + offset + iZone * (spread / 2);
+        }
+        ctx.fillStyle = "hsl(" + hue + "," + 100 + "%," + (50 * brightness/100) + "%)";
+        if (freqs[iZone] > prev[iZone]) {
+          prev[iZone] = freqs[iZone];
+        }
+        prev[iZone] -= 10;
+        if (prev[iZone] <= 0) {
+          prev[iZone] = 0;
+        }
+
+        var iWidth = 2;
+        var nVal = freqs[iZone] ? freqs[iZone] : 1;
+        var iHeight = nVal * boost;
+        var iZx = iZone * iWidth;
+        var iZy = ypos - iHeight;
+
+        ctx.fillRect(iZx + 160, iZy, iWidth, iHeight);
+        ctx.fillRect(iZx + 160, ypos, iWidth, iHeight);
+        ctx.fillRect(160 - iZx, iZy, iWidth, iHeight);
+        ctx.fillRect(160 - iZx, ypos, iWidth, iHeight);
+      }
+    } else {
+      if (autocycle == 1) {
+        cycle = Math.random() * 360;
+      } else {
+        cycle = 0;
+      }
+      ctx.fillStyle = BgColor
+      ctx.fillRect(0, 0, 320, 200);
+    }
+
+    if (BeatMode == "Foreground") {
+      let freq = new Int8Array(engine.audio.freq);
+      var freqAvg = (freq[0] + freq[1] + freq[2] + freq[3]) / 4;
+      if(freqAvg > beatSensitivity){
+        ctx.fillStyle = beatColor;
+        ctx.fillRect(0,0,320,200);
+      }
+    }
+    //console.log("Freq: "+freqs[1]);
+
+    //cycle += .1;
+    //if (cycle > 360) { cycle = cycle % 360; }
+
+    window.requestAnimationFrame(update);
+  }
+</script>

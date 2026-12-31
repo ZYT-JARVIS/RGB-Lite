@@ -1,0 +1,664 @@
+<head>
+  <title>律动WaveScope</title>
+
+  <meta description="波形可视化器，可将音乐以波浪形式可视化，就像我们的耳朵对它的感知一样。调整低音检测和波形，以更好地适应您喜欢的音乐流派和类型 :)" />
+  <meta publisher="Mizzen，言之" />
+
+  <meta property="echoInput" label="回声量" type="number" default="0" min="0" max="100" tooltip="Controls the time taken by the waves to cross the canvas (0 turns off the effect)" />
+  <meta property="freqLimit" label="频率限制" type="number" default="70" min="0" max="100" tooltip="Upper frequency limit (Higher amounts add sharp details, Lower amounts create a smoother wave)"/>
+  <meta property="lineWidthInput" label="线条宽度" type="number" default="50" min="0" max="100" tooltip="Controls the thickness of the wave line"/>
+  <meta property="bassEmphasis" label="平滑度" type="number" default="50" min="0" max="100" tooltip="Smoothens the wave by decreasing how much higher frequencies affects the wave" />
+  <meta property="lineColorInput" label="范围颜色" type="color" default="#00ffff" min="0" max="360" tooltip="Controls the color when Color Style is set to 'Static'" />
+  <meta property="colorStyle" label="范围颜色样式" type="combobox" values="Static,RandomBass,Cycle" default="Static" tooltip="Have a static color for the canvas or have it change to a random color whenever bass hits" />
+  <meta property="bcSpeed" label="颜色变化频率" type="number" default="24" min="0" max="100" tooltip="Controls `RandomBass` color switch speed." />
+  <meta property="bassPreview" label="低音隔离" type="boolean" default="0" tooltip="Turn this on to visualize the waves used for bass detection (It's recommended to turn this ON and adjust Bass Detection Bias until you can see the wave react to bass the way you like it)" />
+  <meta property="bassDesign" label="低音检测偏移" type="number" default="2" min="0" max="10" tooltip="Turn ON Bass Isolation to visualize how it affects the wave (Lower values make the bass detection algorithm react to deeper bass; Higher values make it react to the thinner bass)" />
+  <meta property="bassThreshold" label="低音阈值" type="number" default="55" min="5" max="100" tooltip="Loudness threshold for bass detection"/>
+
+  <meta property="minMode" label="最小模式" type="boolean" default="1" />
+  <meta property="longBarMode" label="Long Bar mode" type="combobox" values="Solid,Frequency,Beat"
+  default="Solid" tooltip="controls long bar mode" />
+  <meta property="longBarColorMode" label="Long Bar color mode" type="combobox" values="Solid,Cycle"
+  default="Solid" tooltip="controls long bar color" />
+  <meta property="longBarColor" label="Long Bar Color" type="color" default="#00ffff" min="0" max="360" />
+  
+  <meta property="volFanColorMode" label="Volume fan color mode" type="combobox" values="Solid,Gradient,Cycle,Volume"
+    default="Solid" tooltip="Controls the color of the volume fans" />
+  <meta property="volFanColor" label="Volume Fan Color" type="color" default="#55dddd" min="0" max="360" />
+
+  <meta property="freqFanColorMode" label="Frequency fans color mode" type="combobox"
+    values="Solid,Gradient,Cycle,Frequency" default="Solid" tooltip="Controls the color of the frequency fans" />
+  <meta property="freqFanColor" label="Frequency Fan Color" type="color" default="#55bbbb" min="0" max="360" />
+
+  <meta property="densityFanColorMode" label="Density Fans ColorMode" type="combobox"
+    values="Solid,Gradient,Cycle,Density" default="Solid" tooltip="Controls the color of the frequency fans" />
+  <meta property="densityFanColor" label="Density Fan Color" type="color" default="#559999" min="0" max="360" />
+
+  <meta property="colorCycleSpeed" label="Fan Color Cycle Speed " type="number" default="20" min="0" max="100">
+
+  <meta property="bottomFreqBar" label="Bottom frequency bar color mode" type="combobox" values="Solid,Gradient,Cycle"
+    default="Solid" tooltip="Controls the color of the frequency bars" />
+  <meta property="bottomFreqBarColor" label="Bar color" type="color" default="#005599" min="0" max="360" />
+
+  <meta property="bottomVolBar" label="Bottom volume bar color mode" type="combobox" values="Solid,Gradient,Cycle"
+    default="Solid" tooltip="Controls the color of the volume bars" />
+  <meta property="bottomVolBarColor" label="Bar color" type="color" default="#00aaaa" min="0" max="360" />
+  <meta property="rectDraw" label="Bar Draw Direction" type="combobox" values="Up,Down" default="Up" />
+
+  <meta property="beatBoxColor" label="Beat Box color" type="color" default="#009999" min="0" max="360" />
+  <meta property="beatBoxColorMode" label="Beat Box Color Mode" type="combobox"
+  values="Solid,Cycle" default="Solid" tooltip="Controls the color mode of the beat box" />
+  <meta property="beatBoxSwitch" label="Box Color Switch" tooltip="Switches beat box color on beat" type="boolean" default="0" />
+  <meta property="beatBoxSense" label="Beat Box Sensitivity" type="number" default="70" min="0" max="100">
+</head>
+
+<body style="margin: 0; padding: 0; background: hsl(0, 0%, 0%);">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  //engine.
+  canvas = document.getElementById('exCanvas');
+  ctx = canvas.getContext('2d');
+  var effects = [];
+  var reducedFreq = [];
+  var bassFreq = [];
+
+  const width = 320;
+  var bassScrollCtr = width;
+  var bassScrollIndex = [];
+  var lineColor = "#00FFFF"
+  lastEffect = Array(16).fill(0)
+  var tempArr = [];
+  var tempBar = Array(width);
+
+  let peakHeight = 75
+  let freqMinInput = 0
+
+  var counter = 0;
+
+  //new
+  var freqs;
+  var freqMax = 0;
+  var freqAve = 0;
+  var tempAve = 0;
+  var theBar = new longBar(0, 155, 320, 5)
+  var fire = [];
+  var bars = [];
+  for (let i = 0; i < 12; i++) {
+    i == 0 ? bars.push(new beatBox(i * 26.66, 160, 26.66, 45)) :
+      i == 11 ? bars.push(new soundBar("vol", i * 26.66, 160, 26.66, 45)) :
+        bars.push(new soundBar("freq", i * 26.66, 160, 26.66, 45));
+  }
+  var fans = [new fanCircle("vol", "out", 25, 25, 25, "white"),
+  new fanCircle("vol", "round", 79, 25, 25, "white"),
+  new fanCircle("freq", "out", 133, 25, 25, "yellow"),
+  new fanCircle("freq", "round", 187, 25, 25, "yellow"),
+  new fanCircle("dens", "out", 241, 25, 25, "orange"),
+  new fanCircle("dens", "round", 295, 25, 25, "orange")
+  ]
+  var oldLongBar = 0;
+  var proLongBar = hexToHSL('#FF0011');
+  var oldLongBarMode = 0;
+  var longGlobalColor = 0;
+  var longCycle = 0;
+  let start = Date.now();
+  //new
+  
+  function rgbToHex(rgb) {
+      return '#' + rgb[0].toString(16).padStart(2, '0') + rgb[1].toString(16).padStart(2, '0') + rgb[2].toString(16).padStart(2, '0');
+  }
+
+  function hslToRgb(h, s, l){
+      let r, g, b;
+
+      if(s == 0){
+          r = g = b = l; // achromatic
+      }else{
+          function hue2rgb(p, q, t){
+              if(t < 0) t += 1;
+              if(t > 1) t -= 1;
+              if(t < 1/6) return p + (q - p) * 6 * t;
+              if(t < 1/2) return q;
+              if(t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+              return p;
+          }
+
+          let q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+          let p = 2 * l - q;
+          r = hue2rgb(p, q, h + 1/3);
+          g = hue2rgb(p, q, h);
+          b = hue2rgb(p, q, h - 1/3);
+      }
+
+      return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+  }
+
+  function getWeight(x,y){
+      var result = -2*(x-y/2)*(x-y/2) + 5;
+      return result > 0 ? result : 0;
+  }
+
+  let updatedEcho;
+  function update() {
+    //new
+     updatedEcho = Math.floor(echoInput / 6.25)
+
+      timer = Date.now() - start;
+      freqs = new Uint8Array(engine.audio.freq);
+      freqMax = Math.max(...freqs)
+      tempAve = freqs.reduce((a,b)=>a+b) / 200;
+      freqAve = (tempAve + freqAve) / 2
+
+      if(oldLongBarMode != longBarColorMode || oldLongBar != longBarColor){
+        proLongBar = hexToHSL(longBarColor)
+        oldLongBarMode = longBarColorMode;
+        oldLongBar = longBarColor;
+      }
+
+      if(longBarColorMode == "Solid"){
+        longGlobalColor = longBarColor
+      } else {
+        longGlobalColor = `hsl(${timer * 2 / (101 - colorCycleSpeed)},100%,50%)`
+        longCycle < 360 ? longCycle+=.5 : longCycle = 0;
+      }
+  //new
+      var echo = updatedEcho;
+      tempArr.length = 0;
+      var tempLength = lastEffect.length
+      switch(tempLength >= echo){
+          case true:
+              lastEffect.length = echo;
+              break;
+
+          case false:
+              lastEffect = lastEffect.concat(Array(echo-tempLength).fill(0));
+              break;
+      };
+
+      for(i=0; i<echo; i++){
+          if(lastEffect[i].constructor != Array){
+              lastEffect[i] = Array(width).fill(100);
+          }
+          lastEffect[i] = i==echo-1 ? lastEffect[i]: lastEffect[i+1]
+      };
+      weightArr = [
+          getWeight(0, bassDesign),
+          getWeight(1, bassDesign),
+          getWeight(2, bassDesign),
+          getWeight(3, bassDesign),
+          getWeight(4, bassDesign),
+          getWeight(5, bassDesign)
+      ];
+      maxWeight = weightArr[Math.floor(bassDesign/2)];
+      freqMin = (bassPreview) ? 0 : ((freqMinInput <=freqLimit) ? freqMinInput : freqLimit);
+      volumeInput = peakHeight/100 * ((100)/200);
+      lineWidth = lineWidthInput / 4;
+      maxFreq = bassPreview ? 5 : freqLimit;
+      threshold = 50;
+      if(colorStyle == "Static"){
+          lineColor = lineColorInput;
+      } else if (colorStyle == "Cycle"){
+        lineColor = `hsl(${timer * 2 / (101 - colorCycleSpeed)},100%,50%)`
+      }
+      lacunarity = 8-(bassEmphasis * .08);
+      audioLevel = bassPreview ? 1: 1 + ((lacunarity-1)/9*0.4);
+      bassChangeSpeed = bcSpeed / 2;
+
+
+      var frequency= new Int8Array(engine.audio.freq);
+      bassFreq = frequency;
+      reducedFreq = frequency.filter((element, index) => {
+          return index <= maxFreq;
+      })
+      if(effects.length < 1){
+          effects.push(new plotSine());
+      }
+      
+      DrawRect(0, 0, 320, 200, "black");
+      effects.forEach((ele, i) => {
+          ele.draw(echo);
+          if (ele.lifetime <= 0) {
+              effects.splice(i, 1);
+          }
+      });
+      ctx.strokeStyle = lineColor;
+      bassScrollCtr = (bassScrollCtr < 0 - (lineWidth - 1)) ? 320 : bassScrollCtr - 1;
+
+      if(!minMode){
+          peakHeight = 50
+          DrawRect(0, 0, 320, 50, "black")
+          DrawRect(0, 155, 320, 50, "black")
+          var reduced = new Uint8Array(engine.audio.freq)
+          freqMax = Math.max(...reduced)
+
+          var loopI = 4;
+          var iDone = false;
+          bars.forEach((ele) => {
+            if (ele.type == "freq") {
+                ele.draw(reduced.slice(loopI * 40, loopI * 40 + 40))
+                iDone ? loopI < 4 ? loopI++ : null : null;
+                !iDone ? loopI > 0 ? loopI-- : iDone = true : null;
+            } else {
+              ele.draw(engine.audio.level)
+            }
+          })
+      
+          fans.forEach((ele) => {
+            if (ele.input == "vol") {
+              ele.draw(engine.audio.level)
+            } else if (ele.input == "freq") {
+              ele.draw(freqMax)
+            } else {
+              ele.draw(engine.audio.density)
+            }
+          })
+      
+          theBar.draw(reduced);
+      } else {
+          peakHeight = 100
+      }
+  
+      window.requestAnimationFrame(update);
+  }
+
+  var yLoc = 0;
+  var randColor;
+  var lastColor = 0;
+
+  var newBass, oldBass = 0
+  var scroll = 0;
+  garbage = Array(1);
+
+  function plotSine() {
+      this.draw = function(echo){
+          var pos = Array(320).fill(100);
+          for(i=0;i<3;i++){
+              pos[i] = garbage[0];
+              pos[320-i] = garbage[0];
+          }
+          counter += Math.ceil(320/scroll);
+          if(counter > Math.ceil(320/(echo+1))){
+              counter = 0;
+          }
+          var width = canvas.width;
+          var height = canvas.height / 2;
+          var step = 1;
+          this.xOffset = counter;
+          var x, amplitude, c;
+          for (f = freqMin; f<=maxFreq; f++){
+              amplitude = (bassPreview) ? Math.abs(reducedFreq[f]) : Math.abs(reducedFreq[f]/(f/((f*(0.05*lacunarity))+1)+1));
+              amplitude *= (bassPreview) ? weightArr[f]/maxWeight*0.275 : (71.5 - (4*lacunarity))/90;
+              amplitude *= audioLevel * volumeInput;
+              c = width / Math.PI / (f*2);
+              for (i = 0; i-this.xOffset <= width; i+=echo+1) {
+                  var peakLimit = peakHeight/100*(50);
+                  var checkUpper = pos[i] - x < 100 - peakLimit
+                  var checkLower = pos[i] - x > 100 + peakLimit
+                  x = amplitude * Math.sin(i / c);
+                  pos[i] = checkUpper ? 100-peakLimit : checkLower ? 100+peakLimit : pos[i]-x
+              }
+          }
+          if(tempArr.length < 1){
+              for(i=0; i<=echo; i++){
+                  if(i==echo){
+                      tempArr.push(pos);
+                  }else{
+                      tempArr.push(lastEffect[i]);
+
+                  }
+                  tempArr[i] = (i==echo) ? pos : lastEffect[i];
+              }
+          }
+          
+          
+          ctx.strokeStyle = lineColor;
+          
+          ctx.moveTo(0-((updatedEcho+1)*3),100);
+          var echoIndex;
+          var xLoc = 0;
+          for(wave = 0; wave<=echo; wave++){
+              echoIndex = wave*Math.ceil(width/(echo+1));
+              xLoc = 0;
+              for(i = echoIndex; i<(wave+1)*Math.ceil(width/(echo+1)); i++){
+                  ctx.lineTo( (i-this.xOffset), tempArr[wave][xLoc]);
+                  if((tempArr[wave][xLoc] > (100 + (threshold * volumeInput)) || tempArr[wave][xLoc] < (100 - (threshold * volumeInput)))){
+                      tempBar[i] = 1;
+                  } else{
+                      tempBar[i] = 0;
+                  }
+                  xLoc += echo+1;
+              }      
+          }
+          ctx.lineTo(320+((updatedEcho+1)*3), 100);
+          ctx.stroke();
+          
+          ctx.lineWidth = lineWidth;
+
+          newBass = Math.abs((
+              (weightArr[0] * bassFreq[0]) + 
+              (weightArr[1] * bassFreq[1]) + 
+              (weightArr[2] * bassFreq[2]) + 
+              (weightArr[3] * bassFreq[3]) + 
+              (weightArr[4] * bassFreq[4]) +
+              (weightArr[5] * bassFreq[5]))/ 
+              (weightArr[0] + weightArr[1] + weightArr[2] + weightArr[3] + weightArr[4] + weightArr[5])
+          );
+          if(colorStyle=="RandomBass"){
+              if(newBass-oldBass >= 50 && newBass > bassThreshold){
+                  oldBass = newBass;
+                  
+                  randColor = Math.random();
+                  lineColor = rgbToHex(hslToRgb(randColor, 1, 0.5))
+              }
+              else {
+                  oldBass = (oldBass-bassChangeSpeed <= 0) ? 0 : oldBass - bassChangeSpeed;
+              }      
+          }
+          if(newBass > bassThreshold){
+              bassScrollIndex.push(320-lineWidth);
+          }
+          
+          lastEffect.shift();
+          lastEffect.push(pos);
+      };
+  }
+
+  function DrawRect(x, y, width, height, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  };
+
+  function longBar(x, y, width, height, color){
+      this.longWidth = 0;
+      this.draw = function(val){
+        var sWidth = width / val.length
+        if(longBarMode == "Solid"){
+          DrawRect(x, y, width, height, longGlobalColor)
+          val.forEach((ele, i)=>{
+            DrawRect(x + sWidth * i, y, sWidth, height, `hsla(0, 0%, ${40 + ele * 2}%, ${ele / 40})`)
+          })
+        } else if (longBarMode == "Frequency"){
+          var loopWidth = (freqAve + freqMax) / 2 / 200 * 320
+          if(loopWidth > this.longWidth){
+            this.longWidth = loopWidth
+            DrawRect(x, y, this.longWidth, height, longGlobalColor)
+          } else {
+            this.longWidth -= 5
+            DrawRect(x, y, this.longWidth, height, longGlobalColor)
+          }
+        } else {
+          var check = (tempAve - freqAve) > ((100 - beatBoxSense) / 50)
+          check ? this.longWidth += 50 : null;
+          this.longWidth -= 2
+          this.longWidth > 0 ? this.longWidth > 200 ? this.longWidth = 200 : null : this.longWidth = 0;
+          var tempObj = hexToHSL(longBarColor)
+          DrawRect(x, y, this.longWidth, height, beatBoxSwitch ? `hsl(${globalLongBeat}, ${tempObj.s}%, ${tempObj.l}%)` : longGlobalColor)
+        }
+      }
+  }
+
+  function beatBox(x, y, width, height){
+      this.colorArr = {}
+      this.hue = 0
+      this.sat = 0
+      this.lit = 0
+      this.draw = function(){
+        this.colorArr = hexToHSL(beatBoxColor)
+        if(this.hue == 0){
+          this.hue = this.colorArr.h
+          this.sat = this.colorArr.s
+          this.lit = this.colorArr.l
+        }
+        var check = (tempAve - freqAve) > ((100 - beatBoxSense) / 50)
+        if(check){
+          if(beatBoxSwitch){
+            this.hue = Math.random() * 360
+            globalLongBeat = this.hue
+          } else {
+            this.hue = this.colorArr.h
+          }
+          this.sat = this.colorArr.s
+          this.lit = this.colorArr.l
+        }
+        var loopColor = 0;
+        if(beatBoxColorMode == "Cycle") {
+          loopColor = `hsl(${timer * 2 / (101 - colorCycleSpeed)}, ${this.sat}%, ${this.lit}%)`
+        } else {
+          loopColor = `hsl(${this.hue}, ${this.sat}%, ${this.lit}%)`
+        }
+        DrawRect(x, y, width, height, loopColor)
+        this.sat > 5 ? this.sat -= 1 : null;
+        this.lit > 5 ? this.lit -= 1 : null;
+      }
+  }
+
+  function soundBar(type, x, y, width, height) {
+      this.type = type;
+      this.x = x;
+      this.y = y;
+      this.width = width;
+      this.height = height;
+      this.y2 = y + this.height;
+      this.draw = function (val, color) {
+        if (this.type == "freq") {
+          var iHeight = Math.max(...val) / 6
+        } else {
+          var iHeight = Math.abs(((val * 10) + 100) / 100 * 40);
+          iHeight > 40 ? iHeight = 40 : null;
+        }
+        if (rectDraw == "Down") {
+          DrawRect(this.x, this.y2, this.width, 2, "yellow")
+          DrawRect(this.x, this.y, this.width, iHeight, GetColor(this.type, this.x, this.y + 5, this.width, iHeight))
+          this.y2 > this.y + iHeight ? this.y2 -= .5 : this.y2 = this.y + iHeight;
+        } else {
+          DrawRect(this.x, this.y2 - 5, this.width, -2, "yellow")
+          DrawRect(this.x, this.y + this.height - 5, this.width, -iHeight, GetColor(this.type, this.x, this.y, this.width, iHeight))
+          this.y2 < this.y + this.height - iHeight ? this.y2 += .5 : this.y2 = this.y + this.height - iHeight;
+        }
+      }
+  }
+
+  function fanCircle(input, type, x, y, radius, color) {
+  this.input = input;
+  this.type = type;
+  this.x = x;
+  this.y = y;
+  this.radius = radius;
+  this.color = color;
+  this.draw = function (val) {
+    if (this.input == "vol") {
+      if (this.type == "out") {
+        this.radius = Math.abs(((val * 10) + 100) / 100 * 35);
+        this.radius > 25 ? this.radius = 25 : null;
+        DrawCircle(this.x, this.y, this.radius, GetColor(this.input, this.x, this.y, this.radius))
+      } else {
+        var endAngle = Math.abs(((val * 10) + 100) / 100 * Math.PI * 2);
+        ctx.fillStyle = GetColor(this.input, this.x, this.y, this.radius);
+        ctx.beginPath();
+        ctx.moveTo(this.x, this.y);
+        ctx.arc(this.x, this.y, this.radius, 0, endAngle);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (this.input == "freq") {
+      if (this.type == "out") {
+        this.radius = Math.abs(val / 130 * 35);
+        this.radius > 25 ? this.radius = 25 : null;
+        DrawCircle(this.x, this.y, this.radius, GetColor(this.input, this.x, this.y, this.radius))
+      } else {
+        var endAngle = Math.abs(val / 130 * Math.PI * 2);
+        ctx.fillStyle = GetColor(this.input, this.x, this.y, this.radius);
+        ctx.beginPath();
+        ctx.moveTo(this.x, this.y);
+        ctx.arc(this.x, this.y, this.radius, 0, endAngle);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else {
+      if (this.type == "out") {
+        this.radius = val * 35;
+        this.radius > 25 ? this.radius = 25 : null;
+        DrawCircle(this.x, this.y, this.radius, GetColor(this.input, this.x, this.y, this.radius))
+      } else {
+        var endAngle = val * Math.PI * 2;
+        ctx.fillStyle = GetColor(this.input, this.x, this.y, this.radius);
+        ctx.beginPath();
+        ctx.moveTo(this.x, this.y);
+        ctx.arc(this.x, this.y, this.radius, 0, endAngle);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+  }
+}
+
+function hexToHSL(H) {
+  // Convert hex to RGB first
+  let r = 0, g = 0, b = 0;
+  if (H.length == 4) {
+    r = "0x" + H[1] + H[1];
+    g = "0x" + H[2] + H[2];
+    b = "0x" + H[3] + H[3];
+  } else if (H.length == 7) {
+    r = "0x" + H[1] + H[2];
+    g = "0x" + H[3] + H[4];
+    b = "0x" + H[5] + H[6];
+  }
+  // Then to HSL
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  let cmin = Math.min(r, g, b),
+    cmax = Math.max(r, g, b),
+    delta = cmax - cmin,
+    h = 0,
+    s = 0,
+    l = 0;
+
+  if (delta == 0)
+    h = 0;
+  else if (cmax == r)
+    h = ((g - b) / delta) % 6;
+  else if (cmax == g)
+    h = (b - r) / delta + 2;
+  else
+    h = (r - g) / delta + 4;
+
+  h = Math.round(h * 60);
+
+  if (h < 0)
+    h += 360;
+
+  l = (cmax + cmin) / 2;
+  s = delta == 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+  s = +(s * 100).toFixed(1);
+  l = +(l * 100).toFixed(1);
+
+  return { h: h, s: s, l: l };
+}
+
+function GetColor(Type, x, y, size, height = 0) {
+  if (height == 0) {
+    switch (Type) {
+      case "vol":
+        switch (volFanColorMode) {
+          case "Solid":
+            return volFanColor;
+          case "Gradient":
+            let gradient = ctx.createLinearGradient(x - size / 2, y - size / 2, x + size / 2, y + size / 2);
+            let color = hexToHSL(volFanColor);
+            gradient.addColorStop(0, `hsl(${color.h}, ${color.s}%, ${color.l}%)`);
+            gradient.addColorStop(1, `hsl(${color.h + 50}, ${color.s}%, ${color.l}%)`);
+            return gradient;
+            break;
+          case "Volume":
+            let colorVol = hexToHSL(volFanColor);
+
+            return `hsl(${colorVol.h}, ${colorVol.s}%, ${(colorVol.l - 20) + (Math.abs(engine.audio.level / 130 * 35) * 2)}%)`;
+            break;
+        }
+        break;
+      case "freq":
+        switch (freqFanColorMode) {
+          case "Solid":
+            return freqFanColor;
+          case "Gradient":
+            let gradient = ctx.createLinearGradient(x - size / 2, y - size / 2, x + size / 2, y + size / 2);
+            let color = hexToHSL(freqFanColor);
+            gradient.addColorStop(0, `hsl(${color.h}, ${color.s}%, ${color.l}%)`);
+            gradient.addColorStop(1, `hsl(${color.h + 50}, ${color.s}%, ${color.l}%)`);
+            return gradient;
+            break;
+          case "Frequency":
+            let colorVol = hexToHSL(freqFanColor);
+            return `hsl(${colorVol.h}, ${colorVol.s}%, ${(colorVol.l - 20) + ((Math.abs(((engine.audio.level * 10) + 100) / 100 * 35)) * 4)}%)`;
+            break;
+        }
+        break;
+      case "dens":
+        switch (densityFanColorMode) {
+          case "Solid":
+            return densityFanColor;
+          case "Gradient":
+            let gradient = ctx.createLinearGradient(x - size / 2, y - size / 2, x + size / 2, y + size / 2);
+            let color = hexToHSL(densityFanColor);
+            gradient.addColorStop(0, `hsl(${color.h}, ${color.s}%, ${color.l}%)`);
+            gradient.addColorStop(1, `hsl(${color.h + 50}, ${color.s}%, ${color.l}%)`);
+            return gradient;
+            break;
+          case "Density":
+            let colorVol = hexToHSL(densityFanColor);
+            return `hsl(${colorVol.h}, ${colorVol.s}%, ${(colorVol.l - 20) + (engine.audio.density * 35)}%)`;
+            break;
+
+        }
+        break;
+    }
+  } else {
+    switch (Type) {
+      case "freq":
+        switch (bottomFreqBar) {
+          case "Solid":
+            return bottomFreqBarColor;
+          case "Gradient":
+            let gradient = ctx.createLinearGradient(x, y, x, y + 40);
+            let color = hexToHSL(bottomFreqBarColor);
+            gradient.addColorStop(0, `hsl(${color.h}, ${color.s}%, ${color.l}%)`);
+            gradient.addColorStop(0.5, `hsl(${color.h + 100}, ${color.s}%, ${color.l}%)`);
+            gradient.addColorStop(1, `hsl(${color.h}, ${color.s}%, ${color.l}%)`);
+            return gradient;
+            break;
+          case "Cycle":
+            return `hsl(${timer * 2 / (101 - colorCycleSpeed)},100%,50%)`
+            break;
+        }
+      case "vol":
+        switch (bottomVolBar) {
+          case "Solid":
+            return bottomVolBarColor;
+          case "Gradient":
+            let gradient = ctx.createLinearGradient(x, y, x, y + 40);
+            let color = hexToHSL(bottomVolBarColor);
+            gradient.addColorStop(0, `hsl(${color.h}, ${color.s}%, ${color.l}%)`);
+            gradient.addColorStop(0.5, `hsl(${color.h + 100}, ${color.s}%, ${color.l}%)`);
+            gradient.addColorStop(1, `hsl(${color.h}, ${color.s}%, ${color.l}%)`);
+            return gradient;
+            break;
+        }
+        break;
+    }
+
+  }
+  return `hsl(${timer * 2 / (101 - colorCycleSpeed)},100%,50%)`
+}
+
+function DrawCircle(x, y, radius, color) {
+  ctx.beginPath();
+  ctx.fillStyle = color;
+  ctx.arc(x, y, radius, 0, 2 * Math.PI)
+  ctx.fill();
+};
+  window.requestAnimationFrame(update);
+</script>

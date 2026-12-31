@@ -1,0 +1,404 @@
+<head>
+  <title>Nuke</title>
+  <meta description="使用此效果键入将创建RGB爆炸，危险！键盘按键20次将触发爆炸！" />
+  <meta publisher="SignalRGB，言之" />
+
+  <meta
+    property="tapType"
+    label="敲击效果"
+    type="combobox"
+    values="Bomb,Nuke"
+    default="Nuke"
+  />
+  <meta
+    property="tapLimit"
+    label="按键点击限制"
+    type="number"
+    min="5"
+    max="100"
+    default="20"
+  />
+  <meta
+    property="effectSize"
+    label="效果大小"
+    type="number"
+    min="0"
+    max="100"
+    default="50"
+  />
+  <meta
+    property="effectSpeed"
+    label="效果移动"
+    type="number"
+    min="0"
+    max="100"
+    default="20"
+  />
+  <meta
+    property="bomb_mode"
+    label="炸弹模式"
+    type="combobox"
+    values="Static,Color Cycle"
+    default="Static"
+  />
+  <meta property="bombColor" label="炸弹颜色" type="color" default="#FF0000" min="0" max="360" />
+  <meta
+    property="fo_mode"
+    label="前景模式"
+    type="combobox"
+    values="Static,Color Cycle"
+    default="Static"
+  />
+  <meta property="foreColor" label="前景颜色" type="color" default="#FF6600" min="0" max="360" />
+  <meta
+    property="bg_mode"
+    label="背景模式"
+    type="combobox"
+    values="Static,Color Cycle,Rainbow,Tap Responsive"
+    default="Tap Responsive"
+  />
+  <meta property="backColor" label="背景颜色" type="color" default="#990000" min="0" max="360" />
+  <meta
+  property="cycleSpeed"
+  label="颜色循环速度"
+  type="number"
+  min="0"
+  max="100"
+  default="50"
+/>
+</head>
+
+<body style="margin: 0; padding: 0; background: #000;">
+<canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+//engine.
+canvas = document.getElementById('exCanvas');
+ctx = canvas.getContext('2d');
+var effects = [];
+var bombCircles = [];
+var currentTaps = 0;
+var tapPercentage = 0;
+var oldBgHue = "#000001";
+var proBackColor = 0;
+var oldFoHue = "#aaaaaa";
+var proForeColor = 0;
+var oldTapType = 0;
+var oldBombHue = "#000000";
+var proBombColor = 0;
+var bombDone = false;
+var bombPath = "M0,103.13V85c.44-1.78.82-3.58,1.34-5.34C8.85,54,24.25,36.1,51.32,30.15a62.13,62.13,0,0,1,21.87-1.36c4.6.64,7.82-.53,9.68-5.07,1-2.41,2.64-4.53,3.86-6.85a4,4,0,0,1,4.48-2.3,43.37,43.37,0,0,1,10,2.25c2,.68,3.42.62,4.61-1.46,4.69-8.22,12-13,21-15.36h11c1.72.64,3.45,1.22,5.14,1.92,10.9,4.46,17.8,12,19,24.18.51,5.36.32,10.71.64,16.06.67,11.27,5.44,22.15,21.7,22.83a9.2,9.2,0,0,1,7.89,4.29v3.94a12.09,12.09,0,0,1-9.24,4.47c-15.22.88-29.42-10.29-31.82-25.27-.54-3.36-.65-6.78-1-10.17-.63-6.63-.55-13.4-3.84-19.52C139.81,10.81,128,9.24,119.42,19.19c-4,4.62-4,4.85.35,9.21,7.25,7.34,7.59,7.56,2,16.25-3.17,4.88-2.72,8.18.6,12.8,9.73,13.56,14.53,28.81,12.33,45.61a68.1,68.1,0,0,1-52.19,57.52c-2.55.61-5.13,1.07-7.69,1.6H58.26c-1.91-.45-3.83-.87-5.74-1.34-15.8-3.94-29-12.05-39-24.93C5.93,126.26,2.24,115,0,103.13Z";
+var bombCycle = 180;
+var thisBombColor = "yellow";
+var frontColor = "yellow";
+var frontCycle = 60;
+var backCycle = 0;
+
+function update(){
+  if(backColor != oldBgHue || !proBackColor){
+    proBackColor = hexToHSL(backColor)
+  }
+  if(foreColor != oldFoHue || !proForeColor){
+    proForeColor = hexToHSL(foreColor)
+  }
+  if(bombColor != oldBombHue || !proBombColor){
+    proBombColor = hexToHSL(bombColor)
+  }
+  if(tapType != oldTapType){
+    effects = []
+    bombCircles = []
+    oldTapType = tapType
+  }
+  if(bomb_mode == "Static"){
+    thisBombColor = bombColor;
+  } else if(bomb_mode == "Color Cycle"){
+    thisBombColor = `hsl(${bombCycle}, ${proBombColor[1]}%, ${proBombColor[2]}%)`;
+    bombCycle < 360 ? bombCycle+=cycleSpeed/50 : bombCycle = 0;
+  }
+
+  if(bg_mode == "Static"){
+    DrawRect(0, 0, 320, 200, `hsl(${proBackColor[0]}, ${proBackColor[1]}%, ${proBackColor[2]}%)`)
+  } else if (bg_mode == "Rainbow"){
+    DrawRect(0, 0, 320, 200, `hsl(${360 - 360 * tapPercentage}, ${proBackColor[1] * tapPercentage}%, ${proBackColor[2]}%)`)
+  } else if (bg_mode == "Color Cycle"){
+    DrawRect(0, 0, 320, 200, `hsl(${backCycle}, ${proBackColor[1] * tapPercentage}%, ${proBackColor[2]}%)`)
+    backCycle < 360 ? backCycle+=cycleSpeed/50 : backCycle = 0;
+  } else {
+    DrawRect(0, 0, 320, 200, `hsl(${proBackColor[0]}, ${proBackColor[1] * tapPercentage}%, ${proBackColor[2] * tapPercentage}%)`)
+  }
+
+  if(fo_mode == "Static"){
+    frontColor = foreColor;
+  } else if (fo_mode == "Color Cycle"){
+    frontColor = `hsl(${frontCycle}, ${proForeColor[1]}%, ${proForeColor[2]}%)`
+    frontCycle < 360 ? frontCycle+=cycleSpeed/50 : frontCycle = 0;
+  }
+
+  if(bombCircles.length <= 0){
+    if(tapType == "Bomb"){
+      bombCircles.push(new growingCircle())
+    } else {
+      if(bombDone){
+        bombCircles.push(new fallingNuke())
+        bombDone = false;
+      }
+    }
+  }
+
+  bombCircles.forEach((ele, i) => {
+    ele.draw()
+    if(ele.lifetime <= 0) bombCircles.splice(i, 1)
+  });
+
+  effects.forEach((ele, i) => {
+    ele.draw()
+    if(ele.lifetime <= 0) effects.splice(i, 1)
+  });
+
+  window.requestAnimationFrame(update);
+}
+
+function DrawPath(x, y, path, scale, color) {
+  ctx.fillStyle = color;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  let ex = new Path2D(path);
+  ctx.fill(ex);
+  ctx.restore();
+};
+
+  function fallingNuke(){
+    this.x = 160;
+    this.y = 150;
+    this.radius = 1;
+    this.count = 0;
+    this.start = Date.now()
+    this.lifetime = 10;
+    for(let i = 0; i < 40; i++){
+      setTimeout(()=>{
+        effects.push(new nukeSkyParticle())
+      }, i * 25)
+    }
+    for(let i = 0; i < 3; i++){
+      setTimeout(()=>{
+        effects.push(new nukeCircle(160, 150, i * 2, frontColor))
+      }, i * 300)
+    }
+    this.draw = function(){
+      var elapsed = Date.now() - this.start;
+      DrawRect(0, 0, 320, 200, thisBombColor)
+      if(elapsed > 200 && this.count == 0){
+        effects.push(new nukeEllipse(160, 150, 10, frontColor, 10))
+        this.count++
+      } else if (elapsed > 500 && this.count == 1){
+        effects.push(new nukeEllipse(160, 150, 5, frontColor, 10))
+        this.count++
+      } else if (elapsed > 700 && this.count == 2){
+        for(let i = 0; i < 25; i++){
+          setTimeout(()=>{
+            effects.push(new nukeParticle())
+            effects.push(new nukeParticle())
+          }, 200 * i)
+        }
+        this.lifetime = 0
+      }
+    }
+  }
+
+  function nukeSkyParticle(){
+    this.mod = Math.random()
+    this.x = this.mod > .25 ? Math.random() * 320 : 160;
+    this.y = this.mod > .25 ? Math.random() * 100 + 180 : Math.random() * 100 + 280;
+    this.alpha = 1;
+    this.lifetime = 10;
+    this.draw = function(){
+      ctx.globalAlpha = this.alpha
+      DrawCircle(this.x, this.y, 40, thisBombColor)
+      ctx.globalAlpha = 1
+      this.alpha = this.y / 200 + .1
+      this.y > 0 ? this.y-=1 : this.lifetime = 0;
+    }
+  }
+
+  function nukeParticle(){
+    this.x = Math.random() * 300 + 10;
+    this.base = this.x;
+    this.mod = Math.random()
+    this.y = 220;
+    this.draw = function(){
+      DrawCircle(this.x, this.y, 10, thisBombColor)
+      this.x = Math.sin(Date.now() / 500 * this.mod) * 30 + this.base;
+      this.y >= 0 ? this.y-=2 : this.lifetime = 0;
+    }
+  }
+
+  function nukeEllipse(x, y, speed, color, width){
+    this.x = x;
+    this.y = y;
+    this.radius = 1;
+    this.speed = speed;
+    this.color = color;
+    this.width = width;
+    this.alpha = 1;
+    this.lifetime = 10;
+    this.draw = function(){
+      ctx.lineWidth = this.width
+      ctx.strokeStyle = this.color
+      ctx.globalAlpha = this.alpha;
+      ctx.beginPath()
+      ctx.ellipse(this.x, this.y, this.radius, this.radius / 3, 0, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.globalAlpha = 1;
+      this.radius <= (500 - this.speed) ? this.radius+=this.speed : this.lifetime = 0;
+      this.alpha = (500 - this.radius) / 500;
+    }
+  }
+
+  function nukeCircle(x, y, speed, color){
+    this.x = x;
+    this.y = y;
+    this.radius = 1;
+    this.speed = effectSpeed / 20 + speed;
+    this.color = color;
+    this.alpha = 1;
+    this.lifetime = 10;
+    this.draw = function(){
+      ctx.globalAlpha = this.alpha;
+      DrawCircle(this.x, this.y, this.radius, this.color)
+      ctx.globalAlpha = 1;
+      this.radius <= (250 - this.speed) ? this.radius+=this.speed : this.lifetime = 0;
+      this.alpha = (250 - this.radius) / 250;
+    }
+  }
+
+  function growingCircle(){
+    this.x = 160;
+    this.y = 100;
+    this.radius = 100;
+    this.draw = function(){
+      var thisRadius = this.radius * tapPercentage + 1;
+      var thisMod = Math.sin(Date.now() / (1000 - 900 * thisRadius / 100) * effectSpeed / 30);
+      thisRadius += thisMod;
+      thisRadius *= effectSize / 100;
+      thisRadius < .1 ? thisRadius = .1 : null;
+      var thisScale = thisRadius / 100;
+      DrawCircle(this.x, this.y, thisRadius, frontColor)
+      DrawPath(160 - 90 * thisScale * .8, 100 - 80 * thisScale * .8, bombPath, thisScale * .8, thisBombColor);
+      if(bombDone){
+        this.lifetime = 0;
+        effects.push(new bombExplode(thisBombColor, frontColor))
+        bombDone = false;
+      }
+    }
+  }
+
+  function bombExplode(color1, color2){
+    this.radius = 1;
+    this.lifetime = 10;
+    this.draw = function(){
+      DrawStroke(160, 100, this.radius, "white", 20)
+      for(let j = 0; j < 10; j++){
+        effects.push(new bombParticle(j % 2 ? color1 : color2))
+      }
+      this.radius < 250 ? this.radius+=10 : this.lifetime = 0;
+    }
+  }
+
+  function bombParticle(color){
+    this.x = 160; 
+    this.y = 100;
+    this.color = color
+    this.vx = 10 - 20 * Math.random();
+    this.vy = 10 - 20 * Math.random();
+    this.lifetime = 100;
+    this.draw = function(){
+      DrawCircle(this.x, this.y, 20, this.color)
+      this.x += this.vx;
+      this.y += this.vy;
+      if(this.x < -10 || this.x > 330 || this.y < -10 || this.y > 210){
+        this.lifetime = 0;
+      }
+      this.lifetime-=.5
+    }
+  }
+
+  function DrawCircle(x,y,radius,color){
+      ctx.beginPath();
+      ctx.fillStyle = color;
+      ctx.arc(x,y,radius, 0, 2* Math.PI)
+      ctx.fill();
+  };
+
+  function DrawStroke(x,y,radius,color, stroke){
+      ctx.beginPath();
+      ctx.strokeStyle = color;
+      ctx.arc(x,y,radius, 0, 2* Math.PI)
+      ctx.lineWidth = stroke;
+      ctx.stroke();
+  };
+
+  function DrawRect(x, y, height, width, color){
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, height, width);
+  }
+
+  function hexToHSL(H) {
+// Convert hex to RGB first
+let r = 0, g = 0, b = 0;
+if (H.length == 4) {
+  r = "0x" + H[1] + H[1];
+  g = "0x" + H[2] + H[2];
+  b = "0x" + H[3] + H[3];
+} else if (H.length == 7) {
+  r = "0x" + H[1] + H[2];
+  g = "0x" + H[3] + H[4];
+  b = "0x" + H[5] + H[6];
+}
+// Then to HSL
+r /= 255;
+g /= 255;
+b /= 255;
+let cmin = Math.min(r,g,b),
+    cmax = Math.max(r,g,b),
+    delta = cmax - cmin,
+    h = 0,
+    s = 0,
+    l = 0;
+
+if (delta == 0)
+  h = 0;
+else if (cmax == r)
+  h = ((g - b) / delta) % 6;
+else if (cmax == g)
+  h = (b - r) / delta + 2;
+else
+  h = (r - g) / delta + 4;
+
+h = Math.round(h * 60);
+
+if (h < 0)
+  h += 360;
+
+l = (cmax + cmin) / 2;
+s = delta == 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+s = +(s * 100).toFixed(1);
+l = +(l * 100).toFixed(1);
+
+return [h, s, l];
+}
+
+  function onCanvasTapped(x, y) {
+    currentTaps++;
+    tapPercentage = currentTaps / tapLimit;
+    if(currentTaps >= tapLimit){
+      currentTaps = 0;
+      tapPercentage = currentTaps / tapLimit;
+      bombDone = true;
+    }
+  }
+
+  window.requestAnimationFrame(update);
+</script>

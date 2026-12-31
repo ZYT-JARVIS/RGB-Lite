@@ -1,0 +1,168 @@
+<head>
+  <title>音乐律动·音频</title>
+  
+  <meta description="音频可视化."/>
+  <meta publisher="Dvlp，言之" />
+
+  <meta property="color" label="颜色" type="color" min="0" max="360" default="#0036ff">
+  <meta property="rainbow" label="彩虹" type="boolean" default="false">  
+  <meta property="decay" label="衰减速度" type="number" min="1" max="5" default="3">    
+  <meta property="gain" label="强度" type="number" min="1" max="5" default="1">    
+  
+</head>
+
+<body style="margin: 0; padding: 0;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  console.clear();
+
+  // Get the canvas element from the DOM
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var globalHue = 200;
+  var boost = 200;
+
+  var g_xHue = 0;
+  var g_xSat = 0;
+  var g_xLgt = 0;
+  var prevColor;
+
+  function random(min, max) {
+    var num = Math.floor(Math.random() * (max - min)) + min;
+    // if min = 10 max = 15 random var = 0.1544465; it will return approzimately 10 because of math.floor
+    return num;
+  }
+  function addAlpha(color, opacity) {    
+    const _opacity = Math.round(Math.min(Math.max(opacity || 1, 0), 1) * 255);
+    return color + _opacity.toString(16).toUpperCase();
+  }
+
+  function hslFromString(hex) 
+  {
+    var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+
+    var r = parseInt(result[1], 16);
+    var g = parseInt(result[2], 16);
+    var b = parseInt(result[3], 16);
+
+    r /= 255, g /= 255, b /= 255;
+    var max = Math.max(r, g, b), min = Math.min(r, g, b);
+    var h, s, l = (max + min) / 2;
+
+    if(max == min){
+        h = s = 0; // achromatic
+    } else {
+        var d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        switch(max) {
+            case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+            case g: h = (b - r) / d + 2; break;
+            case b: h = (r - g) / d + 4; break;
+        }
+        h /= 6;
+    }
+
+    g_xSat = s*100;
+    g_xSat = Math.round(s);
+    g_xLgt = l*100;
+    g_xLgt = Math.round(l);
+    g_xHue = Math.round(360*h);
+  }
+
+  function LevelMeter(x, y, iDecay, iFreq) {
+    this.x = x;
+    this.y = y;
+    this.width = 5;
+    this.decay = iDecay;
+    this.hue = (x / 320) * 360;
+    this.level = 50;
+    this.freq = iFreq;
+
+    this.draw = function () {
+      var norm = ((this.level / 200.) * 100) + 10;
+
+      var color1 = 'hsla('+this.hue+', 100%, 50%, '+norm+'%)';
+
+      if (!rainbow){
+        color1 = 'hsla('+g_xHue+', 100%, 50%, '+norm+'%)';
+      }
+      //var color2 = 'hsla('+boost+', 100%, 50%, '+100+'%)';
+      
+      //var grd = ctx.createRadialGradient(this.x, this.y, 5, this.x, this.y, this.size);
+      //grd.addColorStop(0, color1);
+      //grd.addColorStop(1, color2); //"white");
+
+      var diff = 1.0 + (((boost - g_xHue) / 50.) * .5);
+
+      ctx.fillStyle = color1;
+      
+      ctx.fillRect(this.x, this.y - this.level, 5, this.level);
+    }
+
+    this.update = function(freqs){
+      var newLevel = (freqs[this.freq] / 255) * gain;
+      var db = 20 * Math.log10(newLevel);
+      db = Math.max(-40, Math.min(db, 0));
+
+      newLevel = ((db + 40) / 40) * 200;
+      if (newLevel > this.level) { this.level = newLevel; }
+      this.level -= decay;
+      if (this.level < 0) { this.level = 0; } 
+    }
+
+  }
+
+
+  
+  var hue = 0;
+  var level = [];
+  var prevSum = 0;
+  var meters = [];
+
+  function loop() 
+  {
+
+    ctx.fillStyle = 'hsl(' + 0 + ',0%,' + 5 + '%)';
+    ctx.fillRect(0, 0, width, height);
+
+    if (color != prevColor) {
+      hslFromString(color);
+      prevColor = color;
+      boost = g_xHue;        
+    }
+
+    var bBrightness = 50;
+    var iIdx = 0;
+    var iNumMeters = 64;
+    while (meters.length < iNumMeters) {
+      var x = (iIdx * 5);
+      var lvlMeter = new LevelMeter(x, 200, 5, iIdx);
+      meters.push(lvlMeter);
+      iIdx++;            
+    }
+    
+    let freqs = new Int8Array(engine.audio.freq);
+
+
+    for (i = 0; i < meters.length; i++) 
+    {      
+      meters[i].update(freqs);
+      meters[i].draw();      
+    }
+
+
+    hue+=1;
+    boost-=decay;
+    if (boost < g_xHue) { boost = g_xHue; }
+
+    if (hue > 360) { hue = 0; }
+    requestAnimationFrame(loop);
+  }
+  
+  requestAnimationFrame(loop);
+
+</script>

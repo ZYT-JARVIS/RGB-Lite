@@ -1,0 +1,315 @@
+<head>
+  <title>水彩</title>
+  <meta description="一种随机产生的效果，带有柔和、移动的颜色." />
+  <meta publisher="SignalRGB，言之" />
+  <meta
+    property="linewidth"
+    label="线宽"
+    type="number"
+    min="1"
+    max="10"
+    default="2"
+  />
+  <meta
+    property="lineLength"
+    label="线高"
+    type="number"
+    min="1"
+    max="20"
+    default="10"
+  />
+  <meta
+    property="effectSpeed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="50"
+  />
+  <meta
+    property="colorMode"
+    label="模式"
+    type="combobox"
+    values="Random,1 Color,2 Color,3 Color"
+    default="Random"
+  />
+  <meta
+    property="color"
+    label="颜色 1"
+    type="hue"
+    min="0"
+    max="360"
+    default="0"
+  />
+  <meta
+    property="color2"
+    label="颜色 2"
+    type="hue"
+    min="0"
+    max="360"
+    default="200"
+  />
+  <meta
+    property="color3"
+    label="颜色 3"
+    type="hue"
+    min="0"
+    max="360"
+    default="300"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script src="https://rawgit.com/akm2/simplex-noise.js/master/simplex-noise.js"></script>
+<script>
+  var bgColor, linewidth, colorMode, color, color2, color3;
+  var effectSpeed = 1;
+
+  /**
+   * requestAnimationFrame
+   */
+  window.requestAnimationFrame = (function () {
+    return (
+      window.requestAnimationFrame ||
+      window.webkitRequestAnimationFrame ||
+      window.mozRequestAnimationFrame ||
+      window.oRequestAnimationFrame ||
+      window.msRequestAnimationFrame ||
+      function (callback) {
+        window.setTimeout(callback, 1000 / 60);
+      }
+    );
+  })();
+
+  // Configs
+
+  var Configs = {
+    backgroundColor: "#000000",
+    particleNum: 200,
+    step: 5,
+    base: 1000,
+    zInc: 0.001,
+  };
+
+  // Vars
+
+  var canvas,
+    context,
+    screenWidth,
+    screenHeight,
+    centerX,
+    centerY,
+    particles = [],
+    hueBase = 0,
+    simplexNoise,
+    zoff = 0,
+    gui;
+
+  // Initialize
+
+  function init() {
+    canvas = document.getElementById("exCanvas");
+
+    window.addEventListener("resize", onWindowResize, false);
+    onWindowResize(null);
+
+    for (var i = 0, len = Configs.particleNum; i < len; i++) {
+      initParticle((particles[i] = new Particle()));
+    }
+
+    simplexNoise = new SimplexNoise();
+
+    context.fillStyle = bgColor;
+    context.fillRect(0, 0, 320, 200);
+
+    update();
+  }
+
+  // Event listeners
+
+  function onWindowResize(e) {
+    screenWidth = canvas.width = window.innerWidth;
+    screenHeight = canvas.height = window.innerHeight;
+
+    centerX = screenWidth / 2;
+    centerY = screenHeight / 2;
+
+    context = canvas.getContext("2d");
+    context.lineWidth = linewidth;
+    context.lineCap = context.lineJoin = "round";
+  }
+
+  // Functions
+
+  function getNoise(x, y, z) {
+    var octaves = 4,
+      fallout = 0.5,
+      amp = 1,
+      f = 1,
+      sum = 0,
+      i;
+
+    for (i = 0; i < octaves; ++i) {
+      amp *= fallout;
+      sum += amp * (simplexNoise.noise3D(x * f, y * f, z * f) + 1) * 0.5;
+      f *= 2;
+    }
+
+    return sum;
+  }
+
+  function initParticle(p) {
+    p.x = p.pastX = screenWidth * Math.random();
+    p.y = p.pastY = screenHeight * Math.random();
+    if (colorMode == "Random") {
+      p.color.h =
+        hueBase + (Math.atan2(centerY - p.y, centerX - p.x) * 180) / Math.PI;
+      p.color.s = 1;
+      p.color.l = 0.5;
+      p.color.a = 0;
+    } else if (colorMode == "1 Color") {
+      p.color.h = color;
+      p.color.s = Math.random() * 1 + 0.5;
+      p.color.l = Math.random() * 0.5;
+      p.color.a = 0;
+    } else if (colorMode == "2 Color") {
+      let rnd = Math.round(Math.random() * 2);
+      if (rnd === 2) {
+        p.color.h = color2;
+        p.color.s = Math.random() * 1 + 0.5;
+        p.color.l = Math.random() * 0.5;
+        p.color.a = 0;
+      } else {
+        p.color.h = color;
+        p.color.s = Math.random() * 1 + 0.5;
+        p.color.l = Math.random() * 0.5;
+        p.color.a = 0;
+      }
+    } else if (colorMode == "3 Color") {
+      let rnd = Math.round(Math.random() * 3);
+      if (rnd === 3) {
+        p.color.h = color3;
+        p.color.s = Math.random() * 1 + 0.5;
+        p.color.l = Math.random() * 0.5;
+        p.color.a = 0;
+      } else if (rnd === 2) {
+        p.color.h = color2;
+        p.color.s = Math.random() * 1 + 0.5;
+        p.color.l = Math.random() * 0.5;
+        p.color.a = 0;
+      } else {
+        p.color.h = color;
+        p.color.s = Math.random() * 1 + 0.5;
+        p.color.l = Math.random() * 0.5;
+        p.color.a = 0;
+      }
+    }
+  }
+
+  function getEffectSpeed() {
+    let outputVar;
+    try {
+      outputVar = effectSpeed / 10 + 2;
+    } catch {
+      outputVar = 5;
+    }
+    return outputVar;
+  }
+
+  function getBase() {
+    let outputVar;
+    try {
+      outputVar = lineLength * 100;
+    } catch {
+      outputVar = 1000;
+    }
+    return outputVar;
+  }
+
+  // Update
+
+  function update() {
+    if (effectSpeed > 1) {
+      let thisSpeed = getEffectSpeed();
+      context.lineWidth = linewidth * 5;
+      var base = getBase(),
+        i,
+        p,
+        angle;
+
+      for (i = 0, len = particles.length; i < len; i++) {
+        p = particles[i];
+
+        p.pastX = p.x;
+        p.pastY = p.y;
+
+        angle =
+          Math.PI *
+          6 *
+          getNoise((p.x / base) * 1.75, (p.y / base) * 1.75, zoff);
+
+        p.x += Math.cos(angle) * thisSpeed;
+        p.y += Math.sin(angle) * thisSpeed;
+
+        if (p.color.a < 1) p.color.a += 0.003;
+
+        context.beginPath();
+        context.strokeStyle = p.color.toString();
+        context.moveTo(p.pastX, p.pastY);
+        context.lineTo(p.x, p.y);
+        context.stroke();
+
+        if (p.x < 0 || p.x > screenWidth || p.y < 0 || p.y > screenHeight) {
+          initParticle(p);
+        }
+      }
+
+      hueBase += 0.1;
+      zoff += Configs.zInc;
+    }
+
+    requestAnimationFrame(update);
+  }
+
+  /**
+   * HSLA
+   */
+  function HSLA(h, s, l, a) {
+    this.h = h || 0;
+    this.s = s || 0;
+    this.l = l || 0;
+    this.a = a || 0;
+  }
+
+  HSLA.prototype.toString = function () {
+    return (
+      "hsla(" +
+      this.h +
+      "," +
+      this.s * 100 +
+      "%," +
+      this.l * 100 +
+      "%," +
+      this.a +
+      ")"
+    );
+  };
+
+  /**
+   * Particle
+   */
+  function Particle(x, y, color) {
+    this.x = x || 0;
+    this.y = y || 0;
+    this.color = color || new HSLA();
+    this.pastX = this.x;
+    this.pastY = this.y;
+  }
+
+  // Run
+
+  init();
+</script>

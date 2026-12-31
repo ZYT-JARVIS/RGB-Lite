@@ -1,0 +1,695 @@
+ 
+<head>
+    <meta charset="UTF-8">     
+    <title>STRIMER WITH KEYBOARD</title>
+
+
+    <meta property="rowsToShow" label="Keyboard rows" type="number" min="5" max="7" default="6" />
+    <meta property="maxKeysPerRow" label="Keyoard number of keys" type="number" min="1" max="21" default="21" />     
+           
+    <meta property="maxBlinkingKeys" label="# of keys blinking" type="number" min="1" max="147" default="250" />
+    <meta property="speed" label="blinking speed" type="number" min="1" max="10" default="5" />
+    <meta property="effectType" label="Keyboard" type="combobox" values="Blink,Solid color" default="RGB" />
+
+    <meta property="arccolor1" label=" Top Outer arc" type="color" min="0" max="360" default="#ff0000" />
+    <meta property="arccolor2" label=" Top Inner arc" type="color" min="0" max="360" default="#ffffff" />
+    <meta property="arccolor3" label=" Btm Outer arc" type="color" min="0" max="360" default="#ff0000" />
+    <meta property="arccolor4" label=" Btm inner arc" type="color" min="0" max="360" default="#ffffff" />    
+   
+
+    <meta property="lineThickness1" label="OTR ARC THICKNESS" type="number" min="1" max="15" default="10" />
+    <meta property="lineThickness2" label="INR ARC THICKNESS" type="number" min="1" max="15" default="10" />
+    <meta property="arcLength1" label="OTR ARC LENGTH" type="number" min="10" max="160" default="50" />
+    <meta property="arcLength2" label="INR ARC LENGTH" type="number" min="10" max="160" default="50" />
+    <meta property="radius2" label="INR ARC RADIUS" type="number" min="2" max="40" default="10" /> 
+    <meta property="bounce1" label="OTR BOUNCE BACK     setting 6=360 no bounce" type="number" min="1" max="6" default="1" />    
+    <meta property="bounce2" label="INR BOUNCE BACK     setting 6=360 No bounce" type="number" min="1" max="6" default="1" /> 
+     
+   
+    <meta property="speed1" label="OTR ARC SPEED                 (MATCH INR SPEED TO SYNC)" type="number" min="2" max="25" default="15" />
+    <meta property="speed2" label="INR ARC SPEED                 (MATCH OTR SPEED TO SYNC)" type="number" min="2" max="25" default="15" />
+   
+    
+    <meta property="size70" label="Rectangles (width)" type="number" min="1" max="25" default="25" />
+    <meta property="spawnInterval" label="Rectangles (gap between)" type="number" min="2" max="50" default="3" />
+    <meta property="speed70" label="Recatngle (speed)" type="number" min="2" max="50" default="3" />
+       
+    
+     
+    <meta property="speed12" label="btm left sqaures(Qty=speed)" type="number" min="1" max="100" default="3" />  
+
+    
+       
+ 
+     
+     
+      
+     
+     
+</head>
+<body style="margin: 0; padding: 0">
+    <canvas id="myCanvas" width="320" height="200" style="background-color: black"></canvas>
+
+     
+
+    <script>
+
+        
+
+        const canvas = document.getElementById('myCanvas');
+        const ctx = canvas.getContext('2d');
+
+        
+      
+        var squares = []; // Array to hold squares
+        
+          // --- First Set of Arcs (outer) ---
+        var radius1 = 40;
+        var arcLength1 = 10;
+        var arccolor1  = "#FF0000";  
+        var speed1 = 10;
+        let angle1 = 180;
+        var direction1 = 1;
+        let totalAngle1 = 0;
+        var bounce1 = 5;
+        var lineThickness1 = 5; // Outer arc thickness
+        
+        // --- First Set of Arcs (inner ) ---
+        var radius2 = 20;
+        var arcLength2 = 20;
+        var arccolor2 = "#FFFFFF";  
+        var speed2 = 10;
+        let angle2 = 180;
+        var direction2 = 1;
+        let totalAngle2 = 0;
+        var bounce2 = 5;
+        var lineThickness2 = 5; // Inner arc thickness
+
+        // --- Second Set of Arcs (outer) ---
+        var arccolor3 = "#FF0000";  
+        let totalAngle3 = 0;
+
+        // --- Second Set of Arcs (outer) ---
+        var arccolor4 = "#FFFFFF";  
+        let totalAngle4 = 0;
+         
+         var borderColor =  "#000000";
+
+      //----------------------------------------keyboard function top let--------------------------------------
+    
+      var effectType = "Blink";  // You can change this to "RGB" to activate the other behavior
+
+      var blinkingEnabled = (effectType === "Blink");  // Blinking enabled for "RGB" mode
+      var changeAWSDColor = (effectType === "Solid color");  // AWSD color change enabled for "game" mode
+
+    // Define the keyboard layout with color properties
+const keyboardLayout = [
+    // Row 1
+    [
+        { key: "esc", size: 1, color: null },
+        { key: "F1", size: 1, color: null },
+        { key: "F2", size: 1, color: null },
+        { key: "F3", size: 1, color: null },
+        { key: "F4", size: 1, color: null },
+        { key: "F5", size: 1, color: null },
+        { key: "F6", size: 1, color: null },
+        { key: "F7", size: 1, color: null },
+        { key: "F8", size: 1, color: null },
+        { key: "F9", size: 1, color: null },
+        { key: "F10", size: 1, color: null },
+        { key: "F11", size: 1, color: null },
+        { key: "F12", size: 1, color: null },
+        { key: "print", size: 1, color: null },
+        { key: "lock", size: 1, color: null },
+        { key: "pause", size: 1, color: null },
+        { key: "a1", size: 1, color: null },
+        { key: "a2", size: 1, color: null },
+        { key: "a3", size: 1, color: null },
+        { key: "a4", size: 1, color: null },
+        { key: "a5", size: 1, color: null },
+    ],
+    // Row 2
+    [
+        { key: "zz", size: 1, color: null },
+        { key: "1", size: 1, color: null },
+        { key: "2", size: 1, color: null },
+        { key: "3", size: 1, color: null },
+        { key: "4", size: 1, color: null },
+        { key: "5", size: 1, color: null },
+        { key: "6", size: 1, color: null },
+        { key: "7", size: 1, color: null },
+        { key: "8", size: 1, color: null },
+        { key: "9", size: 1, color: null },
+        { key: "0", size: 1, color: null },
+        { key: "-", size: 1, color: null },
+        { key: "=", size: 1, color: null },
+        { key: "backspace", size: 1, color: null },
+        { key: "insert", size: 1, color: null },
+        { key: "home", size: 1, color: null },
+        { key: "pgup", size: 1, color: null },
+        { key: "a6", size: 1, color: null },
+        { key: "num", size: 1, color: null },
+        { key: "div", size: 1, color: null },
+        { key: "times", size: 1, color: null },
+        { key: "-", size: 1, color: null },
+    ],
+    // Row 3
+    [
+        { key: "tab", size: 1, color: null },
+        { key: "Q", size: 1, color: null },
+        { key: "W", size: 1, color: null },
+        { key: "E", size: 1, color: null },
+        { key: "R", size: 1, color: null },
+        { key: "T", size: 1, color: null },
+        { key: "Y", size: 1, color: null },
+        { key: "U", size: 1, color: null },
+        { key: "I", size: 1, color: null },
+        { key: "O", size: 1, color: null },
+        { key: "P", size: 1, color: null },
+        { key: "[", size: 1, color: null },
+        { key: "]", size: 1, color: null },
+        { key: "|", size: 1, color: null },
+        { key: "delete", size: 1, color: null },
+        { key: "end", size: 1, color: null },
+        { key: "pgdn", size: 1, color: null },
+        { key: "7", size: 1, color: null },
+        { key: "8", size: 1, color: null },
+        { key: "9", size: 1, color: null },
+        { key: "+", size: 1, color: null },
+    ],
+    // Row 4
+    [
+        { key: "caps lock", size: 1, color: null },
+        { key: "A", size: 1, color: null },
+        { key: "S", size: 1, color: null },
+        { key: "D", size: 1, color: null },
+        { key: "F", size: 1, color: null },
+        { key: "G", size: 1, color: null },
+        { key: "H", size: 1, color: null },
+        { key: "J", size: 1, color: null },
+        { key: "K", size: 1, color: null },
+        { key: "L", size: 1, color: null },
+        { key: ":", size: 1, color: null },
+        { key: '"', size: 1, color: null },
+        { key: "ascend", size: 1, color: null },
+        { key: "a7", size: 1 },
+        { key: "a8", size: 1 },
+        { key: "a9", size: 1 },
+        { key: "4", size: 1, color: null },
+        { key: "5", size: 1, color: null },
+        { key: "6", size: 1, color: null },
+        { key: "a10", size: 1, color: null },
+        { key: "a11", size: 1, color: null },
+    ],
+    // Row 5 (Special keys)
+    [
+        { key: "Shift", size: 1, color: null },
+        { key: "Z ", size: 1, color: null },
+        { key: "X", size: 1, color: null },
+        { key: "C", size: 1, color: null },
+        { key: "V", size: 1, color: null },
+        { key: "B", size: 1, color: null },
+        { key: "N", size: 1, color: null },
+        { key: "M", size: 1, color: null },
+        { key: "<", size: 1, color: null },
+        { key: ">", size: 1, color: null },
+        { key: "?", size: 1, color: null },
+        { key: " shift", size: 1, color: null },
+        { key: "88", size: 1, color: null },
+        { key: "11", size: 1, color: null },
+        { key: "22", size: 1, color: null },
+        { key: "Backspace", size: 1, color: null },
+        { key: "Backspace", size: 1, color: null },
+        { key: "a12", size: 1, color: null },
+        { key: "a13", size: 1, color: null },
+        { key: "a14", size: 1, color: null },
+        { key: "a15", size: 1, color: null },
+    ],
+    // Row 6 (Function Keys)
+    [
+        { key: "F1", size: 1, color: null },
+        { key: "F2", size: 1, color: null },
+        { key: "F3", size: 1, color: null },
+        { key: "space bar", size: 1 },
+        { key: "F4", size: 1, color: null },
+        { key: "F5", size: 1, color: null },
+        { key: "F6", size: 1, color: null },
+        { key: "F7", size: 1, color: null },
+        { key: "F8", size: 1, color: null },
+        { key: "F9", size: 1, color: null },
+        { key: "F10", size: 1, color: null },
+        { key: "a15", size: 1, color: null },
+        { key: "a16", size: 1, color: null },
+        { key: "a17", size: 1, color: null },
+        { key: "a18", size: 1, color: null },
+        { key: "a19", size: 1, color: null },
+        { key: "a20", size: 1, color: null },
+        { key: "a21", size: 1, color: null },
+        { key: "a22", size: 1, color: null },
+        { key: "a23", size: 1, color: null },
+        { key: "a24", size: 1, color: null },
+        { key: "a25", size: 1, color: null },
+    ],
+    // Row 7 (wrist pad )
+    [
+        { key: "Home", size: 1, color: null },
+        { key: "End", size: 1, color: null },
+        { key: "PgUp", size: 1, color: null },
+        { key: "PgDn", size: 1, color: null },
+        { key: "ArrowUp", size: 1, color: null },
+        { key: "ArrowDown", size: 1, color: null },
+        { key: "ArrowLeft", size: 1, color: null },
+        { key: "ArrowRight", size: 1, color: null },
+        { key: "10", size: 1, color: null },
+          { key: "aa", size: 1, color: null },
+        { key: "bb", size: 1, color: null },
+        { key: "cc", size: 1, color: null },
+        { key: "dd", size: 1, color: null },
+        { key: "ee", size: 1, color: null },
+        { key: "ff", size: 1, color: null },
+        { key: "gg", size: 1, color: null },
+        { key: "hh", size: 1, color: null },
+        { key: "ii", size: 1, color: null },
+        { key: "jj", size: 1, color: null },
+        { key: "kk", size: 1, color: null },
+        { key: "ll", size: 1, color: null },
+        { key: "mm", size: 1, color: null },
+    ],
+];
+
+
+const keySizes = {
+    1: { width: 5, height: 5 }, // small size
+    // 2: { width: 50, height: 30 }, // medium size
+    //3: { width: 70, height: 30 }, // large size
+};
+
+const rowGap = 4;
+const keyGap = 4;
+
+var blinkingKeys = [];
+var maxBlinkingKeys = 20;
+var speed = 5; // Blinking speed (interval in ms)
+
+var rowsToShow = 7;
+var maxKeysPerRow = 21;
+
+var animationInterval;
+
+function drawKeyboard() {
+    let xPos = 5;
+    let yPos = 7;
+
+    for (let rowIndex = 0; rowIndex < rowsToShow; rowIndex++) {
+        const row = keyboardLayout[rowIndex];
+        xPos = 10;
+
+        // Loop through each key in the row and limit to maxKeysPerRow
+        row.slice(0, maxKeysPerRow).forEach((key, keyIndex) => {
+            const keySize = keySizes[key.size]; // Get the size of the current key
+            drawKey(xPos, yPos, key, keySize.width, keySize.height);
+
+            // Move x position for the next key, adding gap between keys
+            xPos += keySize.width + keyGap;
+        });
+
+        // Move y position for the next row
+        yPos += keySizes[1].height + rowGap; // Default small key height
+    }
+}
+
+function drawKey(x, y, key, width, height) {
+    var keyColor = getKeyColor(key.key);
+
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x - 2, y - 2, width + 4, height + 4);
+
+    ctx.fillStyle = keyColor;
+    ctx.fillRect(x, y, width, height);
+
+    ctx.fillStyle = "#000000";
+}
+
+ function getKeyColor(keyName) {
+if (effectType === "Solid color") {
+    // All keys are red except for 'a', 'w', 's', 'd'
+    if (['a', 'w', 's', 'd'].includes(keyName.toLowerCase())) {
+        return arccolor1; // 'a', 'w', 's', 'd' keys will be color199
+    } else {
+        return arccolor2; // All other keys will be red (color200)
+    }
+}
+
+if (blinkingEnabled && blinkingKeys.includes(keyName)) {
+    // Return a random color for blinking keys when the mode is "RGB"
+    return getRandomColor();
+}
+
+// Default color for non-blinking keys or when blinking is off
+return "#000000";
+}
+
+function getRandomColor() {
+    const colors = [arccolor1, arccolor2, arccolor3, arccolor4];
+    return colors[Math.floor(Math.random() * colors.length)];
+}
+
+function onspeedChanged() {
+    clearInterval(animationInterval);
+    startColorChange();
+}
+
+    function startColorChange() {
+        animationInterval = setInterval(() => {
+            updateBlinkingKeys();
+            redrawKeyboard();
+        }, 750/ speed);
+    }
+
+    function updateBlinkingKeys() {
+        blinkingKeys = [];
+        const allKeys = getAllKeys();
+        const randomKeys = getRandomKeys(allKeys, maxBlinkingKeys);
+        blinkingKeys = randomKeys;
+    }
+
+    function getAllKeys() {
+        let allKeys = [];
+        keyboardLayout.forEach((row) => {
+            row.forEach((key) => {
+                if (key.key) {
+                    allKeys.push(key.key);
+                }
+            });
+        });
+        return allKeys;
+    }
+
+    function getRandomKeys(arr, num) {
+        var result = [];
+        var shuffled = arr.slice(0);
+        var i = arr.length;
+        var min = i - num;
+        var temp, index;
+
+        while (i-- > min) {
+            index = Math.floor((i + 1) * Math.random());
+            temp = shuffled[index];
+            shuffled[index] = shuffled[i];
+            shuffled[i] = temp;
+            result.push(temp);
+        }
+
+        return result;
+    }
+
+    function redrawKeyboard() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawKeyboard();
+    }
+
+    drawKeyboard();
+    startColorChange();
+         
+    
+
+             //----------------------------------------top and bottom spinning arcs-------------------------------------
+       
+        // Function to draw arcs with different thickness for outer and inner arcs
+        function drawArc(x, y, angle, radius, color, arcLength, lineThickness) {
+            ctx.beginPath();
+            ctx.arc(x, y, radius, angle, angle + arcLength / 25);
+            ctx.lineWidth = lineThickness;  // Apply the line thickness
+            ctx.strokeStyle = color;
+            ctx.stroke();
+        }
+
+        // Function to animate both sets of arcs
+        function animateArcs() {
+            ctx.clearRect(205, 0, 125, canvas.height); // Clear the canvas
+
+            // --- First Set of Arcs (Original) ---
+            drawArc(260, 50, angle1, radius1, arccolor1, arcLength1, lineThickness1);
+            angle1   += speed1 * direction1 / 100;
+            totalAngle1 += speed1 * direction1 / 100;
+
+            drawArc(260, 50, angle2, radius2, arccolor2, arcLength2, lineThickness2);
+            angle2 += speed2 * direction2 / 100;
+            totalAngle2 += speed2 * direction2 / 100;
+
+            if (bounce1 < 6) {
+            if (Math.abs(totalAngle1) >= Math.PI * bounce1) {
+                direction1 *= -1;
+                totalAngle1 = 0;
+            }
+        }
+
+        if (bounce2 < 6) {
+            if (Math.abs(totalAngle2) >= Math.PI * bounce2) {
+                direction2 *= -1;
+                totalAngle2 = 0;
+            }
+        } 
+            // --- Second Set of Arcs (Refactored) ---
+            drawArc(260, 150, angle1, radius1, arccolor3, arcLength1, lineThickness1);
+            angle1 += speed1 * direction1 / 100;
+            totalAngle3 += speed1 * direction1 / 100;
+
+            drawArc(260, 150, angle2, radius2, arccolor4, arcLength2, lineThickness2);
+            angle2 += speed2 * direction2 / 100;
+            totalAngle4 += speed2 * direction2 / 100;
+
+            if (bounce1 < 6) {
+            if (Math.abs(totalAngle3) >= Math.PI * bounce1) {
+                direction1 *= -1;
+                totalAngle3 = 0;
+            }
+        }
+
+        if (bounce2 < 6) {
+            if (Math.abs(totalAngle4) >= Math.PI * bounce2) {
+                direction2 *= -1;
+                totalAngle4 = 0;
+            }
+        }
+
+            requestAnimationFrame(animateArcs); // Call the next animation frame
+        }
+
+        // Function to reset the angles after parameter change
+        function onspeed1Changed() {
+            synch();
+        }
+
+        function onspeed2Changed() {
+            synch();
+        }
+
+        function onbounce1Changed() {
+            synch();
+        }
+
+        function onbounce2Changed() {
+            synch();
+        }
+
+        function synch() {
+            if (speed1 == speed2 && bounce1 == bounce2) {
+                // Logic to sync angle, bounce, direction, totalAngle
+                angle2 = angle1;
+                direction2 = direction1;
+                totalAngle2 = totalAngle1;
+                totalAngle3 = totalAngle4;
+            }
+        }
+
+        // Start the combined animation
+        animateArcs();
+
+   //-------------------------------------------spooling rectangles going left to right at bottom-----------------------------------
+
+        var rect1X11 = 0;
+        var rect1Y11 = 170;
+        var rect1Width11 = 200;
+        var rect1Height11 = 66;
+        var speed11 = 25;
+        var speed12 = speed11 + 20;
+         
+        function createSquare(yPosition) {
+            const colors = [arccolor1, arccolor2, arccolor3, arccolor4];
+            const square = {
+            x: rect1X11, // start from the left of the rectangle
+            y: yPosition, // fixed Y position for each line of squares
+            size: 10, // fixed size
+            color: colors[Math.floor(Math.random() * colors.length)], // random color from the array
+            speed: Math.random() * speed11+speed12, // random speed between 5 and 15
+            startTime: Date.now()
+            };
+            squares.push(square);
+        }
+  
+        function updateSquares() {
+            for (let i = 0; i < squares.length; i++) {
+            const square = squares[i];
+  
+            // Move the square to the right based on its speed
+            square.x += square.speed / 20;
+  
+            // Check if the square has reached the right edge of the rectangle (rect1)
+            if (square.x + square.size >= rect1X11 + rect1Width11) {
+            squares.splice(i, 1); // Remove the square if it reaches the edge
+            i--; // Adjust index after removal
+          }
+  
+            // Draw the square
+            ctx.fillStyle = square.color;
+            ctx.fillRect(square.x, square.y, square.size, square.size);
+            }
+        }
+  
+        function drawRectangles() {
+            // Clear the canvas before drawing each frame
+            ctx.clearRect(0, 140,205, 60);
+  
+            // Draw the stationary rectangle (200x100 at position 0,0)
+            ctx.fillStyle = 'black'; // Set rectangle color to black
+            ctx.fillRect(rect1X11, rect1Y11, rect1Width11, rect1Height11);
+  
+            // Update and draw the moving squares
+            updateSquares();
+  
+            // Request a new frame
+            requestAnimationFrame(drawRectangles);
+        }
+  
+        function startRandomIntervals() {
+           
+           
+            setInterval(() => createSquare(140), Math.random() * 400 + 200);  // Line starting at y=140
+            setInterval(() => createSquare(155), Math.random() * 400 + 200);  // Line starting at y 155
+            setInterval(() => createSquare(170), Math.random() * 400 + 200);  // Line starting at y 170
+            setInterval(() => createSquare(185), Math.random() * 400 + 200);  // Line starting at y 185
+        }
+  
+            // Start random intervals and animation
+            startRandomIntervals();
+             drawRectangles();
+
+        
+             
+          //----------------------------solid squares for non blinking hardware---------------------------------
+
+
+          function drawsolidsquares() {
+           ctx.fillStyle = arccolor1;
+           ctx.fillRect(0, 72, 50, 25);
+
+           ctx.fillStyle = arccolor2;
+           ctx.fillRect(50, 72, 50, 25);
+
+           ctx.fillStyle = arccolor4;
+           ctx.fillRect(100, 72, 50, 25);
+
+           ctx.fillStyle = arccolor3;
+           ctx.fillRect(150, 72, 50, 25);  
+           requestAnimationFrame(drawsolidsquares); // Keep animating            
+        }
+        drawsolidsquares();
+
+
+         //---------------------------------random  below solid colored squares -----------------------------------
+
+
+         const rectWidth70 = 200;  // Width of the large rectangle  
+        const rectHeight70 = 35;  // Height of the large rectangle 
+        const largeRectY = 100 ; // Position of the large rectangle 
+         
+        function updateSpoolColors99() {
+            colors = [arccolor1, arccolor1, arccolor3, arccolor4];  // Dynamically set the colors
+        }
+
+        function drawspool99() {
+            updateSpoolColors99();  // Update colors
+        }
+         
+
+        // Adjustable properties
+        var speed70 = 2; // Speed of spooling rectangles
+        var size70 = 5; // Width of the spooling rectangles
+
+        // Array to hold the spooling rectangles
+        let spoolingRects = [];
+        
+        // Timer variable to control spawn interval
+        let spawnTimer = 0;
+        var spawnInterval = 10; // Interval (in frames) between spawning new rectangles
+
+        // Variable to keep track of which color to use next
+        let colorIndex = [];
+
+        // Main loop for drawing
+        function draw70() {
+            ctx.clearRect(0, 100, 170, 10);
+
+            // Draw the large rectangle
+            ctx.fillStyle = '#000000';  // Color of the large rectangle
+            ctx.fillRect(0, largeRectY, rectWidth70, rectHeight70);
+            const colors = [arccolor1, arccolor2, arccolor3, arccolor4];
+
+            // Update and draw the spooling rectangles
+            for (let i = 0; i < spoolingRects.length; i++) {
+                const rect = spoolingRects[i];
+
+                // Update position of the rectangle
+                rect.x += rect.speed;
+
+                // Remove rectangles that have moved off the right edge
+                if (rect.x > rectWidth70 - rect.width) { // Ensure they stay within the 200px width
+                    spoolingRects.splice(i, 1);
+                    i--;
+                } else {
+                    ctx.fillStyle = rect.color;
+                    ctx.fillRect(rect.x, largeRectY, rect.width, rect.height);  // Keep them within the black rectangle bounds
+                }
+            }
+
+            // Update spawn timer
+            spawnTimer++;
+
+            // Add new spooling rectangles at fixed intervals
+            if (spawnTimer >= spawnInterval) {
+                spoolingRects.push({
+                    x: 0,  // Start position of the rectangle (left edge)
+                    width: size70,
+                    height: rectHeight70,  // Height of the small rectangles matches the large rectangle
+                    speed: speed70 / 5, // Use the updated speed variable
+                    color: colors[colorIndex] // Use the current color in order
+                });
+
+                // Update color index to use the next color in the array
+                colorIndex = (colorIndex + 1) % colors.length;
+
+                spawnTimer = 0; // Reset the timer
+            }
+
+            // Request next animation frame
+            requestAnimationFrame(draw70);
+        }
+
+        // Start the drawing loop
+        draw70();
+         
+ 
+    
+
+ 
+ 
+
+ 
+
+    
+         
+</script>
+</body>
+  

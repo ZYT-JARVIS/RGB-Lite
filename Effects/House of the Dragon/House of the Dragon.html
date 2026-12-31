@@ -1,0 +1,453 @@
+<head>
+  <title>House of the Dragon</title>
+  <meta description="看着世界燃烧"/>
+  <meta publisher="SignalRGB，言之" />
+
+  <meta property="anim" label="龙动画类型" type="combobox" values="Fly-By,Head-On,Fire Only" default="Fly-By" />
+  <meta property="hoX" label="头部X位置" type="number" default="0" min="-50" max="50" />
+  <meta property="scX" label="头部在X标尺上" type="number" default="50" min="0" max="100" />
+  <meta property="scY" label="头部在Y标尺上" type="number" default="50" min="0" max="100" />
+  <meta property="dragonSpeed" label="Dragon Speed" type="number" default="50" min="0" max="100" />
+  <meta property="dragonColor" label="Dragon Color" type="color" default="#000000" min="0" max="360" />
+  <meta property="dragonCMode" label="Dragon颜色模式" type="combobox" values="Static,Color Cycle" default="Static" />
+  <meta property="flameColor" label="Flame Color" type="color" default="#FF0000" min="0" max="360" />
+  <meta property="flameCMode" label="Flame Color Mode" type="combobox" values="Static,Color Cycle" default="Static" />
+  <meta property="bgColor" label="Background Color" type="color" default="#000000" min="0" max="360" />
+  <meta property="colorSpeed" label="Color Cycle Speed" type="number" default="30" min="0" max="100" />
+</head>
+
+<body style="margin: 0; padding: 0; background: #000;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var canvas, ctx;
+  canvas = document.getElementById('exCanvas');
+  ctx = canvas.getContext('2d');
+  var width = 320;
+  var height = 200;
+  var effects = [];
+  var backEffects = []
+  var oldAnim = 0;
+  var flameLoopHue = 0;
+
+  var oldFlameColor;
+  var globalFireArr = hexToHSL("#FFFFFF")
+
+  var oldDragonColor;
+  var globalDragonArr = hexToHSL("#000000")
+
+  function update() {
+    DrawRect(0, 0, 320, 200, bgColor)
+    if(flameColor != oldFlameColor){
+      globalFireArr = hexToHSL(flameColor)
+      oldFlameColor = flameColor
+    }
+
+    if(dragonColor != oldDragonColor){
+      globalDragonArr = hexToHSL(dragonColor)
+      oldDragonColor = dragonColor
+    }
+
+
+    if(anim != oldAnim){
+      effects = []
+      oldAnim = anim
+    }
+
+    if(flameCMode == "Color Cycle") flameLoopHue < 360 ? flameLoopHue += colorSpeed / 20 : flameLoopHue = 0;
+
+    if(effects.length < 1){
+      if(anim == "Fly-By"){
+        effects.push(new dragonFlight())
+      } else if (anim == "Head-On"){
+        effects.push(new drawDragon())
+      } else if (anim == "Fire Only"){
+        effects.push(new fireOnly())
+      }
+    }
+
+    if(anim == "Fly-By"){
+      backEffects.push(new flightParticle(false))
+    }
+
+    backEffects.forEach((ele, i)=>{
+        ele.draw('reg', 0)
+        if(ele.lifetime <= 0) this.backEffects.splice(i, 1)
+    })
+    for (let i = 0; i < effects.length; i++) {
+      effects[i].draw();
+      if (effects[i].lifetime <= 0) {
+        effects.splice(i, 1);
+      }
+    };
+
+    window.requestAnimationFrame(update);
+  };
+
+  var batPath = "M.5,67.48,35.14,55.37,66.65,23.54,78.71.23,68.9,23.7l51.93,8.84L159.57,85S102.43,53,80,98.62c0,0-31.24-47.1-35.1-3.21,0,0-9.3-32.8-44.44-19.46Z"
+
+  function fireOnly(){
+    this.effects = []
+    this.mod = 5 - Math.random() * 10 > 0;
+    this.pos = this.mod ? 320 : 0;
+    this.swoop = false;
+    this.lifetime = 10;
+    this.draw = function(){
+      this.effects.push(new flightParticle(true))
+      this.effects.forEach((ele, i) => {
+        ele.draw("reg", 0);
+        if(ele.lifetime <= 0) this.effects.splice(i, 1)
+      })
+    }
+  }
+
+  function dragonFlight(){
+    this.effects = []
+    this.backEffects = []
+    this.dragon = []
+    this.start = Date.now()
+    this.mod = 5 - Math.random() * 10 > 0;
+    this.pos = this.mod ? 320 : 0;
+    this.swoop = false;
+    this.lifetime = 10;
+    this.draw = function(){
+      var elapsed = Date.now() - this.start;
+      if(elapsed < 4000) {
+        this.effects.push(new flightParticle(true))
+      }
+      this.effects.forEach((ele, i) => {
+        if(elapsed > 4000 && this.mod){
+          ele.draw("left", this.pos)
+          this.pos-=(.25 * dragonSpeed / 50);
+        } else if(elapsed > 4000 && !this.mod) {
+          ele.draw("right", this.pos)
+          this.pos+=(.25 * dragonSpeed / 50);
+        } else {
+          ele.draw("reg", 0);
+          if(elapsed > 3000){
+            if(!this.swoop){
+            this.swoop = true;
+            this.dragon.push(new vantageQ)
+          }
+          }
+        }
+        if(ele.lifetime <= 0) this.effects.splice(i, 1)
+      })
+      if(elapsed > 3000){
+        ctx.save()
+        ctx.translate(160, 100)
+        ctx.scale(.65, .65)
+        if(!this.mod){
+          ctx.rotate(Math.PI / 2)
+        } else {
+          ctx.rotate(-Math.PI / 2)
+        }
+        ctx.translate(-160, -100)
+        this.dragon.forEach((ele, i) => {
+          ele.draw()
+          if(ele.lifetime <= 0) this.dragon.splice(i, 1)
+        })
+        ctx.restore()
+      }
+      if(this.dragon.length == 0 && this.effects.length == 0) this.lifetime = 0;
+    }
+  }
+  
+  function vantageQ(){
+    this.x = 160;
+    this.y = 400;
+    this.vy = 0;
+    this.half = false;
+    this.rotate = -.5
+    this.count = 0;
+    this.lifetime = 10;
+    this.alpha = 0;
+    this.vDragon = true;
+    this.loopHue = 0;
+    this.colorArr = globalDragonArr
+    this.draw = function(){
+      var loopHue = dragonCMode == "Color Cycle" ? this.loopHue++ : this.colorArr[0];
+      if(this.half){
+        this.vy*=(1 + .15 * dragonSpeed / 50)
+        this.count++
+        if(this.count > 7) this.rotate-=(.1 * dragonSpeed / 50)
+      } else {
+        this.rotate+=.04
+        this.vy = Math.abs(250 - this.y) / 8
+        if(this.vy < 1){
+          this.half = true;
+          this.vy = 1;
+        }
+      }
+      this.y-=this.vy;
+      ctx.save()
+      ctx.translate(this.x, this.y)
+      ctx.rotate(-this.rotate)
+      ctx.translate(-this.x, -this.y)
+      DrawPath(this.x, this.y, 1.5, 1.5, batPath, `hsl(${loopHue}, ${this.colorArr[1]}%, ${this.colorArr[2]}%)`)
+      ctx.restore()
+      ctx.save()
+      ctx.translate(this.x, this.y)
+      ctx.rotate(this.rotate)
+      ctx.translate(-this.x, -this.y)
+      DrawPath(this.x, this.y, -1.5, 1.5, batPath, `hsl(${loopHue}, ${this.colorArr[1]}%, ${this.colorArr[2]}%)`)
+      ctx.restore()
+      DrawTriangle(this.x, this.y + 250, this.x - 25, this.y + 60, this.x + 25, this.y + 60, `hsl(${loopHue}, ${this.colorArr[1]}%, ${this.colorArr[2]}%)`)
+      DrawTriangle(this.x, this.y + 30, this.x - 25, this.y + 60, this.x + 25, this.y + 60, `hsl(${loopHue}, ${this.colorArr[1]}%, ${this.colorArr[2]}%)`)
+      if(this.y < -200){
+        this.alpha >= .03 ? this.alpha -= .03 : this.lifetime = 0;
+      } else {
+        this.alpha <= .9 ? this.alpha += .1 : this.alpha = 1;
+      }
+    }
+  }
+
+  function dragonSwoosh(dir){
+    this.dir = dir;
+    this.x = dir ? 320 : 0;
+    this.lifetime = 10;
+    this.draw = function(){
+      ctx.fillStyle = dragonColor;
+      ctx.beginPath();
+      ctx.ellipse(this.x, 100, 40, 100, 0, this.dir ? Math.PI / 2 : 3 * Math.PI / 2, this.dir ? 3 * Math.PI / 2 : Math.PI / 2);
+      ctx.fill();
+      DrawRect(this.dir ? this.x - 80 : this.x + 80, 85, this.dir ? 300 : -300, 30, dragonColor)
+      this.dir ? this.x-=15 : this.x+=15;
+      if(this.x > 420 || this.x < -100){
+        this.lifetime = 0;
+      }
+    }
+  }
+
+  function flightParticle(layer){
+    this.x = Math.random() * 360;
+    this.y = 230;
+    this.vy = -1;
+    this.ay = -.1;
+    this.layer = layer;
+    this.mod = Math.random() * .75
+    this.radius = Math.random() * 30 + 40;
+    this.lifetime = 10;
+    this.start = 0;
+    this.alpha = 1;
+    this.colorArr = globalFireArr
+    this.startColor =  flameCMode == "Color Cycle" ? flameLoopHue : this.colorArr[0]
+    this.draw = function(mod, pos){
+      ctx.globalAlpha = this.alpha;
+      DrawCircle(this.x, this.y, this.radius, `hsl(${this.startColor}, ${this.colorArr[1]}%, ${this.layer ? this.colorArr[2] : this.colorArr[2] / 3}%)`)
+      ctx.globalAlpha = 1;
+      if(this.y < -10){
+        this.lifetime = 0;
+      } else this.startColor+=this.mod;
+      if(mod == "reg"){
+        this.x+=Math.sin(Date.now() / (this.radius * 100))*5
+        this.y < -10 ? this.lifetime = 0 : this.y+=this.vy;
+        this.vy+=this.ay;
+      } else if (mod == "left"){
+        if(!this.start) this.start = Date.now();
+        if (pos < this.x){
+          this.x-=(250 / Math.abs(100 - this.y))
+        } else {
+          this.x+=Math.sin(Date.now() / (this.radius * 100))*5
+          this.y < -10 ? this.lifetime = 0 : this.y+=this.vy;
+          this.vy+=this.ay;
+        }
+      } else if (mod == "right"){
+        if(!this.start) this.start = Date.now();
+        if (pos > this.x){
+          this.x+=(250 / Math.abs(100 - this.y))
+        } else {
+          this.x+=Math.sin(Date.now() / (this.radius * 100))*5
+          this.y < -10 ? this.lifetime = 0 : this.y+=this.vy;
+          this.vy+=this.ay;
+        }
+      }
+      if(this.start){
+        var elapsed = Date.now() - this.start;
+        this.alpha > .05 ? this.alpha = (1 - elapsed / 3000) : this.lifetime = 0;
+      }
+    }
+  }
+
+  function drawDragon(){
+    this.x = 0;
+    this.y = 0;
+    this.flameHue = 0;
+    this.loopHue = 0;
+    this.lifetime = 10;
+    this.draw = function(){
+      this.x = hoX;
+      var dragonArr = globalDragonArr
+      var fireArr = globalFireArr
+      this.flameHue = fireArr[0]
+      if(dragonCMode == "Static"){
+        this.loopHue = Math.abs(Math.sin(Date.now() / 1500) * 40) + this.flameHue
+      } else {
+        this.loopHue < 360 ? this.loopHue+= colorSpeed / 20 : this.loopHue = 0;
+      }
+      var backArr = hexToHSL(bgColor)
+      var dragonGrad = ctx.createLinearGradient(160, 0, 160, 200)
+      dragonGrad.addColorStop(0, this.y > -50 ? `hsl(${backArr[0]}, ${backArr[1]}%, ${backArr[2] + 3}%)` : bgColor)
+      dragonGrad.addColorStop(1, `hsl(${flameCMode == "Color Cycle" ? flameLoopHue : this.loopHue}, ${dragonArr[1]}%, ${this.y > 5 ? dragonArr[2] + this.y * 2 : dragonArr[2]}%)`)
+      DrawRect(0, 0, 320, 200, this.y > -50 ? `hsl(${flameCMode == "Color Cycle" ? flameLoopHue : this.loopHue}, 100%, ${backArr[2] + 10}%)` : bgColor)
+      ctx.save()
+      ctx.translate(this.x, this.y)
+      ctx.scale(scX / 50, scY / 50)
+      ctx.translate(-this.x, -this.y)
+      dragonFace(this.x - 5, this.y, 1.5, dragonGrad, flameCMode == "Color Cycle" ? flameLoopHue : this.loopHue)
+      ctx.restore()
+      this.y = -Math.abs(Math.sin(Date.now() / 1500 * dragonSpeed / 50) * 20) - 40
+      if(this.y > -50) {
+        for(let i = 0; i < 3; i++){
+          effects.push(new flameParticle1((135 * scX / 50) + hoX, this.y + (235 * scY / 50), false, flameCMode == "Color Cycle" ? flameLoopHue : this.loopHue))
+          effects.push(new flameParticle1((185 * scX / 50) + hoX, this.y + (235 * scY / 50), true, flameCMode == "Color Cycle" ? flameLoopHue : this.loopHue))
+        }
+      }
+      if(anim != "Head-On") this.lifetime = 0;
+    }
+  }
+
+  function flameParticle1(x, y, direction, color){
+    this.x = x;
+    this.y = y;
+    this.vy = Math.random() * 6 + 1;
+    this.ay = -.4;
+    this.vx = direction ? Math.random() * 6 + 4 : -Math.random() * 6 - 4;
+    this.ax = .94
+    this.hue = color;
+    this.baseHue = color;
+    this.mod = Math.random() * 1 + 1
+    this.lifetime = 10;
+    this.draw = function(){
+      DrawCircle(this.x, this.y, 15, `hsl(${this.hue}, 100%, 50%)`)
+      this.y+=this.vy
+      this.vy+=this.ay
+      this.x+=this.vx;
+      this.vx*=this.ax
+      this.hue+=this.mod
+      if(this.y < -20 || this.hue > (this.baseHue + 40)) this.lifetime = 0;
+    }
+  }
+
+  function dragonFace(x, y, scale, color, eyeColor){
+    ctx.fillStyle = color
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(scale, scale)
+    ctx.translate(-x, -y)
+    ctx.beginPath()
+    ctx.moveTo(x, y)
+    ctx.lineTo(x + 110, y + 50)
+    ctx.lineTo(x + 220, y)
+    ctx.lineTo(x + 135, y + 190)
+    ctx.lineTo(x + 85, y + 190)
+    ctx.lineTo(x, y)
+    ctx.fill()
+    DrawRect(x + 50, y + 30, 120, 130, color)
+    DrawRect(x + 40, y + 30, 140, 110, color)
+    DrawCircle(x + 70, y + 100, 25, `hsl(${eyeColor + 40}, ${globalFireArr[1]}%, ${globalFireArr[2]}%)`)
+    DrawCircle(x + 70, y + 100, 10, `hsl(${eyeColor}, ${globalFireArr[1]}%, ${globalFireArr[2]}%)`)
+    DrawCircle(x + 150, y + 100, 25, `hsl(${eyeColor + 40}, ${globalFireArr[1]}%, ${globalFireArr[2]}%)`)
+    DrawCircle(x + 150, y + 100, 10, `hsl(${eyeColor}, ${globalFireArr[1]}%, ${globalFireArr[2]}%)`)
+    ctx.fillStyle = color
+    ctx.beginPath()
+    ctx.moveTo(x, y)
+    ctx.lineTo(x + 110, y + 140)
+    ctx.lineTo(x + 220, y)
+    ctx.lineTo(x + 110, y + 50)
+    ctx.lineTo(x, y)
+    ctx.fill()
+    ctx.strokeStyle = `hsl(${eyeColor}, ${globalFireArr[1]}%, ${globalFireArr[2]}%)`
+    ctx.lineWidth = 10;
+    ctx.beginPath()
+    ctx.moveTo(x + 90, y + 150)
+    ctx.lineTo(x + 100, y + 165)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(x + 130, y + 150)
+    ctx.lineTo(x + 120, y + 165)
+    ctx.stroke()
+    ctx.restore()
+  }
+
+  function DrawPath(x, y, xS, yS, path, color) {
+    ctx.fillStyle = color;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(xS, yS)
+    let ex = new Path2D(path);
+    ctx.fill(ex);
+    ctx.restore();
+  };
+
+  function DrawTriangle(cord1X, cord1Y, cord2X, cord2Y, cord3X, cord3Y, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.moveTo(cord1X, cord1Y);
+    ctx.lineTo(cord2X, cord2Y);
+    ctx.lineTo(cord3X, cord3Y);
+    ctx.lineTo(cord1X, cord1Y);
+    ctx.fill();
+  };
+
+  function DrawCircle(x, y, radius, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.arc(x, y, radius, 0, 2 * Math.PI)
+    ctx.fill();
+  };
+
+  function DrawRect(x, y, width, height, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  };
+
+  function hexToHSL(H) {
+  // Convert hex to RGB first
+  let r = 0, g = 0, b = 0;
+  if (H.length == 4) {
+    r = "0x" + H[1] + H[1];
+    g = "0x" + H[2] + H[2];
+    b = "0x" + H[3] + H[3];
+  } else if (H.length == 7) {
+    r = "0x" + H[1] + H[2];
+    g = "0x" + H[3] + H[4];
+    b = "0x" + H[5] + H[6];
+  }
+  // Then to HSL
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  let cmin = Math.min(r,g,b),
+      cmax = Math.max(r,g,b),
+      delta = cmax - cmin,
+      h = 0,
+      s = 0,
+      l = 0;
+
+  if (delta == 0)
+    h = 0;
+  else if (cmax == r)
+    h = ((g - b) / delta) % 6;
+  else if (cmax == g)
+    h = (b - r) / delta + 2;
+  else
+    h = (r - g) / delta + 4;
+
+  h = Math.round(h * 60);
+
+  if (h < 0)
+    h += 360;
+
+  l = (cmax + cmin) / 2;
+  s = delta == 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+  s = +(s * 100).toFixed(1);
+  l = +(l * 100).toFixed(1);
+
+  return [h, s, l];
+}
+
+  window.requestAnimationFrame(update);
+</script>

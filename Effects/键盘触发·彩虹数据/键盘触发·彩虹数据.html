@@ -1,0 +1,211 @@
+<head>
+  <title>键盘触发·彩虹数据</title>
+  <meta
+    description="数据以彩虹的形式到处流动。键盘上的EMP."
+  />
+  <meta publisher="Alex Krastev，言之" />
+  <meta
+    property="size"
+    label="大小"
+    type="number"
+    min="5"
+    max="25"
+    default="10"
+  />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="50"
+  />
+  <meta property="rndColors" label="随机颜色" type="boolean" default="1" />
+  <meta
+    property="color"
+    label="粒子颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#aeff00"
+  />
+  <meta
+    property="empColor"
+    label="EMP颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#009bde"
+  />
+  <meta
+    property="tapEffects"
+    label="按键响应"
+    type="boolean"
+    default="1"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var effects = [];
+  var empDelay = 0;
+
+  for (let i = 0; i < 100; i++) {
+    effects.push(new InitParticle());
+  }
+
+  function update() {
+    ctx.fillStyle = "black";
+    ctx.fillRect(0, 0, 320, 200);
+    if (effects.length < 100) {
+      if (empDelay > 0) {
+        empDelay--;
+      } else {
+        effects.push(new Particle());
+      }
+    }
+
+    for (i = 0; i < effects.length; i++) {
+      effects[i].draw();
+      effects[i].update();
+    }
+
+    for (i = 0; i < effects.length; i++) {
+      if (effects[i].lifetime <= 0) {
+        effects.splice(i, 1);
+      }
+    }
+    window.requestAnimationFrame(update);
+  }
+
+  function Particle() {
+    this.xDir = Math.round(Math.random());
+    this.mode = Math.round(Math.random());
+    this.yDir = Math.round(Math.random());
+
+    if (this.mode == 1) {
+      if (this.xDir == 1) {
+        this.x = 320 + Math.random() * 200;
+      } else {
+        this.x = 0 - Math.random() * 200;
+      }
+      this.y = Math.random() * 200;
+    } else {
+      if (this.yDir == 1) {
+        this.y = 200 + Math.random() * 200;
+      } else {
+        this.y = 0 - Math.random() * 200;
+      }
+      this.x = Math.random() * 320;
+    }
+
+    this.xSpeed;
+    this.rnd = Math.round(Math.random() * 4);
+    this.rndColor = "hsl(" + Math.round(Math.random() * 360) + ",100%, 50%)";
+    this.lifetime = 120;
+    this.total = this.lifetime;
+
+    this.draw = function () {
+      if (rndColors) {
+        ctx.fillStyle = this.rndColor;
+      } else {
+        ctx.fillStyle = color;
+      }
+      ctx.fillRect(this.x, this.y, size, size);
+    };
+
+    this.update = function () {
+      if (this.mode == 1) {
+        if (this.xDir == 1) {
+          this.x -= speed / 10;
+        } else if (this.xDir == 0) {
+          this.x += speed / 10;
+        }
+      } else {
+        if (this.yDir == 1) {
+          this.y -= speed / 10;
+        } else if (this.yDir == 0) {
+          this.y += speed / 10;
+        }
+      }
+
+      if (this.x > 500 || this.x < -250 || this.y > 500 || this.y < -250) {
+        this.lifetime = 0;
+      }
+    };
+  }
+
+  function InitParticle() {
+    this.x = Math.random() * 320;
+    this.y = Math.random() * 200;
+    this.rnd = Math.round(Math.random() * 4);
+    this.rndColor = "hsl(" + Math.round(Math.random() * 360) + ",100%, 50%)";
+    this.lifetime = 120;
+    this.total = this.lifetime;
+
+    this.draw = function () {
+      if (rndColors) {
+        ctx.fillStyle = this.rndColor;
+      } else {
+        ctx.fillStyle = color;
+      }
+      ctx.fillRect(this.x, this.y, size, size);
+    };
+
+    this.update = function () {
+      if (this.rnd == 1) {
+        this.x += speed / 10;
+      } else if (this.rnd == 2) {
+        this.x -= speed / 10;
+      } else if (this.rnd == 3) {
+        this.y += speed / 10;
+      } else if (this.rnd == 4) {
+        this.y -= speed / 10;
+      } else {
+        this.x += speed / 10;
+      }
+      if (this.x > 350 || this.x < -30 || this.y > 250 || this.y < -50) {
+        this.lifetime = 0;
+      }
+    };
+  }
+
+  function onCanvasTapped(x, y) {
+    if (tapEffects) {
+      var ripple = new Ripple(x, y, empColor);
+      effects = [];
+      effects.push(ripple);
+      empDelay = 60;
+    }
+  }
+
+  function Ripple(x, y, color) {
+    this.x = x;
+    this.y = y;
+    this.lifetime = 100;
+    this.radius = 1;
+    this.color = color;
+
+    this.draw = function () {
+      ctx.lineWidth = 20;
+      ctx.strokeStyle = this.color;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius, 0, 2 * Math.PI);
+      ctx.stroke();
+    };
+
+    this.update = function () {
+      this.lifetime--;
+      this.radius += speed;
+    };
+  }
+
+  window.requestAnimationFrame(update);
+</script>

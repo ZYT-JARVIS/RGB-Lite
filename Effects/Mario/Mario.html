@@ -1,0 +1,738 @@
+<head>
+  <title>Mario</title>
+  <meta description="启动这一切的水管工." />
+  <meta publisher="SignalRGB" />
+    <meta property="gSpeed" label="Animation Speed" type="number" default="50" min="0" max="100">
+    <meta property="scale" label="Animation Scale" type="number" default="0" min="0" max="100">
+    <meta property="centerMario" label="Center Mario" type="boolean" default="0" />
+    <meta property="cloudsOn" label="Show Clouds Above Ground" type="boolean" default="0" />
+    <meta property="colorCycle" label="Color Cycle" type="boolean" default="0" />
+    <meta property="cycleSpeed" label="Color Cycle Speed" type="number" default="50" min="0" max="100">
+</head>
+
+<body style="margin: 0; padding: 0; background: #000;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  //engine.
+  var canvas, ctx;
+  canvas = document.getElementById('exCanvas');
+  ctx = canvas.getContext('2d');
+  var width = 320;
+  var height = 200;
+  var effects = [];
+
+  var mario16 = "M316.24,110.15v-25.1h-51.23v-25.98l51.23-.44v-24.22l-76.18-.88V.5H110.59V34.85h-25.1v48.44l-25.1,1.32v75.74h49.76v23.34h-24.22v29.5h-25.1v26.86h-25.1v74.42H.5v50.2H35.29v-25.1h102.17v43.16h103.05l-.44-17.61h-24.22v-24.66h25.1v-25.54h24.07v-50.64h25.69l-.44-24.66h26.42v-25.98h-25.1v-53.28h24.66l.44-25.98h19.38v-24.22h-19.82Zm-51.23,104.81h-24.51v-29.94h24.51v29.94Z"
+  var mario15 = "M301.27,75.36v-24.88h-19.82V25.6h-51.67V.5h-24.51V44.98l-5.95,5.94h-19.16V.5h-55.05V25.6h-24.22v24.66h24.66v25.54h-46.24l-4.4-4.4V25.6h-24.22v50.2h20.7l3.52,3.52v45.8h-24.22v29.94H25.6v25.54l-25.1-.44v25.54H255.91v-25.54h24.66v-24.66h-25.1v-54.61h-74.42v-25.54h23.78v-21.58l3.3-3.3h21.65v24.88h71.49Zm-95.56,51.08h24.07v29.06h-24.07v-29.06Z"
+  var mario14 = "M25.6 .5 25.6 50.7 .5 50.7 .5 100.9 76.24 100.9 76.24 76.24 101.78 75.36 101.78 100.9 180.61 100.9 180.61 75.8 205.12 76.24 205.12 25.6 51.14 25.16 51.14 .5 25.6 .5"
+  var mario13 = "M.5 .5 .5 55.11 24.72 55.11 24.72 79.77 154.19 79.77 154.19 .5 130.41 .5 .5 .5"
+  var mario12 = "M.5 57.75 .5 33.53 26.48 33.53 26.48 .5 155.07 .5 155.07 33.53 230.37 33.53 230.37 57.75 .5 57.75"
+
+  var mario25 = "M244.9,190.74v-19.38h47.12v-24.22h23.34v-23.34h23.34v-22.9h-23.34v-22.9h-46.68v-23.34h46.68V30.89h-69.58V.5H125.56V31.33h-23.34v47.12h-22.46v69.58h45.8v23.78H55.11v18.94H.5v77.5H55.11v-23.78h23.34v-22.46h23.78v46.68h-22.9v22.02h-24.66v24.22H31.77v46.68h23.34v14.97H124.68v-14.53h-22.9v-24.22h46.68v-23.78h73.98v23.78h116.7v-93.36h18.94v-53.72h-113.17Zm71.78,77.94h-47.12v-23.78h47.12v23.78Z"
+  var mario24 = "M.5 137.01 .5 214.52 55.11 214.52 55.11 190.74 78 190.74 78 167.84 315.8 167.84 315.8 190.74 357.2 190.74 357.2 137.01 245.34 137.01 245.34 117.2 292.02 117.2 292.02 93.86 222.89 93.86 222.89 70.52 246.22 70.52 246.22 51.58 250.63 47.18 269.12 47.18 269.12 70.52 338.26 70.52 338.26 47.18 315.8 47.18 315.8 24.28 269.12 24.28 269.12 .5 245.78 .5 245.78 42.33 240.94 47.18 221.56 47.18 221.56 .5 171.36 .5 171.36 24.28 148.46 24.28 148.46 46.74 171.36 46.74 171.36 70.08 130.85 70.08 125.34 64.57 125.34 24.28 102.67 24.28 102.67 69.64 120.72 69.64 125.34 74.26 125.34 118.96 55.99 118.96 55.99 138.78 .5 137.01"
+  var mario23 = "M.5 .5 .5 50.26 47.18 50.26 47.18 77.56 213.64 77.56 213.64 73.16 260.32 73.16 260.32 51.14 237.42 51.14 237.42 19.44 190.3 19.44 190.3 .5 .5 .5"
+  var mario22 = "M.5 32.21 .5 55.11 214.08 55.11 214.08 32.21 144.5 32.21 144.5 .5 24.28 .5 24.28 32.65 .5 32.21"
+  var mario21 = "M.5 144.5 .5 121.16 24.72 121.16 24.72 98.7 47.62 98.7 47.62 74.48 94.3 74.48 94.3 .5 143.62 .5 143.62 20.32 166.96 20.32 166.96 51.58 213.64 51.58 213.64 97.82 237.42 97.82 237.42 167.84 168.28 167.84 168.28 144.06 94.3 144.06 94.3 167.84 24.72 167.84 24.72 144.5 .5 144.5"
+
+  var mario35 = "M.5 150.22 .5 79.33 33.09 79.33 33.09 31.77 56.87 31.77 56.87 .5 174.89 .5 174.89 31.77 244.46 31.77 244.46 54.67 198.22 54.67 198.22 79.33 246.96 79.33 246.96 102.67 266.04 102.67 266.04 127.33 246.96 127.33 246.96 150.22 222.44 150.22 222.44 173.12 174.89 173.12 174.89 193.67 199.11 193.67 199.11 225.09 222.44 225.09 222.44 296.43 199.11 296.43 199.11 343.55 222 343.55 222 367.77 151.55 367.77 151.55 382.74 57.31 382.74 57.31 320.65 31.77 320.65 31.77 296.87 .5 296.87 .5 193.67 33.09 193.67 33.09 174 56.43 174 56.43 150.22 .5 150.22"
+  var mario34 = "M.5 70.96 .5 24.28 25.16 24.28 25.16 66.56 30 71.4 72.28 71.4 72.28 47.84 48.94 47.84 48.94 24.28 72.28 24.28 72.28 .5 120.28 .5 120.28 47.18 140.1 47.18 143.62 43.66 143.62 .5 167.84 .5 167.84 23.84 215.69 23.84 215.69 47.62 234.33 47.62 234.33 71.4 167.4 71.4 167.4 47.18 147.14 47.18 143.62 50.7 143.62 71.4 120.28 71.4 120.28 95.18 190.74 95.18 190.74 118.08 119.4 118.08 119.4 265.16 48.5 265.16 48.5 118.96 25.6 118.96 25.6 74.92 21.2 70.52 .5 70.96"
+  var mario33 = "M32.21 .5 174 .5 174 19.73 198.22 19.73 198.22 51.14 151.55 51.14 151.55 19.73 103.99 19.73 103.99 51.14 80.21 51.14 80.21 74.04 103.11 74.04 103.11 99.58 80.21 99.58 80.21 146.26 56.43 146.26 9.75 99.58 .5 99.58 .5 19.73 33.09 19.73 32.21 .5"
+  var mario32 = "M80.21 .5 80.21 19.73 100.46 19.73 104.94 24.21 104.94 51.58 80.21 51.58 80.21 75.36 104.94 75.36 104.94 98.7 151.99 98.7 151.99 123.36 127.9 123.36 127.9 142.74 124.31 146.33 61.71 146.33 56.61 141.23 56.61 122.92 37.49 122.92 32.43 117.86 32.43 99.14 .5 99.14 .5 122.48 32.65 122.48 32.65 146.33 57.31 146.33 57.31 170.92 127.9 170.92 127.9 150.22 131.8 146.33 198.67 146.33 198.67 123.36 222 123.36 222 75.36 199.11 75.36 199.11 51.14 151.55 51.14 151.55 19.73 108.39 19.73 104.28 15.62 104.28 .5 80.21 .5"
+  var mario31 = "M.5 32.21 .5 55.99 214.81 55.99 214.81 32.21 142.3 32.21 142.3 .5 24.28 .5 24.28 32.65 .5 32.21"
+
+  var cloud1 = "M.7,87.38s1.76-11.45,10.13-10.13,9.25-12.77,9.25-12.77c0,0,10.13-15.85,23.78-11.89s22.02-29.06,21.14-31.27,11.45-12.33,14.09-8.37S86.58,.63,90.1,1.07s28.18-2.2,28.62,8.37,4.84,18.94,7.05,17.61,7.93-6.17,7.93-6.17c0,0,18.94,11.45,15.41,25.98s18.94-10.57,18.06-13.65-4.84-20.26,6.17-18.5S187.42,.17,191.82,1.06s25.1,0,26.42,6.61,0,17.61,7.05,18.06,10.57-6.17,10.57-6.17c0,0,12.33,11.01,11.89,14.09s-.88,19.38,7.93,12.77,6.17-20.7,10.13-25.1,11.89-8.81,14.09-7.93,7.49-13.74,10.57-12.37,21.58-6.12,29.5,10.61,8.37,18.06,13.65,11.01,16.29,12.77,16.29,15.41,.88,13.65,4.84,14.53,5.72,15.41,7.05,14.09,8.81-15.85,11.45-14.53,10.13,11.89,7.93,19.38,7.05,8.37,8.37,5.28,4.4-9.34,5.28-7.31,7.93,9.07,6.17,15.24-11.89,11.89-12.77,16.73,10.13,9.25,10.57,12.77,1.32,15.85-7.05,15.85-24.66,15.41-32.15,10.57-16.73,1.76-19.82,4.4-22.9,2.2-22.9,2.2c0,0-12.77-9.69-15.41-11.01s-11.01,3.96-12.33,6.61-5.28,5.78-14.09,4.43-20.7-11.48-20.7-11.48c0,0-10.57,3.52-17.61,7.93s-11.45,5.55-18.94,3.87-14.25-6.08-16.81-9.16-5.65-3.08-9.61,1.32-4.84,9.66-11.89,8.57-10.13-2.41-16.29-6.37-4.84-14.09-11.01-7.93-8.81,7.93-15.41,10.57-12.77,4.4-18.94,1.76-17.61-7.05-19.38-8.37-2.2,.44-8.37,4.4-9.69,9.06-16.29,6.07-11.45-2.99-19.38-10.92-9.25-10.57-15.85-10.57-5.72-1.76-8.37-10.13-4.84-9.69-11.89-13.21S-1.25,92.99,.7,87.38Z"
+  var cloud2 = "M162.79,65.2s7.49-14.09,11.01-11.89,9.25,12.33,11.45,19.82,8.81,1.76,9.69,0,14.97,8.37,7.05,20.26-18.5,10.13-14.97,14.53,15.41,3.08,14.09,9.69-3.52,14.09-11.01,16.73-20.7,12.33-25.1,10.13-6.17-11.01-11.01-6.17-8.81,16.73-20.26,15.41-10.57,1.76-20.7-5.72-15.41-15.41-19.38-7.93-6.17,13.21-15.41,11.01-7.49-1.32-14.09-5.28-6.17-8.81-14.09-11.01-7.93-3.08-14.97-4.4-10.13-3.08-10.13-9.69-4.84-12.02-11.45-17.24S.73,96.91,.73,92.06s-1.76-11.01,4.4-12.33,10.13-2.64,12.33-10.57-3.52-16.32,6.17-16.09,8.37,4.16,18.06,0,16.29-9.45,19.38-16.94-5.28-8.81,4.4-15.85,10.13-2.64,15.85-7.49,.88-9.69,9.69-10.57,14.53-4.4,21.58,2.2,11.89,4.84,12.33,11.89,1.32,15.85,6.17,11.89,4.84-11.45,10.57-3.52,5.72,16.29,6.61,22.9,9.25,19.38,14.53,17.61Z"
+
+  var ground1 = "M.5 73.49 16.35 73.49 16.35 79.11 31.88 79.11 31.88 85.05 63.91 85.05 63.91 73.49 74.81 72.5 74.81 .5 82.08 .5 81.75 72.83 77.12 72.83 71.84 75.8 72.83 87.69 68.38 87.69 63.91 91.33 64.24 105.86 76.46 109.82 114.11 109.82 114.11 101.89 122.7 101.89 122.7 41.78 89.01 42.44 88.68 30.89 98.59 30.56 98.59 36.17 122.7 36.5 122.7 6.78 130.3 7.11 130.3 36.5 125.34 36.5 125.01 42.44 130.3 42.44 130.3 109.82 122.7 109.82 122.7 115.11 115.11 118.41 72.83 118.41 72.83 110.48 64.24 109.16 56.98 109.16 55 118.41 5.78 118.41 5.78 109.49 53.67 109.49 54.33 106.52 55 94.3 31.55 95.62 30.56 87.36 13.71 88.35 12.72 80.43 .5 80.76 .5 73.49"
+  var ground2 = "M5.78 9.42 5.78 77.78 14.7 77.78 14.7 82.41 32.87 82.41 32.87 91.33 65.4 91.33 65.4 80.76 71.84 80.76 71.84 73.49 74.81 72.5 74.81 6.11 5.78 6.11 5.78 .5 80.1 .5 80.1 5.78 89.67 5.78 89.67 .5 122.7 .5 122.7 6.78 92.65 7.11 88.68 11.07 88.68 36.5 81.75 36.5 81.75 44.1 122.7 44.43 122.7 51.36 88.35 51.36 88.68 72.83 81.75 72.83 81.75 87.36 72.83 87.69 72.83 118.41 64.24 118.41 64.24 102.56 31.55 101.89 31.55 95.62 13.71 95.95 13.71 86.7 5.78 87.03 5.78 109.49 .5 109.49 .5 9.42 5.78 9.42"
+
+  var question = "M.5 16.39 .5 5.48 5.48 5.48 5.48 .5 27.6 .5 27.6 3.3 30.41 3.3 30.41 21.47 22.62 21.47 22.62 31.34 15.95 31.34 15.95 35.7 22.31 35.7 22.31 43.8 15.45 43.8 15.45 22.15 17.01 22.15 17.01 18.57 23.24 18.57 23.24 3.93 8.91 3.93 8.91 16.39 .5 16.39"
+
+  var star = "M90.65 1.03 119.6 51.86 180.04 63.09 135.34 107.01 147.01 169.11 90.65 141.36 36.04 169.11 43.96 106.68 1.03 63.42 62.46 52.52 90.65 1.03"
+  var fireball = "M19.5 11.71 19.5 .5 36.64 .5 36.64 12.96 51.9 12.96 72.46 29.78 72.46 66.54 63.12 66.54 63.12 74.95 53.15 74.95 53.15 85.24 19.5 85.24 19.5 75.58 9.85 75.58 9.85 45.98 19.81 45.98 19.81 36.33 35.08 36.33 35.08 23.24 29.78 23.24 29.78 30.72 19.19 30.72 19.19 21.37 11.71 21.37 4.08 29 11.09 29 11.09 38.51 .5 38.51 .5 28.23 11.87 16.86 11.87 11.71 19.5 11.71"
+
+  var gMarioY = 0;
+  var gMarioX = 0;
+
+  var gMarioType = 0;
+  var gMarioCount = 0;
+  var gMarioChecked = false;
+  var gSwitch = false;
+  var gStop = false;
+  var fireballCount = 0;
+  var above = true
+
+  var frontCycle = 0;
+  var starCycle = 0;
+  function update() {
+
+    DrawRect(0, 0, 320, 200, `hsl(0, 0%, 5%)`)
+
+    starCycle < 360 ? starCycle += cycleSpeed / 50 : starCycle = 0;
+    if(colorCycle) frontCycle < 360 ? frontCycle += cycleSpeed / 50 : frontCycle = 0;
+    else frontCycle = 0;
+
+    if(effects.length < 1){
+      effects.push(new handleAboveGround())
+    }
+
+    if(gMarioType != 0){
+      if(!gMarioChecked){
+        gMarioCount = 300 + (1500 - gSpeed * 10)
+        gMarioChecked = true
+      }
+      gMarioCount > 0 ? gMarioCount-- : gMarioType = 0
+      fireballCount < 10 ? fireballCount+= gSpeed / 50 : fireballCount = 0;
+      if(Date.now() % 3 == 0 && gMarioType == 1 && fireballCount == 0 && !gStop) effects.push(new drawFireball(gMarioX + 25, gMarioY + 25))
+    } else {
+      gMarioCount = 0;
+      gMarioChecked = false;
+    }
+
+    ctx.save()
+    ctx.translate(centerMario ? gMarioX : 160, centerMario ? gMarioY : 100)
+    ctx.scale(scale / 100 + 1, scale / 100 + 1)
+    ctx.translate(centerMario ? -gMarioX : -160, centerMario ? -gMarioY : -100)
+    if(centerMario){
+      ctx.translate(0, -(gMarioY - 65))
+    }
+    effects.forEach((ele, i)=>{
+      ele.draw()
+      if(ele.lifetime <= 0) effects.splice(i, 1)
+    })
+    ctx.restore()
+
+    window.requestAnimationFrame(update);
+  };
+
+  function drawFireFlower(x, y){
+    this.x = x
+    this.y = y
+    this.vy;
+    if(gSpeed < 10) this.vy=-.75
+        else if(gSpeed < 20) this.vy=-1
+        else if(gSpeed < 30) this.vy=-2
+        else if(gSpeed < 40) this.vy=-3
+        else this.vy=-4
+    this.ay = 0
+    this.grad = ctx.createRadialGradient(this.x, this.y, 5, this.x, this.y, 15)
+    this.grad.addColorStop(0, `hsl(${60 + frontCycle}, 100%, 50%)`)
+    this.grad.addColorStop(1, `hsl(${0 + frontCycle}, 100%, 50%)`)
+    this.lifetime = 100
+    this.draw = function(){
+      this.grad = ctx.createRadialGradient(this.x, this.y, 5, this.x, this.y, 15)
+      this.grad.addColorStop(0, `hsl(${60 + frontCycle}, 100%, 50%)`)
+      this.grad.addColorStop(1, `hsl(${0 + frontCycle}, 100%, 50%)`)
+        if(gSpeed < 10) this.ay=.025
+        else if(gSpeed < 20) this.ay=.1
+        else if(gSpeed < 30) this.ay=.2
+        else if(gSpeed < 40) this.ay=.3
+        else this.ay=.4
+        DrawRect(this.x - 2, this.y + 10, 4, 10, `hsl(${120 + frontCycle}, 100%, 50%)`)
+        DrawEllipse(this.x - 8, 8, this.y + 18, 6, 0, `hsl(${120 + frontCycle}, 100%, 50%)`)
+        DrawEllipse(this.x + 8, 8, this.y + 18, 6, 0, `hsl(${120 + frontCycle}, 100%, 50%)`)
+        DrawEllipse(this.x, 15, this.y, 10, 0, this.grad)
+        DrawRect(this.x - 5, this.y - 2, 2, 5, `hsl(0, 0%, 5%)`)
+        DrawRect(this.x + 3, this.y - 2, 2, 5, `hsl(0, 0%, 5%)`)
+        this.y+=this.vy;
+        this.vy+=this.ay;
+        if(this.y > 160){
+          this.lifetime = 0
+          gMarioType = 1
+          effects.push()
+        }
+      }
+  }
+
+  function drawFireball(x, y){
+    this.x = x;
+    this.y = y;
+    this.dir = 0;
+    this.rot = 0;
+    this.grad = 0;
+    this.lifetime = 10
+    this.draw = function(){
+      let grad = ctx.createRadialGradient(this.x, this.y, 7, this.x, this.y, 15)
+      grad.addColorStop(0, `hsl(${60 + frontCycle}, 100%, 50%)`)
+      grad.addColorStop(.8, `hsla(${0 + frontCycle}, 100%, 50%, 0)`)
+      ctx.save()
+      ctx.translate(this.x, this.y)
+      ctx.rotate(this.rot)
+      ctx.translate(-this.x, -this.y)
+      DrawPath(this.x - 10, this.y - 10, .25, fireball, `hsl(${0 + frontCycle}, 100%, 50%)`)
+      DrawCircle(this.x, this.y, 8, grad)
+      ctx.restore()
+      this.rot+=gSpeed / 100
+      this.x < 340 ? this.x += gSpeed / 15 : this.lifetime = 0;
+      if(!this.dir) this.y < 138 ? this.y += gSpeed / 15 : this.dir = 1;
+      else this.y > 108 ? this.y -= gSpeed / 15 : this.dir = 0;
+    }
+  }
+
+  function drawStar(x, y){
+    this.x = x
+    this.y = y
+    this.vy;
+    if(gSpeed < 10) this.vy=-.75
+        else if(gSpeed < 20) this.vy=-1
+        else if(gSpeed < 30) this.vy=-2
+        else if(gSpeed < 40) this.vy=-3
+        else this.vy=-4
+    this.ay = 0
+    this.lifetime = 100
+    this.draw = function(){
+        if(gSpeed < 10) this.ay=.025
+        else if(gSpeed < 20) this.ay=.1
+        else if(gSpeed < 30) this.ay=.2
+        else if(gSpeed < 40) this.ay=.3
+        else this.ay=.4
+        DrawPath(this.x - 20, this.y, .2, star, `hsl(${60 + frontCycle}, 100%, 50%)`)
+        this.y+=this.vy;
+        this.vy+=this.ay;
+        if(this.y > 140){
+          this.lifetime = 0
+          gMarioType = 2
+          effects.push()
+        }
+      }
+  }
+
+  function DrawEllipse(x, xRad, y, yRad, rot, color) {
+      ctx.beginPath();
+      ctx.fillStyle = color;
+      ctx.ellipse(x, y, xRad, yRad, rot, 0, Math.PI * 2)
+      ctx.fill();
+    };
+
+  function drawItemBlocks(){
+    this.itemblock = true;
+    this.there = false;
+    this.pushed = false
+    this.x = 320
+    this.effects = []
+    this.effects.push(new drawBrick(320, 30))
+    this.effects.push(new drawBumpBlock(350, 30))
+    this.effects.push(new drawBrick(380, 30))
+    this.lifetime = 10;
+    this.draw = function(){
+      this.effects.forEach((ele, i)=>{
+        if(this.there && ele.bumpblock && !this.pushed){
+          setTimeout(()=>{
+            ele.bump = true
+            if(Math.random() > .5) effects.push(new drawStar(160, 30))
+            else (effects.push(new drawFireFlower(160, 30)))
+          }, 150 + (150 - gSpeed))
+          this.pushed = true
+        }
+        ele.draw()
+        if(ele.lifetime <= 0) this.effects.splice(i, 1)
+      })
+      if(this.effects.length) this.x = this.effects[0].x
+      if(!this.effects.length) this.lifetime = 0;
+    }
+  }
+
+  function drawBumpBlock(x, y){
+    this.bumpblock = true;
+    this.x = x
+    this.y = y
+    this.bump = false
+    this.move = false
+    this.half = false;
+    this.lifetime = 10
+    this.draw = function(){
+      DrawRect(this.x, this.y, 30, 30, above ? `hsl(${19 + frontCycle}, 56%, 40%)` : `hsl(${240 + frontCycle}, 100%, 50%)`)
+      if(this.bump && !this.move){
+        if(!this.half) this.y > 20 ? this.y -= gSpeed / 25 : this.half = true;
+        else this.y < 30 ? this.y += gSpeed / 25 : this.y = 30;
+        if(this.half && this.y == 30) this.move = true;
+      }
+      if(!this.bump){
+        DrawRect(this.x + 1, this.y + 1, 29, 28, `hsla(60, 100%, 50%, ${Math.sin(Date.now() / 250) * .3 + .3})`)
+        DrawPath(this.x + 8, this.y + 5, .5, question, above ? `hsl(0, 0%, 5%)` : `hsl(${240 + frontCycle}, 100%, 50%)`)
+        DrawPath(this.x + 6, this.y + 3, .5, question, `hsl(${19 + frontCycle}, 56%, 40%)`)
+      } else StrokeRect(this.x + 1, this.y + 1, 28, 28, `hsl(0, 0%, 5%)`, 2)
+      this.x > -40 ? this.x -= gSpeed/15 : this.lifetime = 0;
+    }
+  }
+
+  function drawBrick(x, y){
+    this.x = x
+    this.y = y
+    this.lifetime = 10
+    this.draw = function(){
+      DrawRect(this.x, this.y, 33, 30, `hsl(0, 0%, 5%)`)
+      DrawRect(this.x + 2, this.y, 14, 5.5, above ? `hsl(${19 + frontCycle}, 56%, 40%)` : `hsl(${240 + frontCycle}, 100%, 50%)`)
+      DrawRect(this.x + 18, this.y, 14, 5.5, above ? `hsl(${19 + frontCycle}, 56%, 40%)` : `hsl(${240 + frontCycle}, 100%, 50%)`)
+      DrawRect(this.x, this.y + 7.5, 7, 6, above ? `hsl(${19 + frontCycle}, 56%, 40%)` : `hsl(${240 + frontCycle}, 100%, 50%)`)
+      DrawRect(this.x + 9, this.y + 7.5, 13.5, 6, above ? `hsl(${19 + frontCycle}, 56%, 40%)` : `hsl(${240 + frontCycle}, 100%, 50%)`)
+      DrawRect(this.x + 24.5, this.y + 7.5, 10, 6, above ? `hsl(${19 + frontCycle}, 56%, 40%)` : `hsl(${240 + frontCycle}, 100%, 50%)`)
+
+      DrawRect(this.x + 2, this.y + 15.5, 14, 6, above ? `hsl(${19 + frontCycle}, 56%, 40%)` : `hsl(${240 + frontCycle}, 100%, 50%)`)
+      DrawRect(this.x + 18, this.y + 15.5, 14, 6, above ? `hsl(${19 + frontCycle}, 56%, 40%)` : `hsl(${240 + frontCycle}, 100%, 50%)`)
+      DrawRect(this.x, this.y + 23.5, 7, 6, above ? `hsl(${19 + frontCycle}, 56%, 40%)` : `hsl(${240 + frontCycle}, 100%, 50%)`)
+      DrawRect(this.x + 9, this.y + 23.5, 13.5, 6, above ? `hsl(${19 + frontCycle}, 56%, 40%)` : `hsl(${240 + frontCycle}, 100%, 50%)`)
+      DrawRect(this.x + 24.5, this.y + 23.5, 10, 6, above ? `hsl(${19 + frontCycle}, 56%, 40%)` : `hsl(${240 + frontCycle}, 100%, 50%)`)
+
+      this.x > -40 ? this.x -= gSpeed/15 : this.lifetime = 0;
+    }
+  }
+
+  function handleAboveGround(){
+    this.effects = [new scrollingGrassBack()]
+    this.pipes = []
+    this.mario = new jumpingMario(130, 100, 7, .25, 100)
+    this.jump = false;
+    this.go = false;
+    this.coinGo = false;
+    this.draw = function(){
+      if(!this.go){
+        let check = Math.random()
+        if(check < .65){
+          this.effects.push(new coin(320, 30, 15))
+        } else if(check >= .65 && check < .85){
+          this.effects.push(new drawItemBlocks())
+        } else {
+          this.pipes.push(new drawPipe(320, 99, 120))
+          if(Math.random() > .75) gSwitch = true;
+        }
+        this.go = true
+      }
+      this.effects.forEach((ele, i)=>{
+        ele.draw()
+
+        if(ele.itemblock){
+          if(ele.x < (gSpeed < 33 ? 138 : gSpeed < 66 ? 130 : 137) && !ele.there){
+            this.jump = true;
+            ele.there = true;
+          }
+        }
+        if(ele.coin){
+          if(ele.x < 180 && !ele.there){
+            this.jump = true;
+            ele.there = true;
+          }
+        }
+        if(ele.lifetime <= 0){
+          if(ele.coin || ele.itemblock) {
+            this.go = false;
+          }
+          this.effects.splice(i, 1)
+        }
+      })
+      this.mario.draw(this.jump)
+      this.jump = false
+      this.pipes.forEach((ele, i)=>{
+        ele.draw()
+        if(ele.x < (gSpeed < 33 ? 160 : gSpeed < 66 ? 185 : 210) && !ele.there){
+          this.jump = true;
+          ele.there = true;
+        }
+        if(ele.lifetime <= 0) {
+          this.pipes.splice(i, 1)
+          this.go = false
+        }
+      })
+    }
+  }
+
+  function drawGround(x, y, read){
+    this.x = x
+    this.y = y
+    this.lifetime = 10;
+    this.read = read;
+    this.draw = function(){
+      DrawRect(this.x, this.y, 33, 30, above ? `hsl(${19 + frontCycle}, 56%, 40%)` : `hsl(${240 + frontCycle}, 100%, 50%)`)
+      DrawPath(this.x, this.y, .25, ground2, "white")
+      DrawPath(this.x, this.y, .25, ground1, `hsl(0, 0%, 5%)`)
+      DrawRect(this.x, this.y + 30, 33, 30, above ? `hsl(${19 + frontCycle}, 56%, 40%)` : `hsl(${240 + frontCycle}, 100%, 50%)`)
+      DrawPath(this.x, this.y + 30, .25, ground2, "white")
+      DrawPath(this.x, this.y + 30, .25, ground1, `hsl(0, 0%, 5%)`)
+      DrawRect(this.x, this.y + 60, 33, 30, above ? `hsl(${19 + frontCycle}, 56%, 40%)` : `hsl(${240 + frontCycle}, 100%, 50%)`)
+      DrawPath(this.x, this.y + 60, .25, ground2, "white")
+      DrawPath(this.x, this.y + 60, .25, ground1, `hsl(0, 0%, 5%)`)
+      if(!gStop) this.x > -66 ? this.x-=gSpeed/15 : this.lifetime = 0
+    }
+  }
+
+  function drawPipe(x, y, hue){
+    this.x = x
+    this.pipe = true;
+    this.y = y
+    this.hue = hue
+    this.there = false
+    this.lifetime = 10;
+    this.draw = function(){
+      ctx.save()
+      ctx.translate(this.x, this.y)
+      ctx.scale(.85, .85)
+      ctx.translate(-this.x, -this.y)
+      DrawRect(this.x, this.y, 70, 30, `hsla(${this.hue}, 100%, 40%, 1)`)
+      DrawRect(this.x + 5, this.y + 30, 60, 28, `hsla(${this.hue}, 100%, 40%, 1)`)
+
+      DrawRect(this.x, this.y, 10, 30, `hsla(${this.hue}, 100%, 30%, 1)`)
+      DrawRect(this.x + 5, this.y + 30, 10, 28, `hsla(${this.hue}, 100%, 30%, 1)`)
+
+      DrawRect(this.x + 12, this.y, 2, 30, `hsla(${this.hue}, 100%, 30%, 1)`)
+      DrawRect(this.x + 17, this.y + 30, 2, 28, `hsla(${this.hue}, 100%, 30%, 1)`)
+
+      DrawRect(this.x + 40, this.y, 10, 30, `hsla(${this.hue}, 100%, 50%, 1)`)
+      DrawRect(this.x + 52, this.y, 6, 30, `hsla(${this.hue}, 100%, 50%, 1)`)
+
+      DrawRect(this.x + 35, this.y + 30, 10, 28, `hsla(${this.hue}, 100%, 50%, 1)`)
+      DrawRect(this.x + 47, this.y + 30, 6, 28, `hsla(${this.hue}, 100%, 50%, 1)`)
+
+      StrokeRect(this.x, this.y, 70, 30, `hsla(${this.hue}, 100%, 10%, 1)`, 2)
+      StrokeRect(this.x + 5, this.y + 30, 60, 28, `hsla(${this.hue}, 100%, 10%, 1)`, 2)
+      DrawRect(this.x + 5, this.y + 57, 60, 2, `hsla(${this.hue}, 100%, 90%, 1)`)
+      ctx.restore()
+      if(!gSwitch) this.x > -70 ? this.x-=gSpeed/15 : this.lifetime = 0;
+      else this.x > (gMarioX - 10) ? this.x-=gSpeed/15 : gStop = true;
+    }
+  }
+
+  function drawCloud1(x, y, scale){
+    this.x = x
+    this.y = y
+    this.scale = scale
+    this.lifetime = 10
+    this.draw = function(){
+      DrawPath(this.x, this.y, this.scale, cloud1, "white")
+      StrokePath(this.x, this.y, this.scale, 3, cloud1, `hsl(0, 0%, 5%)`)
+      this.x > -120 ? this.x -= gSpeed/15 : this.lifetime = 0;
+    }
+  }
+
+  function drawCloud2(x, y, scale){
+    this.x = x
+    this.y = y
+    this.scale = scale
+    this.lifetime = 10
+    this.draw = function(){
+      DrawPath(this.x, this.y, this.scale, cloud2, "white")
+      StrokePath(this.x, this.y, this.scale, 3, cloud2, `hsl(0, 0%, 5%)`)
+      this.x > -50 ? this.x -= gSpeed/15 : this.lifetime = 0;
+    }
+  }
+
+  function coin(x, y, radius){
+    this.x = x
+    this.y = y
+    this.radius = radius
+    this.lifetime = 10
+    this.there = false;
+    this.done = false
+    this.coin = true;
+    this.draw = function(){
+      let tempRad = Math.abs(Math.sin(Date.now() / 500)) * 10 + 3
+      ctx.beginPath()
+      ctx.ellipse(this.x, this.y, tempRad, this.radius, 0, 0, Math.PI * 2)
+      if(tempRad > 4.5) ctx.fillStyle = `hsl(${60 + frontCycle}, 100%, 50%)`
+      else ctx.fillStyle = "white"
+      ctx.fill()
+      ctx.beginPath()
+      ctx.ellipse(this.x, this.y, tempRad * .75, this.radius * .75, 0, 0, Math.PI * 2)
+      if(tempRad > 4.5) ctx.strokeStyle = `hsl(${45 + frontCycle}, 100%, 50%)`
+      else ctx.strokeStyle = "white"
+      ctx.lineWidth = 1;
+      ctx.stroke()
+      if((gSpeed > 10 ? this.x < 159 : this.x < 153) && !this.done){
+        this.done = true;
+        for(let i=0; i<10; i++){
+          effects.push(new boopParticle(this.x, this.y, 5, 60))
+        }
+        this.lifetime = 0
+      }
+      this.x > -20 ? this.x-=gSpeed/15 : this.lifetime = 0;
+    }
+  }
+
+  function boopParticle(x, y, radius, hue){
+    this.x = x
+    this.y = y
+    this.radius = radius
+    this.vx = (5 * gSpeed/15) - Math.random() * 10 * gSpeed/15
+    this.vy = (5 * gSpeed/15) - Math.random() * 10 * gSpeed/15
+    this.lifetime = 100;
+    this.draw = function(){
+      DrawCircle(this.x, this.y, this.radius, `hsla(${hue}, 100%, 50%, ${this.lifetime/100})`)
+      this.x+=this.vx
+      this.y+=this.vy
+      this.lifetime--
+    }
+  }
+
+  function scrollingGrassBack(){
+    this.effects = []
+    this.clouds = []
+    this.count = 0
+    this.startX = 320;
+    while(this.startX > -33){
+      if(this.startX == 320) {
+        this.effects.push(new drawGround(this.startX, 148, false))
+      } else {
+        this.effects.push(new drawGround(this.startX, 148, true))
+      }
+      this.startX-=33;
+    }
+    this.draw = function(){
+      DrawRect(-200, -100, 1000, 400, above ? `hsl(${195 + frontCycle}, 60%, 60%)` : `hsl(0, 0%, 5%)`)
+      if(this.clouds.length < 3 && above && this.count == 0 && cloudsOn){
+        if(Date.now() % 2) this.clouds.push(new drawCloud1(320, Math.random() * 150 - 50, .3))
+        else this.clouds.push(new drawCloud2(350, Math.random() * 150 - 50, .3))
+        this.count = 60
+      }
+      this.count > 0 ? this.count-- : this.count = 0;
+      if(!above) this.clouds = []
+      this.clouds.forEach((ele, i)=>{
+        ele.draw()
+        if(ele.lifetime <= 0) this.clouds.splice(i, 1)
+      })
+      DrawRect(0, 148, 320, 200, above ? `hsl(${19 + frontCycle}, 56%, 40%)` : `hsl(${240 + frontCycle}, 100%, 50%)`)
+      this.effects.forEach((ele, i)=>{
+        ele.draw()
+        if(ele.x <= 287 && !ele.read){
+          this.effects.push(new drawGround(320, 148, false))
+          ele.read = true;
+        } 
+        if(ele.lifetime<=0) this.effects.splice(i, 1)
+      })
+    }
+  }
+
+  function stageSwitch(){
+    this.alpha = 0;
+    this.count = 0;
+    this.draw = function(){
+      DrawRect(0, 0, 320, 200, `hsla(0, 0%, 0%, ${this.alpha})`)
+      if(this.count > 20){
+        if(this.alpha < .65) this.alpha += .01
+        else {
+          effects = []
+          gSwitch = false;
+          gStop = false;
+          above ? above = false : above = true
+        }
+      }
+      this.count++
+    }
+  }
+
+  function jumpingMario(x, y, delay, scale, jumpNow){
+    this.mario = true;
+    this.x = x
+    this.y = y
+    this.ground = y;
+    this.vy = 0;
+    this.ay = 0;
+    this.switchY = 51;
+    this.switchJump = false;
+    this.scale = scale;
+    this.delay = delay;
+    this.effect = new animateMario(this.x, this.y, this.delay, this.scale)
+    this.jump = false;
+    this.jumpNow = jumpNow
+    this.count = 0;
+    this.draw = function(jump){
+      this.count < this.jumpNow ? this.count++ : this.count = 0;
+      if(jump){
+        this.jump = true
+        if(gSpeed < 10) this.ay = -.35 * this.scale
+        else if(gSpeed < 20) this.ay = -2.2 * this.scale
+        else if(gSpeed < 30) this.ay = -2.4 * this.scale
+        else if(gSpeed < 40) this.ay = -3 * this.scale
+        else this.ay = -4.5 * this.scale
+      }
+      if(this.jump){
+        this.y+=this.vy;
+        this.vy+=this.ay;
+        if(gSpeed < 10) this.ay+=.0025
+        else if(gSpeed < 20) this.ay+=.035
+        else if(gSpeed < 30) this.ay+=.04
+        else if(gSpeed < 40) this.ay+=.06
+        else this.ay+=.11
+          if(gSwitch){
+            if(this.y < 40)this.switchJump = true;
+            if(this.switchJump && this.y > 50){
+              effects.push(new stageSwitch())
+              this.y = this.switchY
+              this.vy = 0;
+              this.ay = 0;
+              this.switchY++
+            }
+          } else {
+            if(this.y > this.ground){
+            this.y = this.ground
+            this.vy = 0;
+            this.ay = 0;
+            this.jump = false
+          }
+          }
+        }
+      this.effect.draw(this.x, this.y, this.scale, this.jump)
+      gMarioX = this.x
+      gMarioY = this.y
+      if(this.y > 250) effects = []
+    }
+  }
+
+  function animateMario(x, y, frameDelay, scale){
+    this.x = x
+    this.y = y
+    this.scale = scale
+    this.frames = [drawMario1, drawMario2, drawMario3]
+    this.count = 0;
+    this.delay = frameDelay
+    this.index = 0;
+    this.now = this.frames[this.index]
+    this.draw = function(x, y, scale, jump){
+      this.x = x
+      this.y = y
+      this.scale = scale
+      if(!gStop) this.count < this.delay ? this.count+=(gSpeed/15) : this.count = 0;
+      if(this.count == 0 && gSpeed != 0){
+        this.index < 2 ? this.index++ : this.index = 0;
+        this.now = this.frames[this.index]
+      }
+      this.now(this.x, this.y, this.scale)
+    }
+  }
+
+  function drawMario1(x, y, scale){
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(scale, scale)
+    ctx.translate(-x, -y)
+    DrawPath(x, y, .5, mario16, `hsl(${19 + frontCycle}, 56%, 40%)`)
+    DrawPath(x + 18, y + 29, .5, mario15, `hsl(${17 + frontCycle}, 100%, 74%)`)
+    DrawPath(x + 42, y + 91, .51, mario13, gMarioType == 1 ? "white" : gMarioType == 2 ? `hsl(${0 + starCycle * 5}, 100%, 50%)` : `hsl(${0 + frontCycle}, 100%, 50%)`)
+    DrawPath(x + 42, y, .51, mario12, gMarioType == 1 ? "white" : gMarioType == 2 ? `hsl(${0 + starCycle * 5}, 100%, 50%)` : `hsl(${0 + frontCycle}, 100%, 50%)`)
+    DrawPath(x + 29, y + 119, .5, mario14, gMarioType == 1 ? `hsl(${0 + frontCycle}, 100%, 50%)` : gMarioType == 2 ? `hsl(${240 + starCycle * 5}, 100%, 50%)` : `hsl(${240 + frontCycle}, 100%, 50%)`)
+    ctx.restore()
+  }
+
+  function drawMario2(x, y, scale){
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(scale, scale)
+    ctx.translate(-x, -y)
+    DrawPath(x, y, .5, mario25, `hsl(${19 + frontCycle}, 56%, 40%)`)
+    DrawPath(x, y + 26, .5, mario24, `hsl(${17 + frontCycle}, 100%, 74%)`)
+    DrawPath(x + 27.5, y + 85, .5, mario23, gMarioType == 1 ? "white" : gMarioType == 2 ? `hsl(${0 + starCycle * 5}, 100%, 50%)` : `hsl(${0 + frontCycle}, 100%, 50%)`)
+    DrawPath(x + 51, y - 1, .5, mario22, gMarioType == 1 ? "white" : gMarioType == 2 ? `hsl(${0 + starCycle * 5}, 100%, 50%)` : `hsl(${0 + frontCycle}, 100%, 50%)`)
+    DrawPath(x + 27.5, y + 85, .5, mario21, gMarioType == 1 ? `hsl(${0 + frontCycle}, 100%, 50%)` : gMarioType == 2 ? `hsl(${240 + starCycle * 5}, 100%, 50%)` : `hsl(${240 + frontCycle}, 100%, 50%)`)
+    DrawRect(x + 87, y + 110, 12, 15, `hsl(${60 + frontCycle}, 100%, 50%)`)
+    ctx.restore()
+  }
+
+  function drawMario3(x, y, scale){
+    ctx.save()
+    ctx.translate(x + 3, y)
+    ctx.scale(scale, scale)
+    ctx.translate(-x + 3, -y)
+    DrawPath(x + 3, y, .5, mario35, `hsl(${19 + frontCycle}, 56%, 40%)`)
+    DrawPath(x + 18, y + 27, .5, mario34, `hsl(${17 + frontCycle}, 100%, 74%)`)
+    DrawPath(x + 3, y + 87, .5, mario33, gMarioType == 1 ? "white" : gMarioType == 2 ? `hsl(${0 + starCycle * 5}, 100%, 50%)` : `hsl(${0 + frontCycle}, 100%, 50%)`)
+    DrawPath(x + 3, y + 87, .5, mario32, gMarioType == 1 ? `hsl(${0 + frontCycle}, 100%, 50%)` : gMarioType == 2 ? `hsl(${240 + starCycle * 5}, 100%, 50%)` : `hsl(${240 + frontCycle}, 100%, 50%)`)
+    DrawPath(x + 19, y, .5, mario31, gMarioType == 1 ? "white" : gMarioType == 2 ? `hsl(${0 + starCycle * 5}, 100%, 50%)` : `hsl(${0 + frontCycle}, 100%, 50%)`)
+    DrawRect(x + 67, y + 112, 12, 15, `hsl(${60 + frontCycle}, 100%, 50%)`)
+    ctx.restore()
+  }
+
+  function DrawPath(x, y, scale, path, color) {
+    ctx.fillStyle = color;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale)
+    let ex = new Path2D(path);
+    ctx.fill(ex);
+    ctx.restore();
+  };
+
+  function StrokePath(x, y, scale, stroke, path, color) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = stroke;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale)
+    let ex = new Path2D(path);
+    ctx.stroke(ex);
+    ctx.restore();
+  };
+
+  function DrawCircle(x, y, radius, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.arc(x, y, radius, 0, 2 * Math.PI)
+    ctx.fill();
+  };
+
+  function DrawStroke(x, y, radius, color, stroke) {
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = stroke;
+    ctx.arc(x, y, radius, 0, 2 * Math.PI)
+    ctx.stroke();
+  };
+
+  function DrawRect(x, y, width, height, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  };
+
+  function StrokeRect(x, y, width, height, color, weight) {
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = weight
+    ctx.strokeRect(x, y, width, height);
+  };
+
+  function hexToHSL(H) {
+  // Convert hex to RGB first
+  let r = 0, g = 0, b = 0;
+  if (H.length == 4) {
+    r = "0x" + H[1] + H[1];
+    g = "0x" + H[2] + H[2];
+    b = "0x" + H[3] + H[3];
+  } else if (H.length == 7) {
+    r = "0x" + H[1] + H[2];
+    g = "0x" + H[3] + H[4];
+    b = "0x" + H[5] + H[6];
+  }
+  // Then to HSL
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  let cmin = Math.min(r,g,b),
+      cmax = Math.max(r,g,b),
+      delta = cmax - cmin,
+      h = 0,
+      s = 0,
+      l = 0;
+
+  if (delta == 0)
+    h = 0;
+  else if (cmax == r)
+    h = ((g - b) / delta) % 6;
+  else if (cmax == g)
+    h = (b - r) / delta + 2;
+  else
+    h = (r - g) / delta + 4;
+
+  h = Math.round(h * 60);
+
+  if (h < 0)
+    h += 360;
+
+  l = (cmax + cmin) / 2;
+  s = delta == 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+  s = +(s * 100).toFixed(1);
+  l = +(l * 100).toFixed(1);
+
+  return [h, s, l];
+}
+
+  window.requestAnimationFrame(update);
+</script>

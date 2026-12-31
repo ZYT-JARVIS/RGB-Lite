@@ -1,0 +1,143 @@
+<head>
+  <title>Bubblegum</title>
+  <meta description="使用此RGB配置文件吹一些气泡." />
+  <meta publisher="Alex Krastev，言之" />
+  <meta
+    property="bgColor"
+    label="Background Color"
+    type="color"
+    min="0"
+    max="360"
+    default="#380d1f"
+  />
+  <meta
+    property="color1"
+    label="Color 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#ff3e8d"
+  />
+  <meta
+    property="color2"
+    label="Color 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#ff96c1"
+  />
+  <meta
+    property="speed"
+    label="Speed"
+    type="number"
+    min="0"
+    max="100"
+    default="50"
+  />
+  <meta
+    property="size"
+    label="Bubble size"
+    type="number"
+    min="1"
+    max="100"
+    default="40"
+  />
+  <meta
+    property="size"
+    label="Bubble size"
+    type="number"
+    min="1"
+    max="100"
+    default="40"
+  />
+  <meta
+    property="count"
+    label="Number of bubbles"
+    type="number"
+    min="1"
+    max="50"
+    default="15"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var bubbles = [];
+
+  function update() {
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, width, height);
+
+    if (bubbles.length < count) {
+      bubbles.push(new Bubble());
+    }
+
+    for (i = 0; i < bubbles.length; i++) {
+      bubbles[i].draw();
+      bubbles[i].update();
+    }
+
+    for (i = 0; i < bubbles.length; i++) {
+      if (bubbles[i].lifetime <= 0) {
+        bubbles.splice(i, 1);
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  function Bubble() {
+    this.x = Math.random() * 320;
+    this.y = Math.random() * 200;
+    this.rnd = Math.round(Math.random() * 2);
+    this.rnd2 = Math.round(Math.random() * 2);
+    this.rnd3 = Math.round(Math.random() * 3);
+    this.lifetime = 400;
+    this.alphaCt = 200;
+    this.alphaTotal = 200;
+
+    this.draw = function () {
+      var alpha = this.alphaCt / this.alphaTotal;
+      var alphaHex = Math.round(255 * alpha).toString(16);
+      if (this.rnd3 != 1) {
+        ctx.fillStyle = color1 + alphaHex;
+        ctx.strokeStyle = color1;
+      } else {
+        ctx.fillStyle = color2 + alphaHex;
+        ctx.strokeStyle = color2;
+      }
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, size, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.stroke();
+    };
+
+    this.update = function () {
+      this.lifetime--;
+      this.alphaCt--;
+      if (this.rnd == 1) {
+        this.x += speed / 100;
+      } else {
+        this.x -= speed / 100;
+      }
+      if (this.rnd2 == 1) {
+        this.y += speed / 100;
+      } else {
+        this.y -= speed / 100;
+      }
+      if(this.x > 345 || this.x < -25 || this.y > 225 || this.y < -25){
+        this.lifetime = 0;
+      } 
+    };
+  }
+
+  window.requestAnimationFrame(update);
+</script>

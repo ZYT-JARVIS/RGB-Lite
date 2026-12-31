@@ -1,0 +1,316 @@
+<head>
+  <title>音乐响应·特斯拉线圈</title>
+  <meta description="从中心点向各个方向发出的电弧." />
+  <meta publisher="SignalRGB，言之" />
+  <meta property="speed" label="速度" type="number" min="0" max="100" default="50" />
+  <meta property="vizMode" label="音乐模式" type="boolean" min="0" max="1" default="0" />
+  <meta property="vizSense" label="灵敏度" type="number" min="1" max="100" default="50" />
+  <meta property="movement_mode" label="模式" type="combobox" values="Static,Keypress,Random"
+    default="Static" />
+  <meta property="posX" label="左右位置" type="number" min="0" max="320" default="160" />
+  <meta property="posY" label="上下位置" type="number" min="0" max="200" default="100" />
+  <meta property="color_mode" label="颜色模式" type="combobox" values="Static Color,Rainbow,Random"
+    default="Rainbow" />
+  <meta property="staticHue" label="颜色" type="hue" min="0" max="360" default="70" />
+  <meta property="numArcs" label="数量" type="number" min="5" max="50" default="30" />
+  <meta property="numDecay" label="电弧衰减" type="number" min="0" max="9" default="2" />
+  <meta property="numSpan" label="电弧扭曲量" type="number" min="1" max="10" default="5" />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  //engine,zone
+  var c = document.getElementById("exCanvas");
+  var w = (c.width = window.innerWidth),
+    h = (c.height = window.innerHeight),
+    ctx = c.getContext("2d"),
+    opts = {
+      rays: 30,
+      maxRadius: 600,
+      circleRadiusIncrementAcceleration: 2,
+      radiantSpan: 0.4,
+      rayAngularVelSpan: 0.005,
+      rayAngularVelLineWidthMultiplier: 60,
+      rayAngularAccWaveInputBaseIncrementer: 0.03,
+      rayAngularAccWaveInputAddedIncrementer: 0.02,
+      rayAngularAccWaveMultiplier: 0.0003,
+      baseWaveInputIncrementer: 0.01,
+      addedWaveInputIncrementer: 0.01,
+      circleNumWaveIncrementerMultiplier: 0.1,
+
+      cx: w / 2,
+      cy: h / 2,
+      tickHueMultiplier: 1,
+      shadowBlur: 0,
+      repaintAlpha: 0.2,
+      apply: init,
+    },
+    rays = [],
+    tick = 0,
+    tickHueMultiplied;
+
+  var numArcsMeter = new Meter(1, init);
+  var numArcs = 30;
+
+  //var numDecayMeter = new Meter(1, init);
+  var numDecay = 2;
+
+  var numSpanMeter = new Meter(1, init);
+  var numSpan = 5;
+
+  var color_mode = "Rainbow";
+  var staticHue = 280;
+
+  var vizModeMeter = new Meter(1, toggleMusic);
+  var vizMode = false;
+
+  var vizSense = 50;
+
+  var posX = 160;
+  var posY = 100;
+
+  var movement_mode = "Static";
+
+  var driftAngle = 0;
+
+  function toggleMusic() {
+    if (vizMode) {
+      rays.length = 0;
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, 320, 200);
+    } else {
+      for (var i = 0; i < opts.rays; ++i) rays.push(new Ray());
+    }
+  }
+
+  function init() {
+    rays.length = 0;
+    toggleMusic();
+    //for (var i = 0; i < opts.rays; ++i) rays.push(new Ray());
+
+    if (tick === 0) {
+      loop();
+    }
+  }
+
+  ctx.fillStyle = "black";
+  ctx.fillRect(0,0,320,200);
+
+  function loop() {
+    window.requestAnimationFrame(loop);
+
+    vizModeMeter.setValue(vizMode);
+
+    numArcsMeter.setValue(numArcs);
+    opts.rays = numArcsMeter.value;
+
+    //numDecayMeter.setValue(numDecay / 10);
+    opts.repaintAlpha = numDecay / 10;
+
+    numSpanMeter.setValue((numSpan / 5) * 0.4);
+    opts.radiantSpan = numSpanMeter.value;
+
+    if (movement_mode == "Static") {
+      opts.cx = posX;
+      opts.cy = posY;
+    }
+
+    if (movement_mode == "Random") {
+      opts.cx += Math.sin((driftAngle / 180) * Math.PI) / 10;
+      opts.cy += Math.cos((driftAngle / 180) * Math.PI) / 10;
+      driftAngle = (driftAngle + (Math.random() * 2 - 1) + 0.1) % 360;
+
+      if (opts.cx > 320) opts.cx = 320;
+      if (opts.cy > 200) opts.cy = 200;
+      if (opts.cx < 0) opts.cx = 0;
+      if (opts.cy < 0) opts.cy = 0;
+    }
+
+    ++tick;
+
+    if (vizMode) {
+      for (j = 0; j < rays.length; j++) {
+        if (rays[j].lifetime < 100) {
+          rays.splice(j, 1);
+        }
+      }
+
+      if (engine.audio.level > 10 - vizSense / 2) {
+        rays.push(new Ray());
+      }
+    }
+
+    ctx.globalCompositeOperation = "source-over";
+    ctx.shadowBlur = 0;
+    if (speed > 0) {
+      ctx.fillStyle = "rgba(0,0,0,alp)".replace("alp", opts.repaintAlpha);
+      ctx.fillRect(0, 0, w, h);
+    }
+    ctx.shadowBlur = opts.shadowBlur;
+    ctx.globalCompositeOperation = "lighter";
+
+    tickHueMultiplied = opts.tickHueMultiplier * tick;
+
+    rays.map(function (ray) {
+      if (speed > 0) {
+        ray.step();
+      }
+    });
+  }
+
+  function Ray() {
+    this.circles = [new Circle(0)];
+    this.rot = Math.random() * Math.PI * 2;
+    this.angularVel =
+      Math.random() * opts.rayAngularVelSpan * (Math.random() < 0.5 ? 1 : -1);
+    this.angularAccWaveInput = Math.random() * Math.PI * 2;
+    this.angularAccWaveInputIncrementer =
+      opts.rayAngularAccWaveInputBaseIncrementer +
+      opts.rayAngularAccWaveInputAddedIncrementer * Math.random();
+    this.randColor = Math.round(Math.random() * 360);
+    this.lifetime = 200;
+
+    var security = 100,
+      count = 0;
+
+    while (--security > 0 && this.circles[count].radius < opts.maxRadius)
+      this.circles.push(new Circle(++count));
+  }
+  Ray.prototype.step = function () {
+    if (vizMode) {
+      this.lifetime -= (speed / 50);
+    }
+
+    this.rot += this.angularVel +=
+      Math.sin(
+        (this.angularAccWaveInput += this.angularAccWaveInputIncrementer)
+      ) * opts.rayAngularAccWaveMultiplier * (speed / 50);
+
+    var rot = this.rot,
+      x = opts.cx,
+      y = opts.cy;
+
+    ctx.lineWidth =
+      Math.min(
+        0.00001 / Math.abs(this.angularVel),
+        10 / opts.rayAngularVelLineWidthMultiplier
+      ) * opts.rayAngularVelLineWidthMultiplier;
+
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+
+    for (var i = 0; i < this.circles.length; ++i) {
+      var circle = this.circles[i];
+
+      circle.step();
+
+      rot += circle.radiant;
+
+      var x2 = opts.cx + Math.sin(rot) * circle.radius,
+        y2 = opts.cy + Math.cos(rot) * circle.radius,
+        mx = (x + x2) / 2,
+        my = (y + y2) / 2;
+
+      ctx.quadraticCurveTo(x, y, mx, my);
+
+      x = x2;
+      y = y2;
+    }
+    if (color_mode == "Rainbow") {
+      ctx.strokeStyle = ctx.shadowColor = "hsl(hue,80%,50%)".replace(
+        "hue",
+        ((((rot + this.rot) / 2) % (Math.PI * 2)) / Math.PI) * 30 +
+        tickHueMultiplied
+      );
+    } else if (color_mode == "Static Color") {
+      ctx.strokeStyle = ctx.shadowColor = "hsl(hue,80%,50%)".replace(
+        "hue",
+        staticHue
+      );
+    } else {
+      ctx.strokeStyle = ctx.shadowColor = "hsl(hue,80%,50%)".replace(
+        "hue",
+        this.randColor
+      );
+    }
+
+    ctx.stroke();
+  };
+
+  function Circle(n) {
+    this.radius = opts.circleRadiusIncrementAcceleration * Math.pow(n, 2);
+    this.waveInputIncrementer =
+      (opts.baseWaveInputIncrementer +
+        opts.addedWaveInputIncrementer * Math.random()) *
+      (Math.random() < 0.5 ? 1 : -1) *
+      opts.circleNumWaveIncrementerMultiplier *
+      n;
+    this.waveInput = Math.random() * Math.PI * 2;
+    this.radiant =
+      Math.random() * opts.radiantSpan * (Math.random() < 0.5 ? 1 : -1);
+  }
+  Circle.prototype.step = function () {
+    this.waveInput += this.waveInputIncrementer;
+    this.radiant = Math.sin(this.waveInput) * opts.radiantSpan;
+  };
+  init();
+
+  function onCanvasTapped(x, y) {
+    if (movement_mode == "Keypress") {
+      opts.cx = x;
+      opts.cy = y;
+    }
+  }
+
+  function Meter(count, callback) {
+    this.size = count;
+    this.value = 0;
+    this.diff = 0;
+    this.increased = false;
+    this.decreased = false;
+    var values = [];
+
+    this.setValue = function (updatedValue) {
+      // Add and shift.
+      values.push(updatedValue);
+      if (values.length > this.size) {
+        values.shift();
+      }
+
+      // Exit early if we've got a long-term match.
+      for (var i = 0; i < values.length - 1; i++) {
+        if (values[i] !== values[i + 1]) return;
+      }
+
+      // We got here, so we've got a matching value collection.
+      if (this.value !== values[0]) {
+        //var fromZero = this.value === 0;
+        //var toZero = values[0] === 0;
+        this.diff = Math.abs(this.value - values[0]);
+        this.increased = this.value < values[0];
+        this.decreased = this.value > values[0];
+        this.value = values[0];
+        callback();
+      }
+    };
+  }
+</script>
+
+<!--
+=========================================================================
+This lightscript is based on open-source code. 
+In compliance with the GNU GPL, the original license is reproduced below:
+=========================================================================
+
+Copyright (c) 2021 by Matei Copot (https://codepen.io/towc/pen/WvLaKw)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+-->

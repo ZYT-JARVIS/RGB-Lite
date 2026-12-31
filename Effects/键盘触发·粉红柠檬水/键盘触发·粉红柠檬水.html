@@ -1,0 +1,381 @@
+<head>
+  <title>键盘触发·粉红柠檬水</title>
+  <meta
+    description="当生活给你柠檬时，你就做柠檬水。当生活给你很棒的RGB照明时，你会为它制作一个粉色柠檬水主题."
+  />
+  <meta publisher="Alex Krastev，言之" />
+  <meta
+    property="leftColor"
+    label="左边颜色"
+    type="color"
+    default="#ff007e"
+    min="0"
+    max="360"
+  />
+  <meta
+    property="rightColor"
+    label="右边颜色"
+    type="color"
+    default="#ffff00"
+    min="0"
+    max="360"
+  />
+  <meta
+    property="tapEffects"
+    label="按键响应"
+    type="boolean"
+    default="1"
+  />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    default="20"
+    min="0"
+    max="100"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var effects = [];
+  var particles = [];
+  var pauseEffectCount = 0;
+
+  function update() {
+    ctx.fillStyle = leftColor;
+    ctx.fillRect(0, 0, 160, 200);
+    ctx.fillStyle = rightColor;
+    ctx.fillRect(160, 0, 160, 200);
+
+    ctx.fillStyle = "rgba(0,0,0,0.4)";
+    ctx.fillRect(0, 0, 320, 200);
+
+    if (effects.length < 5) {
+      if (pauseEffectCount < 0) {
+        switch (Math.floor(Math.random() * 5) + 1) {
+          case 1:
+            effects.push(
+              new LeftRipple(Math.random() * 50, Math.random() * 60 + 60)
+            );
+            effects.push(
+              new RightRipple(250 + Math.random() * 50, Math.random() * 60 + 60)
+            );
+            break;
+          case 4:
+            //effects.push(new WaveUpLeft(Math.random() * 200));
+            //effects.push(new WaveUpRight(Math.random() * 200));
+            break;
+          case 5:
+            // effects.push(new WaveDownLeft(Math.random() * 200));
+            //effects.push(new WaveDownRight(Math.random() * 200));
+            break;
+        }
+      } else {
+        pauseEffectCount--;
+      }
+    }
+
+    if (speed > 0 && particles.length < 200) {
+      particles.push(new Particle(Math.random() * 320, Math.random() * 160));
+    }
+
+    for (i = 0; i < effects.length; i++) {
+      effects[i].draw();
+      effects[i].update();
+    }
+
+    for (i = 0; i < effects.length; i++) {
+      if (effects[i].lifetime <= 0) {
+        effects.splice(i, 1);
+      }
+    }
+
+    for (i = 0; i < particles.length; i++) {
+      particles[i].draw();
+      particles[i].update();
+    }
+
+    for (i = 0; i < particles.length; i++) {
+      if (particles[i].lifetime <= 0) {
+        particles.splice(i, 1);
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  function onCanvasTapped(x, y) {
+    if (tapEffects) {
+      if (x > 160) {
+        var ripple = new RightRipple(x, y);
+      } else {
+        var ripple = new LeftRipple(x, y);
+      }
+      pauseEffectCount = 50;
+      effects.push(ripple);
+    }
+  }
+
+  function Ripple(x, y, color) {
+    this.x = x;
+    this.y = y;
+    this.lifetime = 100;
+    this.radius = 1;
+    this.color = color;
+
+    this.draw = function () {
+      ctx.lineWidth = 20;
+      ctx.strokeStyle = this.color;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius, 0, 2 * Math.PI);
+      ctx.stroke();
+    };
+
+    this.update = function () {
+      this.lifetime--;
+      this.radius += speed / 10;
+    };
+  }
+
+  function LeftRipple(x, y) {
+    this.x = x;
+    this.y = y;
+    this.lifetime = 100;
+    this.radius = 1;
+    this.color = leftColor;
+
+    this.draw = function () {
+      ctx.lineWidth = 20;
+      ctx.strokeStyle = this.color;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius, 0, 2 * Math.PI);
+      ctx.stroke();
+    };
+
+    this.update = function () {
+      if (this.radius > 70 && this.radius < 90) {
+        this.color = leftColor + Math.round(255 - this.radius).toString(16);
+      }
+      if (this.radius > 91) {
+        this.lifetime = 0;
+      }
+      this.radius += speed / 10;
+    };
+  }
+
+  function RightRipple(x, y) {
+    this.x = x;
+    this.y = y;
+    this.lifetime = 100;
+    this.radius = 1;
+    this.color = rightColor;
+
+    this.draw = function () {
+      ctx.lineWidth = 20;
+      ctx.strokeStyle = this.color;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius, 0, 2 * Math.PI);
+      ctx.stroke();
+    };
+
+    this.update = function () {
+      if (this.radius > 70 && this.radius < 90) {
+        this.color = rightColor + Math.round(255 - this.radius).toString(16);
+      }
+      if (this.radius > 91) {
+        this.lifetime = 0;
+      }
+      this.radius += speed / 10;
+    };
+  }
+
+  function WaveLeft(x) {
+    this.x = x;
+    this.y = 0;
+    this.lifetime = 1;
+    this.rnd =
+      Math.ceil(Math.random() * 50) * (Math.round(Math.random()) ? 1 : -1);
+
+    this.draw = function () {
+      ctx.lineWidth = 20;
+      ctx.strokeStyle = leftColor;
+      ctx.strokeStyle = this.color;
+      ctx.beginPath();
+      ctx.moveTo(this.x, this.y);
+      ctx.lineTo(this.x + this.rnd, 200);
+      ctx.stroke();
+    };
+
+    this.update = function () {
+      if (this.x < 0) {
+        this.lifetime = 0;
+      }
+      this.x -= speed / 10;
+    };
+  }
+
+  function WaveRight(x) {
+    this.x = x;
+    this.y = 0;
+    this.lifetime = 1;
+    this.rnd =
+      Math.ceil(Math.random() * 50) * (Math.round(Math.random()) ? 1 : -1);
+
+    this.draw = function () {
+      ctx.lineWidth = 20;
+      if (this.x > 159 || this.x + this.rnd > 159) {
+        ctx.strokeStyle = rightColor;
+      } else {
+        ctx.strokeStyle = leftColor;
+      }
+      ctx.beginPath();
+      ctx.moveTo(this.x, this.y);
+      ctx.lineTo(this.x + this.rnd, 200);
+      ctx.stroke();
+    };
+
+    this.update = function () {
+      if (this.x > 320) {
+        this.lifetime = 0;
+      }
+      this.x += speed / 10;
+    };
+  }
+
+  function WaveUpLeft(y) {
+    this.x = 0;
+    this.y = y;
+    this.lifetime = 1;
+    this.rnd =
+      Math.ceil(Math.random() * 50) * (Math.round(Math.random()) ? 1 : -1);
+
+    this.draw = function () {
+      ctx.lineWidth = 20;
+      ctx.strokeStyle = leftColor;
+      ctx.beginPath();
+      ctx.moveTo(this.x, this.y);
+      ctx.lineTo(160, this.y + this.rnd);
+      ctx.stroke();
+    };
+
+    this.update = function () {
+      if (this.y > 200) {
+        this.lifetime = 0;
+      }
+      this.y += speed / 10;
+    };
+  }
+
+  function WaveUpRight(y) {
+    this.x = 0;
+    this.y = y;
+    this.lifetime = 1;
+    this.rnd =
+      Math.ceil(Math.random() * 50) * (Math.round(Math.random()) ? 1 : -1);
+
+    this.draw = function () {
+      ctx.lineWidth = 20;
+      ctx.strokeStyle = rightColor;
+      ctx.beginPath();
+      ctx.moveTo(160, this.y);
+      ctx.lineTo(320, this.y + this.rnd);
+      ctx.stroke();
+    };
+
+    this.update = function () {
+      if (this.y > 200) {
+        this.lifetime = 0;
+      }
+      this.y += speed / 10;
+    };
+  }
+
+  function WaveDownLeft(y) {
+    this.x = 0;
+    this.y = y;
+    this.lifetime = 1;
+    this.rnd =
+      Math.ceil(Math.random() * 50) * (Math.round(Math.random()) ? 1 : -1);
+
+    this.draw = function () {
+      ctx.lineWidth = 20;
+      ctx.strokeStyle = leftColor;
+      ctx.beginPath();
+      ctx.moveTo(this.x, this.y);
+      ctx.lineTo(160, this.y + this.rnd);
+      ctx.stroke();
+    };
+
+    this.update = function () {
+      if (this.y < 0) {
+        this.lifetime = 0;
+      }
+      this.y -= speed / 10;
+    };
+  }
+
+  function WaveDownRight(y) {
+    this.x = 0;
+    this.y = y;
+    this.lifetime = 1;
+    this.rnd =
+      Math.ceil(Math.random() * 50) * (Math.round(Math.random()) ? 1 : -1);
+
+    this.draw = function () {
+      ctx.lineWidth = 20;
+      ctx.strokeStyle = rightColor;
+      ctx.beginPath();
+      ctx.moveTo(160, this.y);
+      ctx.lineTo(320, this.y + this.rnd);
+      ctx.stroke();
+    };
+
+    this.update = function () {
+      if (this.y < 0) {
+        this.lifetime = 0;
+      }
+      this.y -= speed / 10;
+    };
+  }
+
+  function Particle(x, y) {
+    this.x = x;
+    this.y = y;
+    this.lifetime = 1;
+    this.rnd = Math.random() * 2;
+
+    this.draw = function () {
+      if (this.x > 150 && this.x < 170) {
+      } else {
+        if (this.x > 150) {
+          ctx.fillStyle = rightColor;
+          ctx.fillRect(this.x, this.y, 10, 10);
+        } else if (this.x < 170) {
+          ctx.fillStyle = leftColor;
+          ctx.fillRect(this.x, this.y, 10, 10);
+        }
+      }
+    };
+
+    this.update = function () {
+      if (this.y < 0) {
+        this.lifetime = 0;
+      }
+      if (this.rnd > 0.8) {
+        this.y -= speed / 40;
+      } else {
+        this.y += speed / 40;
+      }
+    };
+  }
+
+  window.requestAnimationFrame(update);
+</script>

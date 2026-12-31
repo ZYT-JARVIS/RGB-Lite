@@ -1,0 +1,89 @@
+<head>
+  <title>警灯</title>
+  <meta description="一种看起来像警灯的效果." />
+  <meta publisher="Alex Krastev，言之" />
+  <meta
+    property="color1"
+    label="颜色 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#ff0000"
+  />
+  <meta
+    property="color2"
+    label="颜色 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#ffffff"
+  />
+  <meta
+    property="color3"
+    label="颜色 3"
+    type="color"
+    min="0"
+    max="360"
+    default="#0000ff"
+  />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="50"
+  />
+</head>
+
+<body style="margin: 0; padding: 0; background: #000">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var timing = 100;
+
+  function update() {
+    ctx.fillStyle = "black";
+    ctx.fillRect(0, 0, 320, 200);
+
+    if (timing > 60 && timing < 100) {
+      ctx.fillStyle = color1;
+      ctx.fillRect(0, 0, 106, 200);
+
+      // ctx.fillStyle = color2;
+      // ctx.fillRect(106, 0, 108, 200);
+
+      ctx.fillStyle = color3;
+      ctx.fillRect(214, 0, 106, 200);
+    } else if (timing > 10 && timing < 50) {
+      ctx.fillStyle = color3;
+      ctx.fillRect(0, 0, 106, 200);
+
+      // ctx.fillStyle = color3;
+      // ctx.fillRect(106, 0, 108, 200);
+
+      ctx.fillStyle = color1;
+      ctx.fillRect(214, 0, 106, 200);
+    } else {
+      ctx.fillStyle = color2;
+      ctx.fillRect(106, 0, 108, 200);
+    }
+
+    if (timing > 0) {
+      timing -= Math.round(speed / 10);
+    } else {
+      timing = 100;
+    }
+
+    //console.log(timing);
+
+    window.requestAnimationFrame(update);
+  }
+
+  window.requestAnimationFrame(update);
+</script>

@@ -1,0 +1,159 @@
+<html><head>
+  <title>定制螺旋</title>
+  <meta description="可定制的螺旋效果。该效果可以配置为2到4种不同的颜色.">
+  <meta publisher="SignalRGB，言之">
+  <meta property="speed" label="速度" type="number" min="0" max="100" default="50"/>
+  <meta property="numColors" label="颜色数量" type="number" min="2" max="4" default="4"/>
+  <meta property="color1" label="颜色 1" type="color" min="0" max="360" default="#ff0000"/>
+  <meta property="color2" label="颜色 2" type="color" min="0" max="360" default="#0000ff"/>
+  <meta property="color3" label="颜色 3" type="color" min="0" max="360" default="#00ff00"/>
+  <meta property="color4" label="颜色 4" type="color" min="0" max="360" default="#ffff00"/>
+  <meta property="xPos" label="左右位置" type="number" min="0" max="320" default="160"/>
+  <meta property="yPos" label="上下位置" type="number" min="0" max="200" default="100"/>
+  <meta property="reversed" label="逆时针" type="boolean" default="0"/>
+</head>
+<body style="margin: 0; padding: 0;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var phase = 0;
+  var radius = 400;
+
+  var currentColor;
+  var numColors;
+
+
+  var xPos;
+  var yPos;
+
+  var color1;
+  var color2;
+  var color3;
+  var color4;
+
+
+
+
+  function update() 
+  {
+    var iNumColors = Math.round(numColors);
+
+    ctx.fillStyle = "hsl(0, 100%, 0%)";   
+    ctx.fillRect(0,0,320,200);
+
+    if(reversed)
+    {
+      phase -= speed / 10;
+    } else {
+      phase += speed / 10;
+    }
+
+
+    if(iNumColors == 2){
+      draw2ColorSpiral(color1, color2);
+    } else if (iNumColors == 3)
+    {
+      draw3ColorSpiral(color1, color2, color3);
+    } else 
+    {
+      draw4ColorSpiral(color1, color2, color3, color4);
+    }
+    window.requestAnimationFrame(update);
+  }
+
+  function draw2ColorSpiral(cl1, cl2)
+  {
+    for(var i = 0; i < 360; i+=0.5){
+      var radphase = i / 360;
+
+      var start = (2*Math.PI) * (i / 360);      
+      var end = (2*Math.PI) * ((i + 1) / 360);
+      var offset = (2*Math.PI) * (phase / 360);
+
+      if(i < 45 || i > 90 && i < 135 || i > 180 && i < 225 || i > 270 && i < 360){
+        currentColor = cl1;
+      }
+
+      if(i > 45 && i < 90 || i > 135 && i < 180 || i > 225 && i < 270 || i > 315 && i < 360){
+        currentColor = cl2;
+      }
+      
+      ctx.fillStyle = currentColor;
+      ctx.beginPath();      
+      ctx.arc(xPos, yPos, radius, start+offset, end+offset);  
+      ctx.lineTo(xPos, yPos);    
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  function draw3ColorSpiral(cl1, cl2, cl3)
+  {
+    for(var i = 0; i < 360; i+=0.5){
+      var radphase = i / 360;
+
+      var start = (2*Math.PI) * (i / 360);      
+      var end = (2*Math.PI) * ((i + 1) / 360);
+      var offset = (2*Math.PI) * (phase / 360);
+
+      if(i < 60 || i > 180 && i < 240){
+        currentColor = color1;
+      }
+
+      if(i > 60 && i < 120 || i > 240 && i < 300){
+        currentColor = color2;
+      }
+
+      if(i > 120 && i < 180 || i > 300 && i < 360){
+        currentColor = color3;
+      }
+      
+      ctx.fillStyle = currentColor;
+      ctx.beginPath();      
+      ctx.arc(xPos, yPos, radius, start+offset, end+offset);  
+      ctx.lineTo(xPos, yPos);    
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  function draw4ColorSpiral(cl1, cl2, cl3, cl4)
+  {
+    for(var i = 0; i < 360; i+=0.5){
+      var radphase = i / 360;
+
+      var start = (2*Math.PI) * (i / 360);      
+      var end = (2*Math.PI) * ((i + 1) / 360);
+      var offset = (2*Math.PI) * (phase / 360);
+
+      if(i < 45 || i > 180 && i < 225){
+        currentColor = cl1;
+      }
+
+      if(i > 45 && i < 90 || i > 225 && i < 270){
+        currentColor = cl2;
+      }
+
+      if(i > 90 && i < 135 || i > 270 && i < 360){
+        currentColor = cl3;
+      }
+
+      if(i > 135 && i < 180 || i > 315 && i < 360){
+        currentColor = cl4;
+      }
+
+      ctx.fillStyle = currentColor;
+      ctx.beginPath();      
+      ctx.arc(xPos, yPos, radius, start+offset, end+offset);  
+      ctx.lineTo(xPos, yPos);    
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  window.requestAnimationFrame(update);
+</script></body></html>

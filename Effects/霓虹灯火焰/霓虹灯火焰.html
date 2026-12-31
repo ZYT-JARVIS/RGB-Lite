@@ -1,0 +1,164 @@
+<head>
+  <title>霓虹灯火焰</title>
+  <meta description="霓虹灯色彩的火焰效果." />
+  <meta publisher="Alex Krastev，言之" />
+  <meta publisher="Alex Krastev，言之" />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="1"
+    max="100"
+    default="50"
+  />
+  <meta
+    property="flHeight"
+    label="火焰高度"
+    type="number"
+    min="1"
+    max="10"
+    default="10"
+  />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#000000"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var palette,
+    hue,
+    cstHue,
+    currentRandData,
+    currentHue = 0,
+    rainDev,
+    flipColors = false;
+
+  delta = 1;
+  oldTime = 0;
+
+  var defaultPalette = [
+    "#1f001f",
+    "#290029",
+    "#330033",
+    "#00383d",
+    "#004147",
+    "#004b52",
+    "#5c005c",
+    "#660066",
+    "#700070",
+    "#00707a",
+    "#007a85",
+    "#00838f",
+    "#990099",
+    "#a300a3",
+    "#ad00ad",
+    "#00a9b8",
+    "#00b2c2",
+    "#00bbcc",
+    "#cc00cc",
+    "#d600d6",
+    "#e000e0",
+    "#00b0eb",
+    "#00b8f5",
+    "#00bfff",
+    "#eb00eb",
+    "#f500f5",
+    "#ff00ff",
+    "#27b1be",
+    "#2fb5c1",
+    "#b62fb6",
+    "#b62fb6",
+    "#37aeb9",
+    "#6ec5cf",
+    "#df9fdf",
+    "#efc7ef",
+    "#ffffff",
+  ];
+
+  var global = { w: 0, h: 0 };
+  var scalex = 1;
+  var scaley = 4;
+  var dots = [];
+
+  function start() {
+    global.w = Math.min(320, Math.round(window.innerWidth / scalex));
+    global.h = Math.min(240, Math.round(window.innerHeight / scaley));
+
+    // Get and init canvas
+    var canvas = document.getElementById("exCanvas");
+    canvas.width = global.w * scalex;
+    canvas.height = global.h * scaley;
+    if (canvas.getContext) {
+      ctx = canvas.getContext("2d");
+      ctx.globalCompositeOperation = "new content";
+    }
+
+    // Init all dots array with zeros except first line
+    for (var x = 0; x < global.w; x++) {
+      for (var y = 0; y < global.h; y++) {
+        dots[y * global.w + x] = y == global.h - 1 ? 35 : 0;
+      }
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  function update() {
+    var heightScaled = 4 * (flHeight / 10);
+    var heightOffset = (10 - flHeight) * 20;
+    if (currentHue >= 360) {
+      currentHue = 0;
+    } else {
+      currentHue++;
+    }
+    hue = cstHue;
+    console.log(hue);
+    palette = defaultPalette;
+    if (ctx == null) return;
+
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, global.w * scalex, global.h * scaley);
+
+    /* Move & draw */
+    for (var x = 0; x < global.w; x++) {
+      var xp = x * scalex;
+      for (var y = 1; y < global.h; y++) {
+        var rand = Math.round(Math.random() * 3);
+        var from = y * global.w + x;
+        var to = from - global.w - rand + 1;
+        dots[to] = dots[from] - (rand & 2);
+
+        var index = Math.max(0, dots[from]);
+        if (index == 0) continue;
+
+        ctx.fillStyle = palette[index];
+
+        ctx.fillRect(xp, y * heightScaled + heightOffset, scalex, scaley);
+      }
+    }
+  }
+
+  function loop(currentTime) {
+    delta = 100 - speed;
+    if (oldTime === 0) {
+      oldTime = currentTime;
+    }
+
+    if (currentTime - oldTime >= delta) {
+      update();
+      oldTime = currentTime;
+    }
+    requestAnimationFrame(loop);
+  }
+
+  start();
+</script>

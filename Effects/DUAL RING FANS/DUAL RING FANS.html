@@ -1,0 +1,232 @@
+<head>
+    <title>DUAL RING FANS</title>
+    <meta property="Color1" label="TOP OUTER DOT" type="color" min="0" max="360" default="#24004b" />
+    <meta property="Color2" label="TOP INNER DOT" type="color" min="0" max="360" default="#24004b" />
+    <meta property="Color3" label="BTM OUTER DOT" type="color" min="0" max="360" default="#24004b" />
+    <meta property="Color4" label="INR OUTER DOT" type="color" min="0" max="360" default="#24004b" />
+    <meta property="speed" label="Speed" type="number" min="2" max="20" default="15" />
+    <meta property="dotradius1" label="otr dot size" type="number" min="0" max="8" default="4" />
+    <meta property="dotradius2" label="inr dot size" type="number" min="0" max="7" default="3" />
+    <meta property="radius2" label="inr dot rad" type="number" min="8" max="20" default="5" />
+    <meta property="speed1" label="BIG BALL SPEED" type="number" min="2" max="20" default="15" />
+    <meta property="Color5" label="MOVING BALL TOP" type="color" min="0" max="360" default="#24004b" />
+    <meta property="speedFactor" label="RANDOM DOT SPEED" type="number" min="1" max="100" default="50" />
+    <meta property="Color6" label="MOVING BALL BTM" type="color" min="0" max="360" default="#24004b" />
+</head>
+
+<body style="margin: 0; padding: 0">
+    <canvas id="exCanvas" width="320" height="200" style="background-color: black"></canvas>
+</body>
+
+<script>
+    const canvas = document.getElementById("exCanvas");
+    const ctx = canvas.getContext("2d");
+    var width = 320;
+    var height = 200;
+    var radius1 = 40; // Radius of the circle
+    var radius2 = 12; // Radius of the circle
+    var angle = 0; // Starting angle (in radians)
+    var speed = 15; // speed of half circles for halo fans
+    var speed1 = 5; // big ball back and forth speed
+    var speedFactor = 1;
+    var dotradius1 = 3; //diameter of outer dot on half circles
+    var dotradius2 = 3; //diameter of inner dot on hafl circles
+    var Color1 = "#FF4000";
+    var Color2 = "#FFFFFF";
+    var Color3 = "#FFFFFF";
+    var Color4 = "#FF4000";
+    var xStart = 62; // Starting X position of sliding dots
+    var xEnd = 180; // Ending X position of sliding dots
+    var xPos = xStart; // Current X position
+    var direction = 1;
+    const rectWidth = 122; // Width of the rectangle for random dots
+    const rectHeight = 170; // Height of the rectangle for random dots
+    const rectX = 52; // Centering the rectangle horizontally for random dots
+    const rectY = 60; // Centering the rectangle vertically for random dots
+    var colors = [Color1, Color2, Color3, Color4];
+
+    function sidetoside1() {
+        ctx.clearRect(40, 0, 160, 30); // Clear the canvas
+
+        // Draw the circle at the current position
+        ctx.beginPath();
+        ctx.arc(xPos, canvas.height / 18, 11, 0, Math.PI * 2);
+        ctx.fillStyle = Color5;
+        ctx.fill();
+        ctx.closePath();
+    }
+
+    function sidetoside2() {
+        ctx.clearRect(40, 26, 160, 230); // Clear the canvas
+
+        // Draw the circle at the current position
+        ctx.beginPath();
+        ctx.arc(xPos, canvas.height / 5, 11, 0, Math.PI * 2);
+        ctx.fillStyle = Color6;
+        ctx.fill();
+        ctx.closePath();
+    }
+
+    function updatePosition1() {
+        // Move the circle
+        xPos += speed1 * direction;
+
+        // If the circle reaches the end position, change direction
+        if (xPos >= xEnd || xPos <= xStart) {
+            direction *= -1;
+        }
+        // Redraw the circle with the updated position
+        sidetoside1();
+        sidetoside2();
+    }
+
+    // Start the animation
+    setInterval(updatePosition1, 10); // Update every 10 milliseconds
+
+    class Dot {
+        constructor() {
+            this.x = Math.random() * rectWidth + rectX; // Initial position within the rectangle
+            this.y = Math.random() * rectHeight + rectY;
+            this.size = Math.random() * 5 + 0.09; // Random size between 2 and 7
+            this.colorIndex = Math.floor(Math.random() * colors.length); // Random color
+            this.speedX = Math.random() * 2 - 1; // Random horizontal speed (-1 to 1)
+            this.speedY = Math.random() * 2 - 1; // Random vertical speed (-1 to 1)
+        }
+
+        // Draw the dot on the canvas
+        draw() {
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+            ctx.fillStyle = colors[this.colorIndex];
+            ctx.fill();
+            ctx.closePath();
+        }
+
+        // Update the position of the dot
+        update() {
+            this.x += (this.speedX * speedFactor) / 50;
+            this.y += (this.speedY * speedFactor) / 50;
+
+            // If the dot goes out of the smaller rectangle, make it bounce back
+            if (this.x < rectX || this.x > rectX + rectWidth) {
+                this.speedX = -this.speedX;
+            }
+            if (this.y < rectY || this.y > rectY + rectHeight) {
+                this.speedY = -this.speedY;
+            }
+        }
+    }
+
+    // Array to hold all dots
+    const dots = [];
+
+    // Create some dots
+    for (let i = 0; i < 300; i++) {
+        dots.push(new Dot());
+    }
+
+    // Animate the dots
+    function animate1() {
+        ctx.clearRect(75, 75, 160, 160); // Clear the canvas
+
+        ctx.fillStyle = "rgba(0, 0, 0, 0.1)"; // Semi-transparent background for a fading effect
+        ctx.fillRect(rectX, rectY, rectWidth, rectHeight);
+
+        colors = [Color1, Color2, Color3, Color4];
+
+        // Update and draw each dot
+        dots.forEach((dot) => {
+            dot.update();
+            dot.draw();
+        });
+
+        requestAnimationFrame(animate1); // Call animate function to create a loop
+    }
+
+    // Start the animation
+    animate1();
+
+    function drawDot() {
+        ctx.clearRect(200, 0, 200, 200); // Clear the canvas
+
+        ctx.fillStyle = Color1;
+        ctx.fillRect(0, 0, 50, 50);
+
+        ctx.fillStyle = Color3;
+        ctx.fillRect(0, 50, 50, 50);
+
+        ctx.fillStyle = Color4;
+        ctx.fillRect(0, 100, 50, 50);
+
+        ctx.fillStyle = Color2;
+        ctx.fillRect(0, 150, 50, 50);
+
+        // Calculate the dot's position
+        var x1 = 270 + radius1 * Math.sin(angle - 1.5);
+        y1 = 50 + radius1 * Math.cos(angle - 1.5);
+        var x2 = 270 + radius2 * Math.sin(angle - 1.5);
+        y2 = 50 + radius2 * Math.cos(angle - 1.5);
+        var x3 = 270 + radius1 * Math.sin(angle - 1.5);
+        y3 = 150 + radius1 * Math.cos(angle - 1.5);
+        var x4 = 270 + radius2 * Math.sin(angle - 1.5);
+        y4 = 150 + radius2 * Math.cos(angle - 1.5);
+        // Calculate the dot's position
+        var x5 = 270 + radius1 * Math.cos(angle);
+        y5 = 50 + radius1 * Math.sin(angle);
+        var x6 = 270 + radius2 * Math.cos(angle);
+        y6 = 50 + radius2 * Math.sin(angle);
+        var x7 = 270 + radius1 * Math.cos(angle);
+        y7 = 150 + radius1 * Math.sin(angle);
+        var x8 = 270 + radius2 * Math.cos(angle);
+        y8 = 150 + radius2 * Math.sin(angle);
+
+        // Draw the dot
+        ctx.beginPath();
+        ctx.arc(x1, y1, dotradius1, 0, 2 * Math.PI); // radius of dot from variable
+        ctx.fillStyle = Color1;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(x2, y2, dotradius2, 0, 2 * Math.PI); // radius of dot from variable
+        ctx.fillStyle = Color2;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(x3, y3, dotradius1, 0, 2 * Math.PI); // Radius of the dot is 10px
+        ctx.fillStyle = Color3;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(x4, y4, dotradius2, 0, 2 * Math.PI); // Radius of the dot is 10px
+        ctx.fillStyle = Color4;
+        ctx.fill();
+
+        // Draw the dot
+        ctx.beginPath();
+        ctx.arc(x5, y5, dotradius1, 0, 2 * Math.PI); // Radius of the dot is 10px
+        ctx.fillStyle = Color1;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(x6, y6, dotradius2, 0, 2 * Math.PI); // Radius of the dot is 10px
+        ctx.fillStyle = Color2;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(x7, y7, dotradius1, 0, 2 * Math.PI); // Radius of the dot is 10px
+        ctx.fillStyle = Color3;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(x8, y8, dotradius2, 0, 2 * Math.PI); // Radius of the dot is 10px
+        ctx.fillStyle = Color4;
+        ctx.fill();
+
+        // Update the angle based on direction
+        angle += speed / 100;
+
+        requestAnimationFrame(drawDot); // Repeat the animation
+    }
+
+    drawDot(); // Start the animation
+</script>

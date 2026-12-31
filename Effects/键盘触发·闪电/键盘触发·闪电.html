@@ -1,0 +1,80 @@
+<head>
+  <title>键盘触发·闪电</title>
+  
+  <meta description="闪电，根据键盘按键位置垂直发射."/>
+  <meta publisher="WhirlwindFX，言之" />
+
+  <meta property="sBackgroundColor" label="背景颜色" type="color" min="1" max="359" default="#06447f">
+  <meta property="sStrikeColor" label="闪电颜色" type="color" min="1" max="359" default="#ff077a">  
+</head>
+
+<body style="margin: 0; padding: 0; background: #222;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  console.clear();
+
+  // Get the canvas element from the DOM
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");  
+  var width = 320;
+  var height = 200;
+  var hue = 1; 
+  var intensity = 50;  
+  var pulse = false;
+  var beams = [];
+
+  function addAlpha(color, opacity) {    
+    const _opacity = Math.round(Math.min(Math.max(opacity || 1, 0), 1) * 255);
+    return color + _opacity.toString(16).toUpperCase();
+  }
+
+  function Beam(x, y) {
+    this.x = x;    
+    this.lifetime = 80; // Frames.    
+    this.speed = Math.random() * 10 + 2;
+  }
+
+  Beam.prototype.draw = function () {      
+    var brightness = 50;
+    var opacity = (this.lifetime / 80);
+    var hue = 20;
+        
+    ctx.fillStyle = addAlpha(sStrikeColor, opacity);
+    var size = (this.lifetime / 80) * 60;
+    ctx.fillRect(this.x - (size/2), 0, size, 200);
+  }
+
+  Beam.prototype.update = function () {    
+    this.lifetime-= this.speed;
+  }
+
+  function onCanvasTapped(x, y)
+  {
+    var beam = new Beam(x, y);
+    beams.push(beam);
+  }
+
+  function loop() 
+  {
+    ctx.fillStyle = sBackgroundColor; //"hsl("+iBackgroundColor+", 100%, 10%)";
+    ctx.fillRect(0, 0, width, height);
+
+    for (i = 0; i < beams.length; i++) {      
+      beams[i].draw();
+      beams[i].update();
+    }
+    
+    for (i = 0; i < beams.length; i++) {          
+        if (beams[i].lifetime <= 0) {
+          beams.splice(i,1);          
+        }                  
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+
+</script>

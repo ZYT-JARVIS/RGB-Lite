@@ -1,0 +1,192 @@
+<head>
+  <title>万圣节磁暴</title>
+  <meta description="现在是可怕的时刻!" />
+  <meta publisher="SignalRGB，言之" />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#aa00ff"
+  />
+  <meta
+    property="bgColor2"
+    label="背景颜色 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#160021"
+  />
+  <meta
+    property="color1"
+    label="雨色"
+    type="color"
+    min="0"
+    max="360"
+    default="#ffffff"
+  />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="50"
+  />
+  <meta property="enableFlash" label="闪电" type="boolean" default="1" />
+  <meta
+    property="rainSize"
+    label="雨大小"
+    type="number"
+    min="1"
+    max="20"
+    default="5"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var timing = 1;
+  var color1 = "#ffffff";
+  var bgColor = "#aa00ff";
+  var bgColor2 = "#160021";
+  var effects = [];
+  var rain = [];
+
+  function update() {
+    ctx.fillStyle = "black";
+    ctx.fillRect(0, 0, 320, 200);
+
+    if (timing < 320) {
+      timing += 1 * (speed / 50);
+    } else {
+      timing = 0;
+    }
+
+    var grd = ctx.createLinearGradient(timing - 320, 0, 320 + timing, 0);
+    grd.addColorStop(0, bgColor);
+    grd.addColorStop(0.25, bgColor2);
+    grd.addColorStop(0.5, bgColor);
+    grd.addColorStop(0.75, bgColor2);
+    grd.addColorStop(1, bgColor);
+
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, width, height);
+
+    if (rain.length < 20) {
+      rain.push(new Drop());
+    }
+
+    for (i = 0; i < rain.length; i++) {
+      rain[i].Draw();
+    }
+
+    for (j = 0; j < rain.length; j++) {
+      if (rain[j].IsFinished()) {
+        rain.splice(j, 1);
+      }
+    }
+
+    if (effects.length < 1) {
+      effects.push(new Square());
+    }
+
+    for (i = 0; i < effects.length; i++) {
+      if (enableFlash) {
+        effects[i].Draw();
+      }
+    }
+
+    for (j = 0; j < effects.length; j++) {
+      if (effects[j].IsFinished()) {
+        effects.splice(j, 1);
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  function Square() {
+    this.x = Math.random() * 320;
+    this.y = Math.random() * 50;
+    this.finished = false;
+    this.lifetime = 100;
+    this.xpos = [];
+    this.ypos = [];
+    this.opacity = 1000;
+
+    for (let i = 0; i < 200; i++) {
+      this.xpos.push(Math.round(Math.random() * 320));
+      this.ypos.push(Math.round(Math.random() * 200));
+    }
+
+    this.Draw = function () {
+      if (this.opacity < 200) {
+        var alpha = this.opacity.toString(16);
+        ctx.fillStyle = color1 + alpha;
+        ctx.beginPath();
+        for (let i = 0; i < this.xpos.length; i++) {
+          ctx.arc(this.xpos[i], this.ypos[i], 20, 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
+      if (this.opacity > 19) {
+        this.opacity -= 1 * (speed / 50);
+      }
+    };
+
+    this.IsFinished = function () {
+      if (this.opacity < 20) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  function Drop() {
+    this.x = Math.random() * 320;
+    this.y = 0 - Math.random() * 100;
+    this.finished = false;
+    this.lifetime = 100;
+    this.yRate = Math.random() * 3;
+    this.pos = [];
+    this.posLength = 15;
+
+    this.Draw = function () {
+      // ctx.fillStyle = color1;
+      // ctx.fillRect(this.x, this.y, 5, 5);
+
+      this.y += this.yRate * (speed / 50);
+      this.pos.push([this.x, this.y]);
+      if (this.pos.length > this.posLength) {
+        this.pos.splice(0, 1);
+      }
+      ctx.fillStyle = "transparent";
+      for (let j = 0; j < this.pos.length; j++) {
+        var opacity = j / this.pos.length;
+        ctx.fillStyle = color1 + Math.round(opacity * 255).toString(16);
+        const coords = this.pos[j];
+        ctx.fillRect(coords[0], coords[1], rainSize, rainSize);
+      }
+    };
+
+    this.IsFinished = function () {
+      if (this.y > 200) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  window.requestAnimationFrame(update);
+</script>

@@ -1,0 +1,211 @@
+<head>
+  <title>Cosmic Portal</title>
+  <meta
+    description="围绕画布中心旋转和褪色的旋转颜色."
+  />
+  <meta publisher="SignalRGB，言之" />
+  <meta
+    property="fgHue"
+    label="前景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#DD09FF"
+  />
+  <meta
+  property="bgHue"
+  label="背景颜色"
+  type="color"
+  min="0"
+  max="360"
+  default="#000880"
+  />
+  <meta
+    property="color_mode"
+    label="颜色模式"
+    type="combobox"
+    values="Single,Rainbow,Color Cycle"
+    default="Single"
+  />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="40"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas
+    id="exCanvas"
+    width="320"
+    height="200"
+    style="background-color: black"
+  ></canvas>
+</body>
+
+<script>
+  //engine.
+  var W, M, c, C, WW, WH, CW, CH, WD, pos, num, rad, animationId, speed;
+
+  var hueCycle = 0;
+
+  c = document.getElementById("exCanvas");
+  C = c.getContext("2d");
+
+  var initialize = function () {
+    W = window;
+    M = Math;
+    WW = c.width = M.floor(W.innerWidth);
+    WH = c.height = M.floor(W.innerHeight);
+    WD = Math.sqrt(WW * WW + WH * WH) / 2;
+    CW = WW / 2;
+    CH = WH / 2;
+    pos = new Array();
+    num = 16;
+    rad = (M.PI * 2) / num;
+  };
+
+  var getPoints = function (t) {
+    var initDist = 10;
+    var x = initDist;
+    var r = initDist * M.tan(rad / 2);
+    var y2 = M.sqrt(x * x + r * r) + r;
+    var y1 = M.sqrt(x * x + r * r) - r;
+    var scale = y2 / y1;
+    var arr = [];
+
+    for (var i = 0; i < 10; i++) {
+      var dist = M.sqrt(x * x + r * r) / WD;
+      arr.push([x, r, r, dist]);
+      x = x * scale;
+      r = r * scale;
+    }
+
+    for (var j = 0; j < num; j++) {
+      for (var i = 0; i < arr.length; i++) {
+        var nx = M.cos(rad * j) * arr[i][0] - M.sin(rad * j) * arr[i][1];
+        var ny = M.sin(rad * j) * arr[i][0] + M.cos(rad * j) * arr[i][1];
+        if (j % 2 === 0) {
+          pos.push([nx, ny, M.abs(M.sin(t / 2)) * arr[i][2], arr[i][3]]);
+        } else {
+          pos.push([nx, ny, M.abs(M.cos(t / 2)) * arr[i][2], arr[i][3]]);
+        }
+      }
+    }
+  };
+
+  var f = function (t) {
+    if (hueCycle > 360) {
+      hueCycle = 0;
+    } else {
+      hueCycle++;
+    }
+
+    t *= speed / 10000;
+    getPoints(t);
+    C.save();
+    //C.clearRect(0, 0, WW, WH);
+    C.globalAlpha = .1;
+    C.fillStyle = bgHue;
+    C.fillRect(0, 0, WW, WH);
+    C.globalAlpha = 1;
+    C.translate(CW, CH);
+    var splitColor = hexToHSL(fgHue)
+    for (var i = 0; i < pos.length; i++) {
+      if (color_mode == "Single") {
+        C.fillStyle = "hsl(" + splitColor[0] + ", " + splitColor[1] + "%, " + splitColor[2] + "%)";
+      } else if (color_mode == "Rainbow") {
+        C.fillStyle =
+          "hsl(" +
+          M.abs(M.sin(t / 4)) * 360 * pos[i][3] +
+          ", " +
+          splitColor[1] +
+          "%, " +
+          splitColor[2] +
+          "%)";
+      } else if (color_mode == "Color Cycle") {
+        C.fillStyle = "hsl(" + hueCycle + ", " + splitColor[1] + "%, " + splitColor[2] + "%)";
+      }
+
+      C.save();
+      if (i % 2 === 0) {
+        if (M.sin(t) > 0) C.rotate(t / 4);
+      } else {
+        if (M.sin(t) > 0) C.rotate(-t / 4);
+      }
+      C.beginPath();
+      C.arc(pos[i][0], pos[i][1], pos[i][2], 0, M.PI * 2, false);
+      C.fill();
+      C.restore();
+    }
+
+    C.restore();
+    pos = [];
+    animationId = requestAnimationFrame(f);
+  };
+
+  function hexToHSL(H) {
+  // Convert hex to RGB first
+  let r = 0, g = 0, b = 0;
+  if (H.length == 4) {
+    r = "0x" + H[1] + H[1];
+    g = "0x" + H[2] + H[2];
+    b = "0x" + H[3] + H[3];
+  } else if (H.length == 7) {
+    r = "0x" + H[1] + H[2];
+    g = "0x" + H[3] + H[4];
+    b = "0x" + H[5] + H[6];
+  }
+  // Then to HSL
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  let cmin = Math.min(r,g,b),
+      cmax = Math.max(r,g,b),
+      delta = cmax - cmin,
+      h = 0,
+      s = 0,
+      l = 0;
+
+  if (delta == 0)
+    h = 0;
+  else if (cmax == r)
+    h = ((g - b) / delta) % 6;
+  else if (cmax == g)
+    h = (b - r) / delta + 2;
+  else
+    h = (r - g) / delta + 4;
+
+  h = Math.round(h * 60);
+
+  if (h < 0)
+    h += 360;
+
+  l = (cmax + cmin) / 2;
+  s = delta == 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+  s = +(s * 100).toFixed(1);
+  l = +(l * 100).toFixed(1);
+
+  return [h, s, l];
+}
+
+  window.onload = function () {
+    console.clear();
+    initialize();
+    getPoints();
+    f();
+  };
+</script>
+
+<!-- This LightScript was based on a CodePen by Toshiya Marukubo. In compliance with the GNU GPL, the original license is reproduced below.
+  
+Copyright (c) 2021 by Toshiya Marukubo (https://codepen.io/toshiya-marukubo/pen/NWjKwvJ)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. -->

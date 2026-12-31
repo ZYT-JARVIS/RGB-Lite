@@ -1,0 +1,147 @@
+<head>
+  <title>樱花</title>
+  <meta
+    description="粉红色的樱花在你的设备上缓缓飘过. "
+  />
+  <meta publisher="Alex Krastev" />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#1f0e1b"
+  />
+  <meta
+    property="color1"
+    label="颜色 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#ff9696"
+  />
+  <meta
+    property="color2"
+    label="颜色 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#ff38f3"
+  />
+  <meta
+    property="color3"
+    label="颜色 3"
+    type="color"
+    min="0"
+    max="360"
+    default="#ff7acd"
+  />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="20"
+  />
+  <meta
+    property="size"
+    label="大小"
+    type="number"
+    min="1"
+    max="10"
+    default="5"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var hue = 1;
+
+  var bursts = [];
+  var waves = [];
+
+  var bgColor = "#";
+  var color1 = "#";
+  var color2 = "#";
+  var color3 = "#";
+
+  function update() {
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, width, height);
+
+    if (bursts.length < 50) {
+      bursts.push(new Droplet());
+    }
+
+    for (i = 0; i < bursts.length; i++) {
+      bursts[i].Draw();
+    }
+
+    for (j = 0; j < bursts.length; j++) {
+      if (bursts[j].IsFinished()) {
+        bursts.splice(j, 1);
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  window.requestAnimationFrame(update);
+
+  function Droplet() {
+    this.x = Math.random() * 320;
+    this.y = -10;
+    this.colorN = Math.round(Math.random() * 3);
+    this.complete = false;
+    this.speed = Math.random();
+    this.sign = Math.random() < 0.5 ? -1 : 1;
+    this.size = Math.random() * 10 + 10;
+    this.pos = [];
+    this.posLength = 30;
+
+    this.Draw = function () {
+      if (speed > 0) {
+        this.y += (this.speed * speed) / 50 + 0.5 / 20;
+
+        this.x -= ((this.speed * speed) / 200) * this.sign;
+      }
+
+      if (this.y > 200) {
+        this.complete = true;
+      }
+
+      this.pos.push([this.x, this.y]);
+      if (this.pos.length > 30) {
+        this.pos.splice(0, 1);
+      }
+      for (let j = 0; j < this.pos.length; j++) {
+        var opacity = j / 30;
+        var opactityHex = Math.round(opacity * 255).toString(16);
+        if (this.colorN == 1) {
+          ctx.fillStyle = color1 + "11";
+          ctx.fillStyle = color1 + opactityHex;
+        } else if (this.colorN == 2) {
+          ctx.fillStyle = color2 + "11";
+          ctx.fillStyle = color2 + opactityHex;
+        } else {
+          ctx.fillStyle = color3 + "11";
+          ctx.fillStyle = color3 + opactityHex;
+        }
+        const coords = this.pos[j];
+        ctx.fillRect(coords[0], coords[1], size * 3.5, size * 3.5);
+      }
+    };
+
+    this.IsFinished = function () {
+      return this.complete;
+    };
+  }
+</script>

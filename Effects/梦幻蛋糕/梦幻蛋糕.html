@@ -1,0 +1,262 @@
+<head>
+  <title>梦幻蛋糕</title>
+  <meta description="微妙的粉彩效果，对眼睛很容易." />
+  <meta publisher="Alex Krastev" />
+  <meta
+    property="sizeRaw"
+    label="大小"
+    type="number"
+    min="1"
+    max="100"
+    default="50"
+  />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#130032"
+  />
+  <meta
+    property="color1"
+    label="颜色 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#fca0ff"
+  />
+  <meta
+    property="color2"
+    label="颜色 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#996aff"
+  />
+  <meta
+    property="color3"
+    label="颜色 3"
+    type="color"
+    min="0"
+    max="360"
+    default="#2b90f5"
+  />
+  <meta
+    property="color4"
+    label="颜色 4"
+    type="color"
+    min="0"
+    max="360"
+    default="#89ff88"
+  />
+  <meta
+    property="speedRaw"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="10"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var effects = [];
+  var colors = [];
+  var bgColor = "#130032";
+  var colors = ["#fca0ff", "#996aff", "#2b90f5", "#89ff88"];
+  var speedRaw = 10;
+  var sizeRaw = 50;
+
+  for (let i = 0; i < 500; i++) {
+    effects.push(new InitSquare());
+    effects.push(new InitSquareUp());
+  }
+
+  function update() {
+    colors = [color1, color2, color3, color4];
+    ctx.fillStyle = bgColor + "22";
+    ctx.fillRect(0, 0, width, height);
+
+    if (effects.length < 500) {
+      effects.push(new Square());
+      effects.push(new UpSquare());
+      effects.push(new Square());
+      effects.push(new UpSquare());
+      effects.push(new Square());
+      effects.push(new UpSquare());
+      effects.push(new Square());
+      effects.push(new UpSquare());
+      effects.push(new Square());
+      effects.push(new UpSquare());
+      effects.push(new Square());
+      effects.push(new UpSquare());
+      effects.push(new Square());
+      effects.push(new UpSquare());
+      effects.push(new Square());
+      effects.push(new UpSquare());
+      effects.push(new Square());
+      effects.push(new UpSquare());
+      effects.push(new Square());
+      effects.push(new UpSquare());
+      effects.push(new Square());
+      effects.push(new UpSquare());
+    }
+
+    for (i = 0; i < effects.length; i++) {
+      effects[i].Draw();
+    }
+
+    for (j = 0; j < effects.length; j++) {
+      if (effects[j].IsFinished()) {
+        effects.splice(j, 1);
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  window.requestAnimationFrame(update);
+
+  function InitSquare() {
+    this.x = Math.random() * 320;
+    this.y = Math.random() * 200;
+    this.speedX =
+      Math.random() *
+      (Math.ceil(Math.random() * 1) * (Math.round(Math.random()) ? 1 : -1));
+    this.speedY = Math.random() * 2 + 0.5;
+    this.size = Math.round(Math.random() * 10) + 1;
+    this.radius = 1;
+    this.ssi = Math.floor(Math.random() * colors.length);
+    this.maxSize = Math.random() * 10 + 5;
+    this.alpha = Math.round(Math.random() * 255).toString(16);
+
+    this.Draw = function () {
+      ctx.fillStyle = colors[this.ssi] + this.alpha;
+      ctx.lineWidth = this.size;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.maxSize * (sizeRaw / 50), 0, 2 * Math.PI);
+      ctx.fill();
+      this.x += this.speedX * (speedRaw / 50);
+      this.y += this.speedY * (speedRaw / 50);
+    };
+
+    this.IsFinished = function () {
+      if (this.y > 250) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  function InitSquareUp() {
+    this.x = Math.random() * 320;
+    this.y = Math.random() * 200;
+    this.speedX =
+      Math.random() *
+      (Math.ceil(Math.random() * 1) * (Math.round(Math.random()) ? 1 : -1));
+    this.speedY = Math.random() * 2 + 0.5;
+    this.size = Math.round(Math.random() * 10) + 1;
+    this.radius = 1;
+    this.ssi = Math.floor(Math.random() * colors.length);
+    this.maxSize = Math.random() * 10 + 5;
+    this.alpha = Math.round(Math.random() * 255).toString(16);
+
+    this.Draw = function () {
+      ctx.fillStyle = colors[this.ssi] + this.alpha;
+      ctx.lineWidth = this.size;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.maxSize * (sizeRaw / 50), 0, 2 * Math.PI);
+      ctx.fill();
+      this.x += this.speedX * (speedRaw / 50);
+      this.y -= this.speedY * (speedRaw / 50);
+    };
+
+    this.IsFinished = function () {
+      if (this.y < 0) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  function Square() {
+    this.x = Math.random() * 320;
+    this.y = 0;
+    this.speedX =
+      Math.random() *
+      (Math.ceil(Math.random() * 1) * (Math.round(Math.random()) ? 1 : -1));
+    this.speedY = Math.random() * 2 + 0.5;
+    this.size = Math.round(Math.random() * 10) + 1;
+    this.radius = 1;
+    this.ssi = Math.floor(Math.random() * colors.length);
+    this.maxSize = Math.random() * 10 + 5;
+    this.alpha = Math.round(Math.random() * 255).toString(16);
+
+    this.Draw = function () {
+      ctx.fillStyle = colors[this.ssi] + this.alpha;
+      ctx.lineWidth = this.size;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.maxSize * (sizeRaw / 50), 0, 2 * Math.PI);
+      ctx.fill();
+      this.x += this.speedX * (speedRaw / 50);
+      this.y += this.speedY * (speedRaw / 50);
+      if (this.radius < this.maxSize) {
+        this.radius += Math.random() * 0.3;
+      }
+    };
+
+    this.IsFinished = function () {
+      if (this.y > 210) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  function UpSquare() {
+    this.x = Math.random() * 320;
+    this.y = 200;
+    this.speedX =
+      Math.random() *
+      (Math.ceil(Math.random() * 1) * (Math.round(Math.random()) ? 1 : -1));
+    this.speedY = Math.random() * 2 + 0.5;
+    this.size = Math.round(Math.random() * 10) + 1;
+    this.radius = 1;
+    this.ssi = Math.floor(Math.random() * colors.length);
+    this.maxSize = Math.random() * 10 + 5;
+    this.alpha = Math.round(Math.random() * 255).toString(16);
+
+    this.Draw = function () {
+      ctx.fillStyle = colors[this.ssi] + this.alpha;
+      ctx.lineWidth = this.size;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.maxSize * (sizeRaw / 50), 0, 2 * Math.PI);
+      ctx.fill();
+      this.x += this.speedX * (speedRaw / 50);
+      this.y -= this.speedY * (speedRaw / 50);
+      if (this.radius < this.maxSize) {
+        this.radius += Math.random() * 0.3;
+      }
+    };
+
+    this.IsFinished = function () {
+      if (this.y < 0) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+</script>

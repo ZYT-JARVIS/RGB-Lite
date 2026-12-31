@@ -1,0 +1,190 @@
+<head>
+  <title>Cyber Rain</title>
+  <meta description="网络雨落下" />
+  <meta publisher="SignalRGB，言之" />
+  <meta property="keyOn" label="键盘按键响应" type="boolean" default="1" />
+  <meta property="col1" label="First color" type="color" min="0" max="360" default="#FFFF00" />
+  <meta property="col2" label="Second color" type="color" min="0" max="360" default="#0693ff" />
+  <meta property="effectSpeed" label="Effect Speed" type="number" min="0" max="100" default="30" />
+  <meta property="barWidth" label="Bar Width" type="number" min="5" max="50" default="15" />
+</head>
+
+<body style="margin: 0; padding: 0; background: #000;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var canvas, ctx;
+  var cubes = [];
+  var bgAlpha = 0.2;
+  var startTime = Date.now();
+  var loopAmount;
+  var prevloopAmount = 0;
+  var tappedAlpha = 0;
+  var tappedCounter = 0;
+  var tapCubes = [];
+
+
+  function update() {
+    if(effectSpeed > 0){
+    var col1H = hexToHSL(col1);
+    var col2H = hexToHSL(col2);
+    if (Date.now() > tappedCounter) {
+      tappedAlpha -= 0.01;
+    }
+
+    loopAmount = Math.floor(((Date.now() - startTime) / 2000));
+
+    for (let index = 0; index < 320 / barWidth; index++) {
+
+      fillRect(index * barWidth, 0, barWidth, 200, `hsla(${index % 2 == 1 ? col1H.h : col2H.h},${index % 2 == 1 ? col1H.s : col2H.h}%,8%,${bgAlpha})`)
+    }
+
+
+    cubes.forEach((cube, i) => {
+      cube.draw();
+      if (cube.lifetime <= 0) {
+        cubes.splice(i, 1)
+      }
+    });
+
+    if (Math.random() > 0.8 && Date.now() > tappedCounter) {
+      cubes.push(new rainCube(Math.random() * 320, -30, barWidth, 30, { x: 0, y: effectSpeed / 10 }, Math.random() > 0.5 ? col1 : col2))
+    }
+
+    if (loopAmount != prevloopAmount && Date.now() > tappedCounter) {
+      prevloopAmount = loopAmount;
+      for (let index = 0; index < 320 / barWidth; index++) {
+        cubes.push(new rainCube(index * (barWidth * 2), -30, barWidth, 30, { x: 0, y: effectSpeed / 10 }, loopAmount % 2 == 1 ? col1 : col2))
+      }
+    }
+
+    fillRect(0, 0, 320, 200, `hsla(0,0%,0%,${tappedAlpha})`)
+
+    tapCubes.forEach((cube, i) => {
+      if (tappedAlpha > 0) {
+        cube.draw();
+        if (cube.lifetime <= 0) {
+          tapCubes.splice(i, 1)
+        }
+      }
+
+    });
+
+  }
+    window.requestAnimationFrame(update);
+  }
+
+
+
+
+
+  function onCanvasTapped(x, y) {
+    if(keyOn){
+      tappedAlpha = SetRange(tappedAlpha + 0.2, 0, 1);
+      for (let index = 0; index < 5; index++) {
+        tapCubes.push(new rainCube(x, y, 10, 30, { x: (Math.random() - .5) * 10, y: ((Math.random() - .5)) * 10 }, Math.random() > 0.5 ? col1 : col2, 2000, 0, 0.02))
+      }
+      tappedCounter = Date.now() + 2000;
+    }
+  }
+
+  function SetRange(num, min, max) {
+    return Math.min(Math.max(num, min), max)
+  }
+
+  function rainCube(x, y, width, height, speed, color, duration = 10000, fadeTime = 1000, fadesSpeed = 0.01) {
+    this.x = x
+    this.y = y
+    this.width = width
+    this.height = height
+    this.speed = speed;
+    this.color = color;
+    this.fadeTime = fadeTime;
+    this.duration = duration;
+    this.alpha = 1;
+    this.start = Date.now();
+    this.lifetime = 1;
+
+    this.draw = function () {
+      this.y += this.speed.y + 1;
+      this.x += this.speed.x;
+      if (Date.now() - this.start > this.fadeTime) {
+        this.alpha = (250 - this.y) / 250;
+      }
+      ctx.globalAlpha = SetRange(this.alpha, 0, 1);
+      fillRect(this.x, this.y, this.width, this.height, this.color);
+      ctx.globalAlpha = 1;
+      if ((Date.now() - this.start > this.duration) || this.alpha <= 0 || this.y > 220) {
+        this.lifetime = 0;
+      }
+
+    }
+  }
+
+  function fillRect(x, y, width, height, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  }
+
+
+  function hexToHSL(hex) {
+    var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+
+    var r = parseInt(result[1], 16);
+    var g = parseInt(result[2], 16);
+    var b = parseInt(result[3], 16);
+
+    (r /= 255), (g /= 255), (b /= 255);
+    var max = Math.max(r, g, b),
+      min = Math.min(r, g, b);
+    var h,
+      s,
+      l = (max + min) / 2;
+
+    if (max === min) {
+      h = s = 0; // achromatic
+    } else {
+      var d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      switch (max) {
+        case r:
+          h = (g - b) / d + (g < b ? 6 : 0);
+          break;
+        case g:
+          h = (b - r) / d + 2;
+          break;
+        case b:
+          h = (r - g) / d + 4;
+          break;
+      }
+      h /= 6;
+    }
+
+    s = s * 100;
+    s = Math.round(s);
+    l = l * 100;
+    l = Math.round(l);
+    h = Math.round(360 * h);
+
+    var colors = [];
+    colors['h'] = h;
+    colors['s'] = s;
+    colors['l'] = l;
+
+    return colors;
+  }
+
+  function onEngineReady() {
+    // Grab canvas and rendering context.
+    canvas = document.getElementById('exCanvas');
+    ctx = canvas.getContext('2d');
+
+    console.log("Engine ready.");
+
+    window.requestAnimationFrame(update);
+  }
+
+  onEngineReady();
+</script>

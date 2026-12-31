@@ -1,0 +1,306 @@
+<head>
+  <title>键盘触发·玉米糖</title>
+  <meta description="" />
+  <meta publisher="SignalRGB，言之" />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#1c0700"
+  />
+  <meta
+    property="color1"
+    label="颜色 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#ff6600"
+  />
+  <meta
+    property="color2"
+    label="颜色 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#ffe600"
+  />
+  <meta
+    property="color3"
+    label="颜色 3"
+    type="color"
+    min="0"
+    max="360"
+    default="#ffffff"
+  />
+  <meta
+    property="tapColor1"
+    label="水颜色1"
+    type="color"
+    min="0"
+    max="360"
+    default="#ffe600"
+  />
+  <meta
+    property="tapColor2"
+    label="水颜色 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#ffffff"
+  />
+  <meta
+    property="speedRaw"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="50"
+  />
+  <meta
+    property="cornDirection"
+    label="方向"
+    type="combobox"
+    values="Up,Down,Both"
+    default="Both"
+  />
+  <meta
+    property="numberOfCorn"
+    label="玉米计数"
+    type="number"
+    min="1"
+    max="400"
+    default="150"
+  />
+  <meta
+    property="tapEffect"
+    label="按键响应"
+    type="boolean"
+    default="1"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var effects = [];
+  var stars = [];
+  var colors = [];
+  var bgColor = "#1c0700";
+  var color1 = "#ff6600";
+  var color2 = "#ffe600";
+  var color3 = "#ffffff";
+  var speedRaw = 5;
+  var tapEffect = true;
+  var numberOfCorn = 150;
+  var cornDirection = "Both";
+
+  var cornDirectionM = new Meter(1, resetCorn);
+
+  function resetCorn() {
+    effects.length = 0;
+  }
+
+  function update() {
+    cornDirectionM.setValue(cornDirection);
+    colors = [color1, color2];
+    ctx.fillStyle = bgColor + "44";
+    ctx.fillRect(0, 0, width, height);
+
+    if (effects.length < numberOfCorn) {
+      if (cornDirection == "Up" || cornDirection == "Both") {
+        effects.push(new UpCorn());
+      }
+      if (cornDirection == "Down" || cornDirection == "Both") {
+        effects.push(new DownCorn());
+      }
+    }
+
+    for (i = 0; i < effects.length; i++) {
+      effects[i].Draw();
+    }
+
+    for (j = 0; j < effects.length; j++) {
+      if (effects[j].IsFinished()) {
+        effects.splice(j, 1);
+      }
+    }
+
+    console.log(effects.length);
+
+    window.requestAnimationFrame(update);
+  }
+
+  window.requestAnimationFrame(update);
+
+  function DownCorn() {
+    this.x = Math.random() * 320;
+    this.y = Math.random() * -50;
+    this.speedX = Math.random();
+    this.speedY = Math.random();
+    this.dirX = Math.random() < 0.5 ? -1 : 1;
+    this.size = Math.round(Math.random() * 10) + 1;
+    this.radius = 1;
+    this.ssi = Math.floor(Math.random() * colors.length);
+
+    this.Draw = function () {
+      ctx.fillStyle = color2;
+      ctx.beginPath();
+      ctx.moveTo(this.x - 5, this.y + 10); //left corner
+      ctx.lineTo(this.x + 5, this.y - 10); //peak
+      ctx.lineTo(this.x + 15, this.y + 10); //right corner
+      ctx.lineTo(this.x + 15, this.y + 16);
+      ctx.lineTo(this.x - 5, this.y + 16);
+      ctx.lineTo(this.x - 5, this.y + 10); //left corner
+      ctx.fill();
+
+      ctx.fillStyle = color1;
+      ctx.beginPath();
+      ctx.moveTo(this.x - 5, this.y + 10); //left corner
+      ctx.lineTo(this.x + 5, this.y - 10); //peak
+      ctx.lineTo(this.x + 15, this.y + 10); //right corner
+      ctx.lineTo(this.x - 5, this.y + 10); //left corner
+      ctx.fill();
+
+      ctx.fillStyle = color3;
+      ctx.beginPath();
+      ctx.moveTo(this.x, this.y);
+      ctx.lineTo(this.x + 5, this.y - 10);
+      ctx.lineTo(this.x + 10, this.y);
+      ctx.lineTo(this.x, this.y);
+      ctx.fill();
+      this.y += (speedRaw / 50) * this.speedY;
+      this.x += (this.dirX * (speedRaw / 50) * this.speedX) / 3;
+    };
+
+    this.IsFinished = function () {
+      if (this.x < -50 || this.x > 400 || this.y < -50 || this.y > 300) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  function UpCorn() {
+    this.x = Math.random() * 320;
+    this.y = Math.random() * 50 + 200;
+    this.speedX = Math.random();
+    this.speedY = Math.random();
+    this.dirX = Math.random() < 0.5 ? -1 : 1;
+    this.size = Math.round(Math.random() * 10) + 1;
+    this.radius = 1;
+    this.ssi = Math.floor(Math.random() * colors.length);
+
+    this.Draw = function () {
+      ctx.fillStyle = color2;
+      ctx.beginPath();
+      ctx.moveTo(this.x - 5, this.y + 10); //left corner
+      ctx.lineTo(this.x + 5, this.y - 10); //peak
+      ctx.lineTo(this.x + 15, this.y + 10); //right corner
+      ctx.lineTo(this.x + 15, this.y + 16);
+      ctx.lineTo(this.x - 5, this.y + 16);
+      ctx.lineTo(this.x - 5, this.y + 10); //left corner
+      ctx.fill();
+
+      ctx.fillStyle = color1;
+      ctx.beginPath();
+      ctx.moveTo(this.x - 5, this.y + 10); //left corner
+      ctx.lineTo(this.x + 5, this.y - 10); //peak
+      ctx.lineTo(this.x + 15, this.y + 10); //right corner
+      ctx.lineTo(this.x - 5, this.y + 10); //left corner
+      ctx.fill();
+
+      ctx.fillStyle = color3;
+      ctx.beginPath();
+      ctx.moveTo(this.x, this.y);
+      ctx.lineTo(this.x + 5, this.y - 10);
+      ctx.lineTo(this.x + 10, this.y);
+      ctx.lineTo(this.x, this.y);
+      ctx.fill();
+      this.y -= (speedRaw / 50) * this.speedY;
+      this.x += (this.dirX * (speedRaw / 50) * this.speedX) / 3;
+    };
+
+    this.IsFinished = function () {
+      if (this.x < -50 || this.x > 400 || this.y < -50 || this.y > 300) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  function Tap(x, y) {
+    this.x = x;
+    this.y = y;
+    this.radius = 1;
+
+    this.Draw = function () {
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = tapColor2;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius, 0, 2 * Math.PI);
+      ctx.stroke();
+      ctx.strokeStyle = tapColor1;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 5, 0, 2 * Math.PI);
+      ctx.stroke();
+      this.radius += 3 * (speedRaw / 50);
+    };
+
+    this.IsFinished = function () {
+      if (this.radius > 500) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  function onCanvasTapped(x, y) {
+    if (tapEffect) {
+      effects.push(new Tap(x, y));
+    }
+  }
+
+  function Meter(count, callback) {
+    this.size = count;
+    this.value = 0;
+    this.diff = 0;
+    this.increased = false;
+    this.decreased = false;
+    var values = [];
+
+    this.setValue = function (updatedValue) {
+      // Add and shift.
+      values.push(updatedValue);
+      if (values.length > this.size) {
+        values.shift();
+      }
+
+      // Exit early if we've got a long-term match.
+      for (var i = 0; i < values.length - 1; i++) {
+        if (values[i] !== values[i + 1]) return;
+      }
+
+      // We got here, so weve got a matching value collection.
+      if (this.value !== values[0]) {
+        //var fromZero = this.value === 0;
+        //var toZero = values[0] === 0;
+        this.diff = Math.abs(this.value - values[0]);
+        this.increased = this.value < values[0];
+        this.decreased = this.value > values[0];
+        this.value = values[0];
+        callback();
+      }
+    };
+  }
+</script>

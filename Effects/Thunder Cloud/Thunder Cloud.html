@@ -1,0 +1,281 @@
+<head>
+  <title>Thunder Cloud</title>
+  <meta description="RGB闪电穿过雷云扩散." />
+  <meta publisher="SignalRGB，言之" />
+
+    <meta property="gSpeed" label="动画速度" type="number" default="50" min="0" max="100">
+    <meta property="tapOn" label="点击效果" type="boolean" default="0" />
+    <meta property="cycle" label="颜色循环" type="boolean" default="0" />
+    <meta property="cycleSpeed" label="颜色循环速度" type="number" default="50" min="0" max="100">
+    <meta property="lightDelay" label="雷电频率" type="number" default="50" min="0" max="100">
+    <meta property="lightColor" label="闪电颜色" type="color" default="#FFFF00" min="0" max="360" />
+    <meta property="cloudColor" label="云的颜色" type="color" default="#333333" min="0" max="360" />
+    <meta property="cloudOp" label="云不透明度" type="number" default="20" min="0" max="100">
+    <meta property="backColor" label="背景颜色" type="color" default="#020202" min="0" max="360" />
+</head>
+
+<body style="margin: 0; padding: 0; background: #000;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  //engine.
+  var canvas, ctx;
+  canvas = document.getElementById('exCanvas');
+  ctx = canvas.getContext('2d');
+  var width = 320;
+  var height = 200;
+  var effects = [];
+  let sparks = []
+
+  var gCount = 0;
+  var checkCount = 0;
+  let gLight = false
+  let lightCount = 0;
+
+  let frontCycle = 0;
+
+  function update() {
+    DrawRect(0, 0, 320, 200, `hsl(${proBack[0]}, ${proBack[1]}%, ${proBack[2]}%)`)
+    lightCount++
+
+    if(cycle) frontCycle < 360 ? frontCycle+=cycleSpeed/50 : frontCycle = 0;
+    else frontCycle = 0;
+
+    if(effects.length < 1){
+      for(let i = 0; i < 50 ; i++){
+        effects.push(new cloudParticle())
+      }
+    }
+
+    let layer = Math.floor(Math.random() * (effects.length - 1) * .5)
+    for (let i = 0; i < effects.length; i++) {
+      effects[i].draw();
+
+      if(!gLight && i == layer && lightCount > (500 - lightDelay * 5)){
+        effects.splice(i, 0, new lightSimple(Math.random() * 320, Math.random() * 200))
+        lightCount = 0
+        gCount = i + 1
+        gLight = true
+      }
+
+      if(gCount == i && gLight && effects[i].cloud){
+        effects[i].strike = true;
+        checkCount < (2 / (gSpeed + 1) / 25) ? checkCount++ : checkCount = 0;
+        if(checkCount == 0) gCount++
+        if(gCount >= effects.length - 1){
+          gCount = 0;
+          gLight = false
+        }
+      }
+
+      if (effects[i].lifetime <= 0) {
+        effects.splice(i, 1);
+      }
+    };
+
+    sparks.forEach((ele, i)=>{
+      ele.draw()
+      if(ele.lifetime <= 0) sparks.splice(i, 1)
+    })
+
+    window.requestAnimationFrame(update);
+  };
+
+  let proBack = []
+  function onbackColorChanged(){
+    proBack = hexToHSL(backColor)
+  }
+
+  let proCloud = []
+  function oncloudColorChanged(){
+    proCloud = hexToHSL(cloudColor)
+    effects = []
+  }
+
+  let proLight = []
+  function onclightColorChanged(){
+    proLight = hexToHSL(lightColor)
+  }
+
+  function flashDark(){
+    this.lifetime = 100
+    this.good = false
+    this.alphaBack = 0;
+    this.draw = function(){
+      DrawRect(0, 0, 320, 200, `hsla(0, 0%, 10%, ${this.alphaBack})`)
+      if(!this.good) this.alphaBack < 1 ? this.alphaBack += .05 : this.good = true
+      else this.alphaBack > 0 ? this.alphaBack -= .01 : this.lifetime = 0
+    }
+  }
+
+  function spark(x, y, scale){
+    this.startX = x
+    this.endX = x + (30 - Math.random() * 60)
+    this.stepX = (this.endX - this.startX) / 5
+    this.startY = y
+    this.endY = y + (30 - Math.random() * 60)
+    this.stepY = (this.endY - this.startY) / 5
+    this.count = 1
+    this.scale = scale
+    this.done = false
+    this.lifetime = 10
+    this.draw = function(){
+      if(this.scale < .1) this.lifetime = 0;
+      ctx.beginPath()
+      ctx.moveTo(this.startX, this.startY)
+      ctx.lineTo(this.startX + this.stepX * this.count, this.startY + this.stepY * this.count)
+      if(this.count < 5){
+        this.count+=gSpeed/50
+        if(this.count >= 5) {
+          sparks.push(new spark(this.endX, this.endY, this.scale * .8))
+          if(Math.random() > .75) sparks.push(new spark(this.endX, this.endY, this.scale * .8))
+          if(!this.done){
+            this.done = true
+            setTimeout(()=>{
+              this.lifetime = 0;
+            }, 1000 - (9 * gSpeed))
+          }
+        }
+      }
+      ctx.lineWidth = 15 * this.scale
+      ctx.strokeStyle = `hsl(${proLight[0] + frontCycle}, ${proLight[1]}%, ${proLight[2]}%)`
+      ctx.stroke()
+    }
+  }
+
+  function cloudParticle(){
+    this.x = Math.random() * 320
+    this.vx = .5 - Math.random() * 1
+    this.y = Math.random() * 200
+    this.vy = .5 - Math.random() * 1
+    this.radius = Math.random() * 50 + 50
+    this.sat = proCloud[1];
+    this.lit = proCloud[2]
+    this.cloud = true
+    this.strike = false
+    this.draw = function(){
+      if(this.strike){
+        if(proCloud[2] < proLight[2]) this.lit < proLight[2] ? this.lit+=5*gSpeed/50 : this.lit = proLight[2];
+        else this.lit > proLight[2] ? this.lit-=5*gSpeed/50 : this.lit = proLight[2];
+        if(proCloud[1] < proLight[1]) this.sat < proLight[1] ? this.sat+=8*gSpeed/50 : this.strike = false
+        else this.sat > proLight[1] ? this.sat-=8*gSpeed/50 : this.strike = false
+      } else {
+        if(proCloud[2] < proLight[2]) this.lit > proCloud[2] ? this.lit-=3*gSpeed/50 : this.lit = proCloud[2];
+        else this.lit < proCloud[2] ? this.lit+=3*gSpeed/50 : this.lit = proCloud[2];
+        if(proCloud[1] < proLight[1]) this.sat > proCloud[1] ? this.sat-=5*gSpeed/50 : this.sat = proCloud[1];
+        else this.sat < proCloud[1] ? this.sat+=5*gSpeed/50 : this.sat = proCloud[1];
+      }
+      let tempColor = this.sat != proCloud[1] ? proLight[0] : proCloud[0]
+      DrawCircle(this.x, this.y, this.radius, `hsla(${tempColor + frontCycle}, ${this.sat}%, ${this.lit}%, ${cloudOp / 100})`)
+      this.x+=this.vx*gSpeed/50
+      this.y+=this.vy*gSpeed/50
+      if(this.y + this.vy >= 220 || this.y + this.vy <= -20) this.vy *= -1
+      if(this.x + this.vx >= 340 || this.x + this.vx <= -20) this.vx *= -1
+    }
+  }
+  
+  let lightGo = false;
+  function lightSimple(x, y){
+    this.x = x
+    this.y = y
+    this.radius = Math.random() * 100 + 100
+    this.lifetime = 50
+    proLight = hexToHSL(lightColor)
+    this.grad = ctx.createRadialGradient(this.x, this.y, 10, this.x, this.y, this.radius)
+    this.grad.addColorStop(0, `hsla(${proLight[0] + frontCycle}, ${proLight[1]}%, ${proLight[2]}%, 1)`)
+    this.grad.addColorStop(1, `hsla(${proLight[0] + frontCycle}, ${proLight[1]}%, ${proLight[2]}%, 0)`)
+    this.alpha = 0
+    this.draw = function(){
+      ctx.globalAlpha = this.alpha
+      this.alpha = Math.abs(Math.sin(Date.now() / 500) + (.5 - Math.random()))
+      DrawCircle(this.x, this.y, this.radius, this.grad)
+      ctx.globalAlpha = 1
+      this.lifetime--
+    }
+  }
+
+  function DrawCircle(x, y, radius, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.arc(x, y, radius, 0, 2 * Math.PI)
+    ctx.fill();
+  };
+
+  function DrawStroke(x, y, radius, color, stroke) {
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = stroke;
+    ctx.arc(x, y, radius, 0, 2 * Math.PI)
+    ctx.stroke();
+  };
+
+  function DrawRect(x, y, width, height, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  };
+
+  function hexToRgb(hex) {
+    var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    return result ? {
+      r: parseInt(result[1], 16),
+      g: parseInt(result[2], 16),
+      b: parseInt(result[3], 16)
+    } : null;
+  }
+
+  function hexToHSL(H) {
+  // Convert hex to RGB first
+  let r = 0, g = 0, b = 0;
+  if (H.length == 4) {
+    r = "0x" + H[1] + H[1];
+    g = "0x" + H[2] + H[2];
+    b = "0x" + H[3] + H[3];
+  } else if (H.length == 7) {
+    r = "0x" + H[1] + H[2];
+    g = "0x" + H[3] + H[4];
+    b = "0x" + H[5] + H[6];
+  }
+  // Then to HSL
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  let cmin = Math.min(r,g,b),
+      cmax = Math.max(r,g,b),
+      delta = cmax - cmin,
+      h = 0,
+      s = 0,
+      l = 0;
+
+  if (delta == 0)
+    h = 0;
+  else if (cmax == r)
+    h = ((g - b) / delta) % 6;
+  else if (cmax == g)
+    h = (b - r) / delta + 2;
+  else
+    h = (r - g) / delta + 4;
+
+  h = Math.round(h * 60);
+
+  if (h < 0)
+    h += 360;
+
+  l = (cmax + cmin) / 2;
+  s = delta == 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+  s = +(s * 100).toFixed(1);
+  l = +(l * 100).toFixed(1);
+
+  return [h, s, l];
+}
+
+  function onCanvasTapped(x, y) {
+    if(tapOn){
+      sparks.push(new flashDark())
+      sparks.push(new spark(x, y, 1))
+    }
+  }
+
+  window.requestAnimationFrame(update);
+</script>

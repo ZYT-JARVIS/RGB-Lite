@@ -1,0 +1,285 @@
+<head>
+    <title>Drops</title>
+    <meta description="" />
+    <meta publisher="Mister Doctor" />
+    <meta property="BgColor" label="Background Color" type="color" default="#000000" min="0" max="359" />
+    <meta
+        property="ColorMode"
+        label="Color Mode"
+        type="combobox"
+        values="Custom,Hue Shift,Random Hue,Random,Rainbow"
+        default="Custom" />
+    <meta property="HueShiftSpeed" label="Hue Shift Speed" type="number" min="-100" max="100" default="10" />
+    <meta property="NumColors" label="Number of Colors" type="number" min="1" max="6" default="1" />
+    <meta property="Color1" label="Custom Color 1" type="color" default="#ff0000" min="0" max="359" />
+    <meta property="Color2" label="Custom Color 2" type="color" default="#ffff00" min="0" max="359" />
+    <meta property="Color3" label="Custom Color 3" type="color" default="#00ff00" min="0" max="359" />
+    <meta property="Color4" label="Custom Color 4" type="color" default="#00ffff" min="0" max="359" />
+    <meta property="Color5" label="Custom Color 5" type="color" default="#0000ff" min="0" max="359" />
+    <meta property="Color6" label="Custom Color 6" type="color" default="#ff00ff" min="0" max="359" />
+    <meta property="Speed" label="Speed" type="number" min="1" max="100" default="50" />
+    <meta property="Acceleration" label="Acceleration" type="number" min="0" max="100" default="0" />
+    <meta property="TrackCount" label="Number Of Tracks" type="number" min="4" max="40" default="20" />
+    <meta property="Direction" label="Direction" type="combobox" values="Left,Right,Up,Down" default="Down" />
+    <meta property="Length" label="Length" type="number" min="0" max="100" default="30" />
+    <meta property="Density" label="Density" type="number" min="1" max="100" default="25" />
+    <meta property="Gradient" label="Gradient" type="number" min="0" max="100" default="50" />
+    <meta property="Trail" label="Trail" type="number" min="0" max="100" default="50" />
+</head>
+<body style="margin: 0; padding: 0; background: #000">
+    <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+<script>
+    const c = document.getElementById("exCanvas");
+    const ctx = c.getContext("2d");
+
+    const WIDTH = c.width;
+    const HEIGHT = c.height;
+
+    const droplets = [];
+    let colors = [];
+
+    let prevMillsElapsed = 0;
+    let millsSinceLastBlock = 0;
+    let tracksMills = [0];
+    let prevColorIndex = 0;
+    let hue = 0;
+
+    function onTrackCountChanged() {
+        tracksMills = new Array(TrackCount).fill().map((_, i) => Math.random() * 100000);
+    }
+
+    function update(millsElapsed) {
+        const deltaTime = millsElapsed - prevMillsElapsed;
+        prevMillsElapsed = millsElapsed;
+
+        const s = Trail * 0.005;
+        const alpha = 1 - Math.pow(2, -(deltaTime * 0.001) * (((1 - 0.5 * s) * 1.143) / s));
+        ctx.fillStyle = BgColor + floatToHex(alpha);
+        ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+        hue = HueShiftSpeed != 0 ? hue + HueShiftSpeed * 0.00001 * deltaTime : 0;
+        hue = hue - Math.floor(hue);
+
+        colors = [Color1, Color2, Color3, Color4, Color5, Color6].slice(0, NumColors).map((color) => {
+            const hsl = hexToHsl(color);
+            hsl[0] = (hsl[0] + hue) % 1;
+            return smoothHslToHex(hsl[0], hsl[1], hsl[2]);
+        });
+
+        millsSinceLastBlock += deltaTime;
+        for (let i = 0; i < tracksMills.length; i++) {
+            tracksMills[i] += deltaTime;
+        }
+
+        const acceleration = Acceleration * 0.0001; // Pixels per millisecond squared
+        const speed = Speed * 10 * 0.001; // Pixels per millisecond
+        const isHorizontal = Direction == "Left" || Direction == "Right";
+        const isVertical = Direction == "Up" || Direction == "Down";
+        const trackWidth = WIDTH / TrackCount;
+        const trackLength = isHorizontal ? WIDTH : HEIGHT;
+        const length = lerp(trackWidth, trackLength, Length * 0.01);
+        const lifetime =
+            acceleration == 0
+                ? trackLength / speed
+                : -speed / acceleration +
+                  Math.sqrt((speed / acceleration) ** 2 + (2 * (trackLength + 2 * length)) / acceleration);
+        const density = Density * 0.01;
+
+        // Ensure that the droplet density is consistent
+        const millsPerBlock = (length * lifetime) / ((trackLength + length) * density * TrackCount);
+
+        const newDropletCount = Math.floor(millsSinceLastBlock / millsPerBlock);
+        for (let i = 0; i < newDropletCount; i++) {
+            const trackIndex = weightedRandom(tracksMills.map((mills) => mills ** 2));
+
+            tracksMills[trackIndex] = 0;
+            for (let j = 1; j <= 2; j++) {
+                tracksMills[clamp(trackIndex - j, 0, tracksMills.length - 1)] /= j + 1;
+                tracksMills[clamp(trackIndex + j, 0, tracksMills.length - 1)] /= j + 1;
+            }
+
+            let color;
+            switch (ColorMode) {
+                case "Custom":
+                    let colorIndex = Math.floor(Math.random() * colors.length);
+                    if (colorIndex == prevColorIndex) {
+                        colorIndex = (colorIndex + 1) % colors.length;
+                    }
+                    prevColorIndex = colorIndex;
+                    color = colors[colorIndex];
+                    break;
+                case "Random Hue":
+                    color = smoothHslToHex(Math.random(), 1, 0.5);
+                    break;
+                case "Random":
+                    color = `#${Math.floor(Math.random() * 0xffffff)
+                        .toString(16)
+                        .padStart(6, "0")}`;
+                    break;
+                case "Hue Shift":
+                    color = smoothHslToHex(hue, 1, 0.5);
+                    break;
+                case "Rainbow":
+                    color = smoothHslToHex((trackIndex / TrackCount + hue) % 1, 1, 0.5);
+                    break;
+                default:
+                    color = "#ffffff";
+                    console.error("Invalid Color Mode");
+                    break;
+            }
+
+            droplets.push({
+                x: isVertical
+                    ? trackIndex * (WIDTH / TrackCount)
+                    : Direction == "Left"
+                    ? WIDTH - 1
+                    : 1 - length,
+                y: isHorizontal
+                    ? trackIndex * (HEIGHT / TrackCount)
+                    : Direction == "Up"
+                    ? HEIGHT - 1
+                    : 1 - length,
+                width: isHorizontal ? length : WIDTH / TrackCount,
+                height: isVertical ? length : HEIGHT / TrackCount,
+                dx: Direction == "Left" ? -1 : Direction == "Right" ? 1 : 0, // Pixels per millisecond
+                dy: Direction == "Up" ? -1 : Direction == "Down" ? 1 : 0, // Pixels per millisecond
+                color: color,
+                age: 0,
+            });
+
+            millsSinceLastBlock = 0;
+        }
+
+        for (let i = 0; i < droplets.length; i++) {
+            const droplet = droplets[i];
+            droplet.age += deltaTime;
+            droplet.dx = Math.sign(droplet.dx) * (speed + acceleration * droplet.age);
+            droplet.dy = Math.sign(droplet.dy) * (speed + acceleration * droplet.age);
+            droplet.x += droplet.dx * deltaTime;
+            droplet.y += droplet.dy * deltaTime;
+
+            if (
+                droplet.x < -droplet.width ||
+                droplet.x > WIDTH ||
+                droplet.y < -droplet.height ||
+                droplet.y > HEIGHT
+            ) {
+                droplets.splice(i, 1);
+                i--;
+            }
+        }
+
+        if (Gradient > 0) {
+            for (let i = 0; i < droplets.length; i++) {
+                const droplet = droplets[i];
+                let gradient;
+                if (droplet.dx != 0) {
+                    gradient = ctx.createLinearGradient(droplet.x, 0, droplet.x + droplet.width, 0);
+                } else {
+                    gradient = ctx.createLinearGradient(0, droplet.y, 0, droplet.y + droplet.height);
+                }
+                console.log(`${droplet.color}00`);
+                gradient.addColorStop(0, `${droplet.color}00`);
+                gradient.addColorStop(Gradient * 0.005, droplet.color);
+                gradient.addColorStop(1 - Gradient * 0.005, droplet.color);
+                gradient.addColorStop(1, `${droplet.color}00`);
+                ctx.fillStyle = gradient;
+                ctx.fillRect(droplet.x, droplet.y, droplet.width, droplet.height);
+            }
+        } else {
+            for (let i = 0; i < droplets.length; i++) {
+                const droplet = droplets[i];
+                ctx.fillStyle = droplet.color;
+                ctx.fillRect(droplet.x, droplet.y, droplet.width, droplet.height);
+            }
+        }
+
+        requestAnimationFrame(update);
+    }
+
+    function lerp(a, b, t) {
+        return a + (b - a) * t;
+    }
+
+    function clamp(x, min, max) {
+        return min < max ? (x > min ? (x < max ? x : max) : min) : x > max ? (x < min ? x : min) : max;
+    }
+
+    function floatToHex(float) {
+        return Math.round(float * 255)
+            .toString(16)
+            .padStart(2, "0");
+    }
+
+    function rgbToHex(RGB) {
+        return "#" + floatToHex(RGB[0]) + floatToHex(RGB[1]) + floatToHex(RGB[2]);
+    }
+
+    function hexToHsl(hex) {
+        const r = +("0x" + hex[1] + hex[2]) / 255;
+        const g = +("0x" + hex[3] + hex[4]) / 255;
+        const b = +("0x" + hex[5] + hex[6]) / 255;
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        const c = max - min;
+        const h = c && (max == r ? (g - b) / c : max == g ? 2 + (b - r) / c : 4 + (r - g) / c);
+        const l = (max + min) / 2;
+        if (c == 0) return [0, 0, l];
+        return [(h < 0 ? h + 6 : h) / 6, l && c / (1 - Math.abs(2 * l - 1)), l];
+    }
+
+    function hslToHex(h, s, l) {
+        if (s == 0) return "#" + floatToHex(l) + floatToHex(l) + floatToHex(l);
+        h = h - Math.floor(h);
+        const v = s * Math.min(l, 1 - l) + l;
+        s = v ? 2 - (2 * l) / v : 0;
+        const i = Math.floor(h * 6);
+        const f = h * 6 - i;
+        const p = v * (1 - s);
+        const q = v * (1 - f * s);
+        const t = v * (1 - (1 - f) * s);
+        // prettier-ignore
+        switch (i % 6) {
+            case 0: return "#" + floatToHex(v) + floatToHex(t) + floatToHex(p);
+            case 1: return "#" + floatToHex(q) + floatToHex(v) + floatToHex(p);
+            case 2: return "#" + floatToHex(p) + floatToHex(v) + floatToHex(t);
+            case 3: return "#" + floatToHex(p) + floatToHex(q) + floatToHex(v);
+            case 4: return "#" + floatToHex(t) + floatToHex(p) + floatToHex(v);
+            case 5: return "#" + floatToHex(v) + floatToHex(p) + floatToHex(q);
+        }
+        return "#000000";
+    }
+
+    function smoothHslToHex(h, s, l) {
+        if (s == 0) return "#" + floatToHex(l) + floatToHex(l) + floatToHex(l);
+        h = h - Math.floor(h);
+        const tau = Math.PI * 2;
+        const y0 = Math.max(l * 2 - 1, 0);
+        const y1 = Math.min(l * 2, 1);
+        const x0 = (-1 / 3 - 1 / 2) * s + 1 / 2;
+        const x1 = (1 - 1 / 2) * s + 1 / 2;
+        const dx = (x1 - x0) * 0.5;
+        const p = s - y0 * 0.5 <= 0.5 ? 1 : 0.5 * ((s - y0 * 0.5 - 0.5) / 0.5) + 1;
+        // prettier-ignore
+        return "#" +
+            floatToHex(Math.max(0, ((Math.cos((h - 0 / 3) * tau) * (1 - dx ** 2 * 0.5) + 1 - dx ** 2 * 0.5 * 0.25) * dx + x0) * (1 - y0) + y0) ** p * y1)+
+            floatToHex(Math.max(0, ((Math.cos((h - 1 / 3) * tau) * (1 - dx ** 2 * 0.6) + 1 - dx ** 2 * 0.6 * 0.25) * dx + x0) * (1 - y0) + y0) ** p * y1)+
+            floatToHex(Math.max(0, ((Math.cos((h - 2 / 3) * tau) * (1 - dx ** 2 * 0.0) + 1 - dx ** 2 * 0.0 * 0.25) * dx + x0) * (1 - y0) + y0) ** p * y1);
+    }
+
+    function weightedRandom(weights) {
+        const sum = weights.reduce((a, b) => a + b, 0);
+        const r = Math.random() * sum;
+        let acc = 0;
+        for (let i = 0; i < weights.length; i++) {
+            acc += weights[i];
+            if (r <= acc) {
+                return i;
+            }
+        }
+        return weights.length - 1;
+    }
+
+    requestAnimationFrame(update);
+</script>

@@ -1,0 +1,376 @@
+<head>
+  <title>Black Panther</title>
+  <meta description="永远的瓦坎达！键盘按键响应" />
+  <meta publisher="SignalRGB，言之" />
+  <meta property="enableTap" label="启用按键效果" type="boolean" default="1" />
+  <meta property="effectMode" label="Effect Mode" type="combobox" values="Armor Effect,Face Effect,Combo" default="Armor Effect" />
+  <meta property="shape" label="Face Effect Type" type="combobox" values="Necklace,Face and Necklace" default="Necklace" />
+  <meta property="FaceX" label="FaceX" type="number" min="0" max="320" default="160" />
+  <meta property="FaceY" label="FaceY" type="number" min="0" max="200" default="100" />
+  <meta property="XSize" label="XSize" type="number" min="1" max="100" default="40" />
+  <meta property="YSize" label="YSize" type="number" min="1" max="100" default="50" />
+  <meta property="col1" label="Fore color" type="color" min="0" max="360" default="#ffffff" />
+  <meta property="col2" label="Effect Color" type="color" min="0" max="360" default="#9000ea" />
+  <meta property="bgCol" label="Background color" type="color" min="0" max="360" default="#050010" />
+  <meta property="enableBGCol" label="Background Color Cycle" type="boolean" default="0" />
+  <meta property="cycleSpeed" label="Color Cycle Speed" type="number" min="1" max="100" default="50" />
+</head>
+
+<body style="margin: 0; padding: 0; background: #000;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var canvas, ctx;
+
+  var pantherNeck = "M310.44 66.68c-108.14 36.67-187.6 96.4-241.07 181.34-10.53 16.8-34.8 64.13-33.47 65.33.8.93 6.54-5.6 21.47-24.53 45.07-57.07 80.93-87.87 130-112 22.53-11.07 40.53-17.47 45.73-16.14 4.8 1.2 7.6 6.4 15.07 28.67l18.93 54.13c39.47 111.47 39.07 110.14 38.94 119.34 0 9.46.26 8.4-21.34 75.33-24.8 76.93-28.8 91.6-42.26 157.87-4.67 22.93-5.34 29.73-3.47 36.13.93 3.2 1.07 3.2 4.4-2.67 2-3.33 5.73-12 8.4-19.33 10.27-28.53 28-58.67 51.33-87.33 12.54-15.34 91.2-95.47 98.27-100.14 6-4 10.8-3.06 25.87 4.54 13.6 7.06 46 21.73 67.06 30.4 17.74 7.2 17.87 7.73 11.47 38.53-12.93 61.07-24.93 126-30 160.67l-6.67 45.33c-2.66 17.6-4.13 36.27-3.46 42.67.13 1.33 8-14.54 10.53-21.34.8-2.26 2.93-9.73 4.8-16.66 11.47-42.94 37.2-88.14 75.2-131.87a2803.8 2803.8 0 0 1 31.87-34.93c23.86-25.6 27.06-27.87 34-25.87 1.73.53 17.73 7.33 35.73 15.07l62.53 26.26c16.4 6.8 30.94 13.34 32.27 14.4 4 3.47 4.93 10.8 5.87 44.94l1.33 39.33c.27 3.6.93 19.6 1.33 35.33l1.34 38.67c.4 5.47 1.33 28 2.13 50 3.07 93.6 4 107.33 6.4 107.33.4 0 2.53-9.2 4.67-20.4 10-52.8 18.26-83.6 31.73-116.93 23.07-57.07 64-120.67 80.8-125.33 8.27-2.27 3.73-3.74 72.27 22.66 85.86 33.07 85.86 33.2 89.73 46.94 1.73 6.13 18.53 70.66 32.13 123.73 33.74 131.33 59.74 224.8 62.14 223.33 3.46-2.13 59.86-192.13 94.8-319.2 6.53-23.86 10.26-35.2 12.53-38.26 2.93-3.74 9.07-6.54 47.6-22l51.07-20c3.73-1.2 16.26-6 28-10.4 11.73-4.54 22.8-8.14 24.66-8.14 9.87.14 19.2 8.54 35.87 32.4 33.07 47.2 59.33 106 72.8 162.94 1.73 7.33 5.33 24.66 8 38.66 5.73 30.27 5.87 30.94 7.47 28.54 1.46-2.54 2.26-13.74 3.2-44.54l2-56.66 4-109.34c3.33-99.6 3.33-97.86 7.73-102.66 2.13-2.14 8.93-5.74 16.27-8.67 17.33-6.93 49.6-20.53 84.93-35.87 16.27-7.06 31.33-12.8 33.33-12.8 5.47.14 9.2 2.67 16.67 11.47 3.73 4.27 11.33 12.67 17.07 18.53 57.86 59.74 89.33 109.6 104.66 166 3.6 13.6 11.34 33.34 13.07 33.34 2.27 0 .53-18.14-5.73-62.54-7.34-51.6-14.27-90.53-27.6-156.13-10.67-52.27-11.07-55.6-6.8-59.6 1.73-1.6 14.26-7.73 27.86-13.6 13.6-5.73 34-15.07 45.2-20.67 15.2-7.46 22-10.13 25.87-10.13 5.2 0 6.27.93 42.53 36.93 43.87 43.74 58.27 59.34 73.34 79.47 20.26 27.07 33.06 50.67 42.13 78.27 4.67 14 8.8 20.53 10.93 17.2 2.14-3.34 1.34-12.14-3.46-35.2-14.27-70.27-16.94-80.27-42.67-160-21.07-65.47-20.93-64.67-20.93-74-.14-7.74 1.6-13.47 16.8-56.67l31.6-90 16.8-47.2c4.8-10.93 10.4-11.07 34.26-1.33 59.2 24.26 100.94 58.66 155.07 128.13 4.67 5.87 9.6 11.73 11.2 13.2l2.93 2.53-2.8-5.33c-1.46-2.93-4.53-10.13-6.8-16-4.53-12-19.33-38.4-30.4-54.67-29.6-43.06-68.93-81.73-113.06-110.93-31.07-20.67-65.87-38.8-96.54-50.4-17.33-6.53-35.86-12.13-36.8-11.07-.4.4 3.87 8.67 9.47 18.54 10.53 18.53 20.13 40.66 21.33 49.86 1.47 9.87-2.13 24.94-14.66 62.67-13.74 41.2-34.4 98.67-38.27 106.13-8.13 16.14-20.8 21.74-36.8 16.4-9.33-3.2-28.4-12.4-33.33-16.13l-4.4-3.2-.14 12.4c-.13 6.8-.13 18.8.14 26.67l.26 14.13-4.4 4.8c-3.86 4-10.53 7.2-43.86 20.67l-52.67 21.86c-7.33 3.47-16.67 6.8-20.67 7.74-17.33 3.73-39.73-2.54-72-20-18.26-9.87-22.13-11.47-22.8-9.6-.4 1.2-1.2 7.2-1.73 13.46-2 23.74-8.67 41.47-23.07 60.67-18.66 25.07-46 44-77.06 53.47-10.8 3.33-14.14 3.73-32 3.73-18.94.13-20.4 0-27.6-3.47-4.14-1.86-14.67-8.4-23.34-14.26-13.06-8.8-22-15.6-47.86-36.4-1.2-.8-2.27 1.86-3.87 9.2-3.07 13.73-9.2 33.06-14.13 44.13-6.54 14.53-26.27 48.8-30.14 52.53-6.26 5.74-45.6 33.47-59.06 41.47-16 9.6-29.07 15.07-43.74 18.27-21.06 4.66-23.2 3.86-33.06-12.8-11.74-19.87-47.6-88.14-65.2-123.87l-18.4-35.87c-1.74-2.4-2.27-2-7.2 6.67-3.07 5.07-8.27 14.93-11.74 21.87-3.46 6.93-12.66 23.73-20.4 37.33l-39.6 71.33c-7.6 14.54-16.66 29.34-22.8 37.6l-3.2 4.27-10.93-4.13-35.73-12.67c-29.74-10.27-46.27-18.13-66.67-31.73-23.47-15.74-25.47-17.6-35.07-34.27-18.66-32.67-25.86-49.47-32.26-75.73-1.74-7.6-3.47-13.87-3.6-14.14-.27-.13-4 2.67-8.4 6.27-21.34 17.87-52 39.2-64.54 44.93-6.53 3.07-9.6 3.6-23.73 4-14.27.54-18 .14-29.87-2.93-41.33-10.67-76.4-38.27-94.53-74.13-6.93-13.74-8.93-21.2-10.8-40.27-.93-9.07-1.87-16.67-2-16.93-.27-.27-8.13 3.73-17.47 8.93-24.13 13.33-32.8 17.2-47.73 20.93-21.07 5.34-28.27 4.4-56-8-9.47-4.26-32.4-13.86-50.93-21.33-18.54-7.47-35.2-14.67-37.07-15.87-6.27-4.13-7.73-10-6.13-25.06 1.6-14.54 1.86-31.74.66-34.94-1.33-3.6-5.6-2.4-19.73 5.2-7.47 4-17.6 8.8-22.53 10.67-26.54 9.87-33.47 6.8-40-18-2.94-10.67-13.74-42.93-50.4-149.07l-5.2-15.06 5.06-10.27c2.8-5.6 12.14-21.2 20.8-34.67 8.67-13.46 15.6-24.53 15.34-24.8-.27-.26-7.07 1.74-15.2 4.4z"
+  var suitTile = "M0,0V400H109.71V0H0ZM8.49,7.97H101.22v8.36H8.49V7.97Zm0,17.04H101.22v8.36H8.49v-8.36Zm0,17.04H101.22v8.36H8.49v-8.36Zm-.13,34.84l3.11,1.93-3.11,18.53v-20.46Zm0,61.4l9.32-55.54,7.68,4.76-15.67,93.39h-1.33v-42.61Zm67.49,42.61h-8.48l10.24-61.01,7.68,4.76-9.44,56.25Zm17.28-51.62l7.68,4.76-7.86,46.86h-8.48l8.66-51.62Zm-33.02,51.62h-8.48l11.73-69.91,7.68,4.76-10.93,65.14Zm-16.99,0h-8.48l13.34-79.5,7.68,4.76-12.54,74.73Zm-16.85,0h-8.48l14.93-88.97,7.68,4.76-14.13,84.21Zm-17.91,7.96H100.81v8.36H8.36v-8.36Zm92.72,48.97v8.36H8.63v-8.36H101.08ZM8.36,205.19H100.81v8.36H8.36v-8.36Zm0,16.32H100.81v8.36H8.36v-8.36Zm0,32.64H100.81v8.36H8.36v-8.36Zm-.3,17.98h14.92l-14.97,9.35,.05-9.35Zm-.05,17.95l28.75-17.95h15.79l-44.53,27.8v-9.86Zm0,19.12l59.38-37.07h15.79L8.02,319.06v-9.86Zm8.21,85.91l-7.86-46.86,7.68-4.76,8.66,51.62h-8.48Zm17.09,0l-9.44-56.25,7.68-4.76,10.24,61.01h-8.48Zm15.75,0l-10.93-65.14,7.68-4.76,11.73,69.91h-8.48Zm16.99,0l-12.54-74.73,7.68-4.76,13.34,79.5h-8.48Zm16.85,0l-14.13-84.21,7.68-4.76,14.93,88.97h-8.48Zm17.91,0h-1.33l-15.67-93.39,7.68-4.76,9.32,55.54v42.61Zm0-83.55l-3.11-18.53,3.11-1.93v20.46Zm.34-31.36L8.02,338.35v-9.86l90.27-56.36h2.87v8.07Zm.34-155.21L8.36,66.84v-8.07h2.87l90.27,56.36v9.86Zm0-19.29L26.34,58.77h15.79l59.38,37.07v9.86Zm0-19.12l-44.53-27.8h15.79l28.75,17.95v9.86Zm-14.97-27.8h14.92l.05,9.35-14.97-9.35Z";
+  const FACESCENE = 0;
+  const FIGHTSCENE = 1;
+  var moveVal = 0;
+  var counter = 0;
+  var stage = FACESCENE;
+  var Facetimer = Date.now();
+  var facePlace = 0;
+  var color1 = 0;
+  var color2 = 0;
+  var streakHolder = [];
+  let x = 0;
+  let y = 200;
+  let size = 1;
+  let start = Date.now();
+  let background = [];
+  for (let index = 0; index < 5; index++) {
+    background.push(new backGroundPattern(-30 + index * 100, index % 2 == 1 ? -110 : 0, 10))
+  }
+
+  var oldCol1, oldCol2, oldBGCol = 0;
+  var bgCycle = 0;
+  var bgObj = {}
+  var backgroundOfficial = 0;
+  var oldBackgroundOn = 10;
+
+  function update() {
+    if(oldCol1 != col1 || oldCol2 != col2 || oldBGCol != bgCol || oldBackgroundOn != enableBGCol){
+      color1 = hexToRgb(col1);
+      color2 = hexToRgb(col2);
+      bgObj = hexToHSL(bgCol)
+      backgroundOfficial = `hsl(${bgObj.h}, ${bgObj.s}%, ${bgObj.l}%)`
+      oldCol1 = col1
+      oldCol2 = col2
+      oldBGCol = bgCol
+      oldBackgroundOn = enableBGCol
+    }
+    if(enableBGCol){
+      backgroundOfficial = `hsl(${bgCycle}, ${bgObj.s}%, ${bgObj.l}%)`
+      bgCycle < 360 ? bgCycle += cycleSpeed / 50 : bgCycle = 0;
+    }
+    counter++;
+
+    if (effectMode == "Combo") {
+      if (Date.now() - Facetimer > 5000 && facePlace < 1 && Date.now() - Facetimer < 25000) {
+        stage = FIGHTSCENE;
+        facePlace += 0.01;
+      } else if (Date.now() - Facetimer > 25000 && facePlace > 0) {
+        stage = FACESCENE;
+        facePlace -= 0.01;
+      } else if (Date.now() - Facetimer > 27000) {
+        Facetimer = Date.now();
+      }
+    }
+    if (effectMode == "Face Effect") {
+      facePlace = 0;
+    }
+
+    ctx.globalAlpha = 0.1;
+    fillRect(-1000, -1000, 5000, 5000, backgroundOfficial)
+    ctx.globalAlpha = 1;
+    if ((facePlace < 1 || stage == FACESCENE) && effectMode != "Armor Effect" || effectMode == "Face Effect") {
+      ctx.globalAlpha = 1 - facePlace;
+      ctx.save();
+      let gradient = ctx.createRadialGradient(FaceX, FaceY, 0, FaceX, FaceY, 320)
+      gradient.addColorStop(0, col2)
+      gradient.addColorStop(0.4, backgroundOfficial)
+      fillRect(0, 0, 320, 200, gradient)
+      ctx.translate(160 * (1 - (XSize - facePlace * 10) / 50), 100 * (1 - (YSize - facePlace * 10) / 50))
+
+      ctx.scale((XSize - facePlace * 10) / 50, (YSize - facePlace * 10) / 50)
+
+      if (shape == "Face and Necklace") {
+        renderPath((160 + ((FaceX - 160) * 3.3)) * 3.1, (50 + (((FaceY + (Math.sin(counter / 20) * 3)) - 100) * 3.3)) * 3.1, pantherNeck, rgbInterpolate(color1, color2, facePlace), 1)
+        renderFace(160 + (FaceX - 160), 60 + (FaceY + (Math.sin((counter - 10) / 20) * 3) - 100), 50, rgbInterpolate(color1, color2, facePlace))
+      } else {
+        renderPath((160 + ((FaceX - 160) * 3.3)) * 3.1, (50 + ((((FaceY - 30) + (Math.sin(counter / 20) * 3)) - 100) * 3.3)) * 3.1, pantherNeck, rgbInterpolate(color1, color2, facePlace), 1)
+      }
+      ctx.scale(1, 1)
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    } else if (facePlace > 0 || effectMode == "Armor Effect") {
+
+      background.forEach(element => {
+        element.draw();
+      });
+
+      let xOry = Math.random() > 0.5;
+      let direction = Math.random() > 0.5;
+      if (Math.random() > 0.93 && streakHolder.length < 4 && ((stage == FIGHTSCENE) || effectMode == "Armor Effect"))
+        streakHolder.push(new RandomStreak({ x: xOry ? direction ? 0 : 320 : Math.random() * 320, y: !xOry ? direction ? 0 : 200 : Math.random() * 200 }, { x: xOry ? direction ? 320 : 0 : Math.random() * 320, y: !xOry ? direction ? 200 : 0 : Math.random() * 200 }, 20, xOry ? 10 : 50, xOry ? 50 : 10, 1000))
+    }
+    streakHolder.forEach((streak, i) => {
+      streak.draw();
+      if (streak.lifetime <= 0) {
+        streakHolder.splice(i, 1)
+      }
+    });
+
+
+
+    window.requestAnimationFrame(update);
+  }
+
+  function SetRange(num, min, max) {
+
+    return Math.min(Math.max(num, min), max)
+  }
+
+  function RandomStreak(startPoint, endPoint, pointAmount, Xrand, Yrand, duration) {
+    this.startPoint = startPoint
+    this.endPoint = endPoint
+    this.pointAmount = pointAmount;
+    this.Xrand = Xrand
+    this.Yrand = Yrand;
+    this.points = [];
+    this.points.push(this.startPoint)
+    this.start = Date.now();
+    this.betweenPoint = 1 / pointAmount + 2
+    this.duration = duration;
+    for (let index = 0; index < this.pointAmount; index++) {
+      let stepVal = 1 / this.pointAmount;
+      if (index == 0) {
+        var point = getXAndYForPathPoint(this.startPoint, this.endPoint, (index + 1 * stepVal));
+        this.points.push({ x: point.x, y: point.y })
+      } else {
+        var point = getXAndYForPathPoint(this.startPoint, this.endPoint, ((index + 1 * stepVal) / 10));
+        this.points.push({ x: (point.x + (Math.random() - .5) * this.Xrand), y: (point.y + (Math.random() - .5) * this.Yrand) })
+      }
+    }
+    this.points.push(this.endPoint)
+
+    this.draw = function () {
+      ctx.beginPath();
+      let value = (this.duration - (this.duration - (Date.now() - this.start))) / this.duration;
+      ctx.moveTo(this.points[0].x, this.points.y)
+      for (let index = 0; index < 20; index++) {
+        let pointVal = Math.floor((value * pointAmount) - (index * 0.2));
+        if (pointVal >= 1) {
+          let movePoint = getXAndYForPathPoint(this.points[pointVal - 1], this.points[pointVal], ((value * pointAmount) - (index * 0.2)) - pointVal);
+          ctx.lineTo(movePoint.x, movePoint.y)
+        }
+      }
+      ctx.lineWidth = 20;
+      ctx.strokeStyle = col2;
+      ctx.stroke();
+      if (value > 1) {
+        this.lifetime = 0;
+      }
+    }
+  }
+
+  function backGroundPattern(x, y, size) {
+    this.x = x;
+    this.y = y;
+    this.size = size;
+    this.animateState = false;
+    this.start = Date.now();
+    this.dir = false;
+    this.draw = function () {
+
+      let gradient = ctx.createLinearGradient(0, this.dir?-100:400, 0,  !this.dir?-100:400)
+      if (this.animateState == true) {
+        this.elapsed = Date.now() - this.start;
+        this.calculateVal = -1660 * Math.floor((this.elapsed / 1660) / 1) + ((this.elapsed / 1660) * (1660 / 1));
+        gradient.addColorStop(SetRange((-0 + (this.calculateVal)), 0, 1000) / 1000, "hsla(0, 0%, 0%,0)");
+        gradient.addColorStop(SetRange((-200 + (this.calculateVal)), 0, 1000) / 1000, col2);
+        gradient.addColorStop(SetRange((-400 + (this.calculateVal)), 0, 1000) / 1000, "hsla(0, 0%, 0%,0)");
+      }
+      if(Math.random()>0.99 && this.animateState ==false){
+        this.animateState = true;
+        this.start = Date.now();
+        this.dir = Math.random()>0.5;
+        setTimeout(() => {
+            this.animateState = false;
+        }, 1000);
+      }
+      renderPath(x, y, suitTile, gradient, size)
+    }
+  }
+
+  function getXAndYForPathPoint(point1, point2, percentage) {
+    let speed = { x: (point2.x - point1.x) * percentage, y: (point2.y - point1.y) * percentage }
+    return { x: point1.x + speed.x, y: point1.y + speed.y }
+  }
+
+  function renderPath(x, y, path, color, size, cutout = false) {
+    console.log(size)
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.save();
+    ctx.transform(size / 10, 0, 0, size / 10, 160 - 10 * 16.5, 79 - size * 7.5);
+    ctx.translate(x, y);
+    let ex = new Path2D(path);
+    ctx.fill(ex);
+    ctx.restore();
+  }
+
+
+  function renderFace(x, y, size, color) {
+    ctx.beginPath();
+    //eyes
+    ctx.ellipse(x - size / 1.7, y, size / 4, size / 8, 0, 0, Math.PI * 2)
+    ctx.ellipse(x + size / 1.7, y, size / 4, size / 8, 0, 0, Math.PI * 2)
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.beginPath();
+    //mouth
+    ctx.moveTo(x - size * 1, y + size / 2.5)
+    ctx.lineTo(x - size / 1.5, y + size / 1.2)
+    ctx.lineTo(x - size / 1.25, y + size * 1.3)
+    ctx.moveTo(x + size * 1, y + size / 2.5)
+    ctx.lineTo(x + size / 1.5, y + size / 1.2)
+    ctx.lineTo(x + size / 1.25, y + size * 1.3)
+    //line under eye
+    ctx.moveTo(x - size, y)
+    ctx.lineTo(x - size / 1.2, y + size / 3.5)
+    ctx.lineTo(x - size / 2, y + size / 3.5)
+    ctx.lineTo(x - size / 4, y + size / 2)
+    ctx.lineTo(x + size / 4, y + size / 2)
+    ctx.lineTo(x + size / 2, y + size / 3.5)
+    ctx.lineTo(x + size / 1.2, y + size / 3.5)
+    ctx.lineTo(x + size, y)
+    //line above eye
+    ctx.moveTo(x - size / 1, y - size / 2.5)
+    ctx.lineTo(x - size / 1.2, y - size / 4)
+    ctx.lineTo(x - size / 1.7, y - size / 3.3)
+    ctx.lineTo(x - size / 5.5, y - size / 8)
+    ctx.lineTo(x - size / 5.5, y - size / 2.5)
+    ctx.lineTo(x - size / 0.9, y - size / 1.3)
+    ctx.lineTo(x - size / 0.8, y - size / 0.9)
+    ctx.lineTo(x - size / 0.9, y - size / 1.3)
+    ctx.moveTo(x + size / 1, y - size / 2.5)
+    ctx.lineTo(x + size / 1.2, y - size / 4)
+    ctx.lineTo(x + size / 1.7, y - size / 3.3)
+    ctx.lineTo(x + size / 5.5, y - size / 8)
+    ctx.lineTo(x + size / 5.5, y - size / 2.5)
+    ctx.lineTo(x + size / 0.9, y - size / 1.3)
+    ctx.lineTo(x + size / 0.8, y - size / 0.9)
+    ctx.lineTo(x + size / 0.9, y - size / 1.3)
+    ctx.lineWidth = 3;
+    ctx.lineJoin = "round"
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  }
+
+  function fillRect(x, y, width, height, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  }
+
+  function expandingStroke(x, y){
+    this.x = x;
+    this.y = y;
+    this.radius = 1;
+    this.lifetime = 10;
+    this.draw = function(){
+      ctx.beginPath()
+      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2)
+      ctx.strokeStyle = col2
+      ctx.lineWidth = 15;
+      ctx.stroke()
+      this.radius < 300 ? this.radius+=7 : this.lifetime = 0;
+    }
+  }
+
+
+  function rgbInterpolate(colorA, colorB, percentage) {
+    let finalColor = [];
+    for (let index = 0; index < 3; index++) {
+      finalColor.push(Math.round(colorA[index] * (1 - percentage) + colorB[index] * percentage));
+    }
+    return `rgb(${finalColor[0]},${finalColor[1]},${finalColor[2]})`
+  }
+
+  function hexToRgb(hex) {
+    var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    return result ? [
+      parseInt(result[1], 16),
+      parseInt(result[2], 16),
+      parseInt(result[3], 16)
+    ] : null;
+  }
+
+  function hexToHSL(H) {
+    // Convert hex to RGB first
+    let r = 0, g = 0, b = 0;
+    if (H.length == 4) {
+      r = "0x" + H[1] + H[1];
+      g = "0x" + H[2] + H[2];
+      b = "0x" + H[3] + H[3];
+    } else if (H.length == 7) {
+      r = "0x" + H[1] + H[2];
+      g = "0x" + H[3] + H[4];
+      b = "0x" + H[5] + H[6];
+    }
+    // Then to HSL
+    r /= 255;
+    g /= 255;
+    b /= 255;
+    let cmin = Math.min(r, g, b),
+      cmax = Math.max(r, g, b),
+      delta = cmax - cmin,
+      h = 0,
+      s = 0,
+      l = 0;
+
+    if (delta == 0)
+      h = 0;
+    else if (cmax == r)
+      h = ((g - b) / delta) % 6;
+    else if (cmax == g)
+      h = (b - r) / delta + 2;
+    else
+      h = (r - g) / delta + 4;
+
+    h = Math.round(h * 60);
+
+    if (h < 0)
+      h += 360;
+
+    l = (cmax + cmin) / 2;
+    s = delta == 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+    s = +(s * 100).toFixed(1);
+    l = +(l * 100).toFixed(1);
+
+    return { h: h, s: s, l: l };
+  }
+
+
+
+  function onEngineReady() {
+    // Grab canvas and rendering context.
+    canvas = document.getElementById('exCanvas');
+    ctx = canvas.getContext('2d');
+
+    console.log("Engine ready.");
+
+    window.requestAnimationFrame(update);
+  }
+
+  function onCanvasTapped(x, y) {
+    if(enableTap) streakHolder.push(new expandingStroke(x, y))
+  }
+
+
+  onEngineReady();
+
+</script>

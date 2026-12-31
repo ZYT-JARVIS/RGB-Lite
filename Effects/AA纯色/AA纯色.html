@@ -1,0 +1,120 @@
+<head>
+  <title>AA纯色</title>
+  <meta description="带有呼吸选项的纯色可选颜色."/>
+  <meta publisher="Dvlp" />
+
+  <meta property="color" label="颜色" type="color" min="0" max="360" default="#00BBff" />
+  <meta property="breathe" label="呼吸" type="boolean" default="0" />
+  <meta property="speed" label="速度" type="number" min="1" max="5" default="3" />
+  <meta property="color_mode" label="颜色预设" type="combobox" 
+   values="调色板,自然4000K,暖色3500K,暖色3000K,彼岸花,少女粉,紫玫瑰,紫罗兰,至尊金,黑金色,哈基橙,绿宝石,科幻蓝,小清新"
+    default="调色板"/>
+</head>
+
+<body style="margin: 0; padding: 0;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");  
+  var width = 320;
+  var height = 200;
+  var hue = 1; 
+  var prevColor;
+  var phase = 0;
+
+  function update() 
+  {
+    colorMODE();
+    if (color != prevColor || breathe === 1){
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, width, height);
+      prevColor = color;
+
+      if (breathe > 0){
+        var transparency = (0.5 * Math.sin(phase)) + .5;
+        ctx.fillStyle = "hsla(0,0%,0%,"+transparency+")";
+        ctx.fillRect(0, 0, width, height);
+
+        phase += (speed / 10) * .1;
+        if (phase > 6.282) phase = 0;
+        prevColor = ctx.fillStyle;
+      }
+    }
+
+
+  function colorMODE()
+  {
+   if(color_mode == "自然4000K")
+   {
+   color = "rgb(245,209,163)"
+   }
+
+   else if(color_mode == "暖色3500K")
+   {
+   color = "rgb(255,203,141)"
+   }
+
+   else if(color_mode == "暖色3000K")
+   {
+      color = "rgb(255,180,107)"
+   }
+
+   else if(color_mode == "彼岸花")
+   {
+      color = "rgb(255,0,6)"
+   }
+
+   else if(color_mode == "少女粉")
+   {
+      color = "rgb(120,25,48)"
+   }
+   
+   else if(color_mode == "紫玫瑰")
+   {
+      color = "rgb(200,0,200)"
+   }
+
+   else if(color_mode == "紫罗兰")
+   {
+      color = "rgb(140,26,139)"
+   }
+
+   else if(color_mode == "至尊金")
+   {
+      color = "rgb(248,140,8)"
+   }
+
+   else if(color_mode == "黑金色")
+   {
+      color = "rgb(205,70,0)"
+   }
+
+   else if(color_mode == "哈基橙")
+   {
+      color = "rgb(255,40,0)"
+   }
+
+   else if(color_mode == "绿宝石")
+   {
+      color = "rgb(26,255,6)"
+   }
+
+   else if(color_mode == "科幻蓝")
+   {
+      color = "rgb(18,20,255)"
+   }
+
+   else if(color_mode == "小清新")
+   {
+      color = "rgb(34,84,255)"
+   }
+
+   }
+
+    window.requestAnimationFrame(update);
+  }
+
+  window.requestAnimationFrame(update);
+</script>

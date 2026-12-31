@@ -1,0 +1,262 @@
+<head>
+  <title>琥珀</title>
+  <meta description="平静的琥珀波." />
+  <meta publisher="Alex Krastev" />
+
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="10"
+  />
+  <meta
+    property="ParticleCount"
+    label="粒子数"
+    type="number"
+    min="0"
+    max="100"
+    default="35"
+  />
+
+  <meta
+    property="backgroundColor"
+    label="背景颜色"
+    type="color"
+    default="#db8c00"
+    min="0"
+    max="360"
+  />
+  <meta
+    property="flickerColor"
+    label="闪烁颜色"
+    type="color"
+    default="#8a4b00"
+    min="0"
+    max="360"
+  />
+  <meta
+    property="waveColor"
+    label="波浪色"
+    type="color"
+    default="#833b0f"
+    min="0"
+    max="360"
+  />
+<script async src='/cdn-cgi/bm/cv/669835187/api.js'></script></head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+<script type="text/javascript">(function(){window['__CF$cv$params']={r:'6d87f35369309434',m:'Bk6R8vuXylMYNc1GGBOOwTZBh0n9lQm7gFEeZgDj4Rs-1644020191-0-Aa/yONuy1MvNzUIrNxjGrDr0Bi9Kbg9FHc7h+cp7wFUcr+crCWLI0GiHkfGtplkvJcqrbe79T+nCbe8CDkelZPt8/1P5vhOcsqw5LwUgd1Be/6t28AmNvj1YXbsDKyi3GmcZDY2u6pckTkuo4YqdQXDk84sWwcxEkp5JDdW3Ns49ZS3carI31M2WCSdeDZB++Q==',s:[0x4b1636fc32,0x60e19de6f3],}})();</script></body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  const effects = [];
+
+  function update() {
+    ctx.globalAlpha = 0.2;
+    ctx.fillStyle = backgroundColor;
+    ctx.fillRect(0, 0, 320, 200);
+    ctx.globalAlpha = 1;
+
+    amberColor = hexToHSL(flickerColor);
+    waveColors = hexToHSL(waveColor);
+    if (effects.length < ParticleCount) {
+      effects.push(
+        new moveableBar(
+          random(-10, 10),
+          random(0, 200),
+          random(20, 40),
+          random(20, 40),
+          Math.random() * 4 + 0.1,
+          Math.random() * 4 - 2 + 0.1,
+          amberColor.h + random(-10, 10),
+          amberColor.s + random(-5, 5),
+          amberColor.l + random(-5, 5),
+          0.6
+        )
+      );
+      effects.push(
+        new moveableBar(
+          random(310, 330),
+          random(0, 200),
+          random(20, 40),
+          random(20, 40),
+          -(Math.random() * 4) + 0.1,
+          Math.random() * 4 - 2 + 0.1,
+          amberColor.h + random(-10, 10),
+          amberColor.s + random(-5, 5),
+          amberColor.l + random(-5, 5),
+          0.6
+        )
+      );
+    }
+    if (Math.random() < 0.02) {
+      effects.push(
+        new ArcWave(
+          random(0, 360),
+          random(0, 125),
+          random(0, 320),
+          random(0, 200),
+          waveColors.h + random(-10, 10),
+          waveColors.s,
+          waveColors.l
+        )
+      );
+    }
+
+    for (i = 0; i < effects.length; i++) {
+      if (
+        effects[i].x > 400 ||
+        effects[i].x < -100 ||
+        effects[i].y > 300 ||
+        effects[i].y < -100
+      ) {
+        effects.splice(i, 1);
+      } else {
+        effects[i].draw();
+      }
+    }
+    if(effects.length > ParticleCount + 4){
+      effects.length = 0;
+      console.log("reset");
+    }
+    window.requestAnimationFrame(update);
+  }
+
+  function ArcWave(start, degrees, x, y, hue, saturation, lightness) {
+    this.start = new Date().getTime();
+    this.duration = 2000;
+    this.lifetime = 50;
+    this.size = 0;
+    this.hue = hue;
+    this.saturation = saturation;
+    this.lightness = lightness;
+    this.x = x;
+    this.y = y;
+    this.start = (start / 180) * Math.PI;
+    this.end = this.start + (degrees / 180) * Math.PI;
+
+    this.draw = function () {
+      if (speed > 0) {
+        this.lifetime -= speed / 50;
+      }
+      ctx.beginPath();
+      ctx.lineWidth = 15;
+      ctx.strokeStyle =
+        "hsl(" +
+        this.hue +
+        "," +
+        this.saturation +
+        "%," +
+        this.lightness +
+        "%)";
+      ctx.arc(this.x, this.y, this.size, this.start, this.end);
+      ctx.stroke();
+
+      this.size += 1.5 * (speed / 10);
+      //console.log(this.hue)
+    };
+  }
+
+  function moveableBar(
+    x,
+    y,
+    width,
+    height,
+    xDirection,
+    yDirection,
+    hue,
+    sat,
+    lit,
+    alpha
+  ) {
+    this.x = x;
+    this.y = y;
+    this.hue = hue;
+    this.sat = sat;
+    this.lit = lit;
+    this.alpha = alpha;
+    this.lifetime = 50;
+    this.size = 0;
+    this.ydirection = xDirection;
+    this.xdirection = yDirection;
+    this.width = width;
+    this.height = height;
+
+    this.draw = function () {
+      ctx.fillStyle =
+        "hsla(" +
+        this.hue +
+        "," +
+        this.sat +
+        "%," +
+        this.lit +
+        "%," +
+        this.alpha +
+        " )";
+      ctx.fillRect(this.x, this.y, this.height, this.width);
+      if (speed > 0) {
+        this.lifetime -= speed / 50;
+      }
+      this.y += this.ydirection * (speed / 10);
+      this.x += this.xdirection * (speed / 10);
+    };
+  }
+
+  function random(min, max) {
+    // if min = 10 max = 15 random var = 0.1544465; it will return approximately 10 because of math.floor
+    return Math.floor(Math.random() * (max - min)) + min;
+  }
+  function hexToHSL(hex) {
+    var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+
+    var r = parseInt(result[1], 16);
+    var g = parseInt(result[2], 16);
+    var b = parseInt(result[3], 16);
+
+    (r /= 255), (g /= 255), (b /= 255);
+    var max = Math.max(r, g, b),
+      min = Math.min(r, g, b);
+    var h,
+      s,
+      l = (max + min) / 2;
+
+    if (max === min) {
+      h = s = 0; // achromatic
+    } else {
+      var d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      switch (max) {
+        case r:
+          h = (g - b) / d + (g < b ? 6 : 0);
+          break;
+        case g:
+          h = (b - r) / d + 2;
+          break;
+        case b:
+          h = (r - g) / d + 4;
+          break;
+      }
+      h /= 6;
+    }
+
+    s = s * 100;
+    s = Math.round(s);
+    l = l * 100;
+    l = Math.round(l);
+    h = Math.round(360 * h);
+
+    var colors = [];
+    colors["h"] = h;
+    colors["s"] = s;
+    colors["l"] = l;
+
+    return colors;
+  }
+  window.requestAnimationFrame(update);
+</script>

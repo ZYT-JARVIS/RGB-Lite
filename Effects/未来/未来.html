@@ -1,0 +1,336 @@
+<head>
+  <title>未来</title>
+  <meta description="未来派的蓝色和黄色效果." />
+  <meta publisher="Alex Krastev" />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    default="50"
+    min="0"
+    max="100"
+  />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#94A200"
+  />
+  <meta
+    property="bcolor1"
+    label="底色 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#00D0EE"
+  />
+  <meta
+    property="bcolor2"
+    label="底色 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#BDC900"
+  />
+  <meta
+    property="bcolor3"
+    label="底色 3"
+    type="color"
+    min="0"
+    max="360"
+    default="#3D3D00"
+  />
+  <meta
+    property="color1"
+    label="纯色 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#ffff00"
+  />
+  <meta
+    property="color2"
+    label="纯色 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#00ffff"
+  />
+  <meta
+    property="color3"
+    label="纯色 3"
+    type="color"
+    min="0"
+    max="360"
+    default="#007b7b"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var stripe = [];
+  var sparkles = [];
+  var effects = [];
+  var speed = 50;
+
+  var colors = [];
+  var bgColor = "#94A200";
+  var colors = ["#00D0EE", "#BDC900", "#3D3D00"];
+  var speedRaw = 5;
+  var tapEffect = true;
+
+  var rainCountdown = 600;
+
+  function update() {
+    colors = [bcolor1, bcolor2, bcolor3];
+    if (rainCountdown > 200) {
+      rainCountdown--;
+      speedRaw = speed / 10;
+      ctx.fillStyle = bgColor + "22";
+      ctx.fillRect(0, 0, width, height);
+      // ctx.fillStyle = color1 + "22";
+      // ctx.fillRect(0, 0, width, height);
+
+      // if (stripe.length < 10) {
+      //   stripe.push(new StripeSegment1());
+      //   stripe.push(new StripeSegment2());
+      // }
+
+      // for (i = 0; i < stripe.length; i++) {
+      //   stripe[i].draw();
+      //   stripe[i].update();
+      // }
+
+      // for (i = 0; i < stripe.length; i++) {
+      //   if (stripe[i].lifetime <= 0) {
+      //     stripe.splice(i, 1);
+      //   }
+      // }
+      if (effects.length < 100) {
+        effects.push(new Square());
+        effects.push(new UpSquare());
+      }
+
+      for (i = 0; i < effects.length; i++) {
+        effects[i].Draw();
+      }
+
+      for (j = 0; j < effects.length; j++) {
+        if (effects[j].IsFinished()) {
+          effects.splice(j, 1);
+        }
+      }
+    } else {
+      rainCountdown--;
+      ctx.fillStyle = "#00000022";
+      ctx.fillRect(0, 0, width, height);
+      if (sparkles.length < 500) {
+        sparkles.push(new StripeSparkle());
+        sparkles.push(new StripeSparkleAlt());
+        sparkles.push(new StripeSparkle());
+        sparkles.push(new StripeSparkleAlt());
+        sparkles.push(new StripeSparkle());
+        sparkles.push(new StripeSparkleAlt());
+        sparkles.push(new StripeSparkle());
+        sparkles.push(new StripeSparkleAlt());
+        sparkles.push(new StripeSparkle());
+        sparkles.push(new StripeSparkleAlt());
+        sparkles.push(new StripeSparkle());
+        sparkles.push(new StripeSparkleAlt());
+        sparkles.push(new StripeSparkle());
+        sparkles.push(new StripeSparkleAlt());
+
+        if (rainCountdown > 100) {
+          var alphaDec = (rainCountdown - 100) / 100;
+          var alphaHex = Math.round(255 * alphaDec).toString(16);
+        } else {
+          var alphaDec = 1 - rainCountdown / 50;
+          var alphaHex = Math.round(255 * alphaDec).toString(16);
+        }
+      }
+
+      for (i = 0; i < sparkles.length; i++) {
+        sparkles[i].draw();
+        sparkles[i].update();
+      }
+
+      for (i = 0; i < sparkles.length; i++) {
+        if (sparkles[i].lifetime <= 0) {
+          sparkles.splice(i, 1);
+        }
+      }
+
+      rainCountdown--;
+    }
+
+    if (rainCountdown < 0) {
+      rainCountdown = 600;
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  function StripeSegment1() {
+    this.x = Math.random() * -50;
+    this.y = Math.random() * 200;
+    this.rnd = Math.round(Math.random() * 2);
+    this.lifetime = 400;
+    this.alphaCt = 200;
+    this.alphaTotal = 200;
+    this.xS = Math.random() * 100 + 50;
+    this.yS = Math.random() * 100 + 50;
+    this.speed = Math.random() * 2;
+    this.alpha = Math.round(Math.random() * 150 + 50).toString(16);
+
+    this.draw = function () {
+      ctx.fillStyle = color1 + "99";
+      ctx.fillRect(this.x, this.y, this.xS, this.yS);
+    };
+
+    this.update = function () {
+      this.lifetime--;
+      this.alphaCt--;
+      if (speed > 0) {
+        this.x += this.speed * (speed / 50);
+      }
+      if (this.x > 345 || this.y > 225 || this.y < -25) {
+        this.lifetime = 0;
+      }
+    };
+  }
+  function StripeSegment2() {
+    this.x = Math.random() * 50 + 320;
+    this.y = Math.random() * 200;
+    this.rnd = Math.round(Math.random() * 2);
+    this.lifetime = 400;
+    this.alphaCt = 200;
+    this.alphaTotal = 200;
+    this.xS = Math.random() * 100 + 50;
+    this.yS = Math.random() * 100 + 50;
+    this.speed = Math.random() * 2;
+    this.alpha = Math.round(Math.random() * 150 + 50).toString(16);
+
+    this.draw = function () {
+      ctx.fillStyle = color1 + "99";
+      ctx.fillRect(this.x, this.y, this.xS, this.yS);
+    };
+
+    this.update = function () {
+      this.lifetime--;
+      this.alphaCt--;
+      if (speed > 0) {
+        this.x -= this.speed * (speed / 50);
+      }
+
+      if (this.x < -50 || this.y > 225 || this.y < -25) {
+        this.lifetime = 0;
+      }
+    };
+  }
+
+  function StripeSparkle() {
+    this.lifetime = 3;
+    this.x = Math.random() * 320;
+    this.y = Math.random() * 200;
+    if (Math.round(Math.random() * 2) == 1) {
+      this.color = color2;
+    } else {
+      this.color = color3;
+    }
+
+    this.draw = function () {
+      ctx.fillStyle = this.color;
+      ctx.fillRect(this.x, this.y, 10, 10);
+    };
+
+    this.update = function () {
+      this.lifetime -= 1 * (speed / 50) - 0.1;
+    };
+  }
+
+  function StripeSparkleAlt() {
+    this.lifetime = 3;
+    this.x = Math.random() * 320;
+    this.y = Math.random() * 200;
+
+    this.draw = function () {
+      ctx.fillStyle = color1;
+      ctx.fillRect(this.x, this.y, 10, 10);
+    };
+
+    this.update = function () {
+      this.lifetime -= 1 * (speed / 50) - 0.1;
+    };
+  }
+
+  function Square() {
+    this.x = 320 + Math.random() * 100;
+    this.y = Math.random() * 200;
+    this.speedX =
+      Math.random() *
+      (Math.ceil(Math.random() * 1) * (Math.round(Math.random()) ? 1 : -1));
+    this.speedY = Math.random() * 2 + 0.5;
+    this.size = Math.round(Math.random() * 10) + 1;
+    this.radius = 1;
+    this.ssi = Math.floor(Math.random() * colors.length);
+
+    this.Draw = function () {
+      ctx.fillStyle = colors[this.ssi] + "55";
+      ctx.fillRect(this.x, this.y, this.radius, this.size);
+      if (speed > 0) {
+        this.y += this.speedX * (speedRaw / 5);
+        this.x -= this.speedY * (speedRaw / 5);
+        this.radius += Math.random() * 1.5;
+      }
+    };
+
+    this.IsFinished = function () {
+      if (this.x < -20) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  function UpSquare() {
+    this.x = 0 - Math.random() * 100;
+    this.y = Math.random() * 200;
+    this.speedX =
+      Math.random() *
+      (Math.ceil(Math.random() * 1) * (Math.round(Math.random()) ? 1 : -1));
+    this.speedY = Math.random() * 2 + 0.5;
+    this.size = Math.round(Math.random() * 10) + 1;
+    this.radius = 1;
+    this.ssi = Math.floor(Math.random() * colors.length);
+
+    this.Draw = function () {
+      ctx.fillStyle = colors[this.ssi] + "88";
+      ctx.fillRect(this.x, this.y, this.radius, this.size);
+      if (speed > 0) {
+        this.y += this.speedX * (speedRaw / 5);
+        this.x += this.speedY * (speedRaw / 5);
+        this.radius += Math.random() * 1.5;
+      }
+    };
+
+    this.IsFinished = function () {
+      if (this.x > 400) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  window.requestAnimationFrame(update);
+</script>

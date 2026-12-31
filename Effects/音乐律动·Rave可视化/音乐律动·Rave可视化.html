@@ -1,0 +1,351 @@
+<head>
+  <title>音乐律动·Rave可视化</title>
+  <meta
+    description="想象你的音乐节拍，通过同步闪烁的灯光和色彩的波动创造你自己的个人狂欢！与EDM、Electro、House等设备配合使用效果最佳"
+  />
+  <meta publisher="Ngoc Doan，言之" />
+  <meta property="background" label="背景颜色" type="color" min="0" max="360" default="#000000" />
+  <meta property="ColorMode" label="颜色模式" type="combobox" values="Solid Color,Rainbow,Gradient" default="Gradient" />
+  <meta property="solidColor" label="纯色" type="color" min="0" max="360" default="#9900ff" />
+  <meta property="wave" label="波动" type="boolean" default="0">
+  <meta property="waveColor" label="波动颜色" type="color" min="0" max="360" default="#abffeb" />
+  <meta property="flash" label="闪光" type="boolean" default="0">
+  <meta property="flashColor" label="闪光颜色" type="color" min="0" max="360" default="#FFFFFF" />
+  <meta default="3" label="跳动阈值" max="5" min="0" property="threshold" type="number" />
+  <meta default="120" label="亮度灵敏度" max="200" min="0" property="sensitivity" type="number" />
+  <meta default="5" label="整体衰减" max="10" min="0" property="decay" type="number" />
+  <meta default="4" label="停止时间" max="10" min="0" property="CooldownMod" type="number" />
+
+  <body style="margin: 0; padding: 0; background: #000">
+    <canvas height="200" id="exCanvas" width="320"></canvas>
+  </body>
+
+  <script>
+    var canvas, ctx;
+    var squares = [];
+    var bars = [];
+    var stateMgr = new StateHandler();
+    var densityOld = 0;
+    var beatCooldown = 0;
+    var beats = [];
+    var beatavg = 0;
+    var Delays = [];
+    var averageDelay = 0;
+    var timer = 0;
+    const reducer = (accumulator, currentValue) => accumulator + currentValue;
+    var counter = 0;
+    
+    function SelectColor() {
+    var colors = hexToHSL(solidColor);
+   
+        if (ColorMode == 'Solid Color') {
+          squares.push(new Square(true, random(70, 250), random(50, 150), colors.h, colors.h, colors.l));
+        } else if (ColorMode == 'Rainbow') {
+          squares.push(new Square(true, random(70, 250), random(50, 150), timer, 100, 50));
+        } else if (ColorMode == 'Gradient') {
+          squares.push(new Square(true, random(70, 250), random(50, 150), timer, 100, 50, true));
+        }
+        counter++;
+    }
+
+    function runBeat() {
+      let freqs = new Int8Array(engine.audio.freq);
+
+      let beat = (freqs[0] + freqs[1] + freqs[2] + freqs[3]) / 4;
+      if(flash ===1 ){
+      if(beat > 55){
+        ctx.fillStyle = flashColor;
+        ctx.fillRect(0,0,320,200);
+      }
+      if(wave === 1){
+        if(beat> 75){
+            makeBar();
+        }
+    }
+    }
+      beat = engine.audio.density * 300;
+
+      beats.push(Math.round(beat, 4));
+      beatavg = Math.round(beats.reduce(reducer) / beats.length, 0);
+      if (beats.length > 60) {
+        beats.splice(0, 1);
+      }
+
+      if (beatCooldown < 0 && beat > beatavg * (1 + threshold/10) && beat > 40) {
+        SelectColor();
+        
+        Delays.push(Math.max(10, Math.abs(beat - beatavg * 1.2)));
+        averageDelay = Math.round(Delays.reduce(reducer) / Delays.length, 0);
+        if (Delays.length > 30) {
+          Delays.splice(0, 1);
+        }
+
+        beatCooldown += Math.max(Math.min(50, averageDelay / (10 - CooldownMod)), 5);
+
+        if (beat > 20) {
+        }
+      } else if (beatCooldown >= 0) {
+        beatCooldown--;
+      }
+    }
+
+    function runMeters() {
+      runBeat();
+      timer = (timer + 1) % 360;
+    }
+
+ 
+    function Square(outward, x, y, hue, saturation, lightness, gradient = false) {
+      this.start = new Date().getTime();
+      this.duration = 2000;
+      this.lifetime = 100;
+      this.size = 0;
+      this.hue = hue;
+      this.saturation = saturation;
+      this.lightness = lightness;
+      this.x = x;
+      this.y = y;
+      this.outward = outward;
+      var i = 160;
+      var i2 = 100;
+      if (!this.outward) {
+        this.size = 200;
+      }
+
+      this.draw = function () {
+        ctx.beginPath();
+        ctx.lineWidth = 15;
+        let templightness = this.lightness;
+
+
+        if (ColorMode == 'Gradient') {
+          ctx.strokeStyle = 'hsl(' + (this.size % 360) + ',' + this.saturation + '%,' + templightness + '%)';
+        } else {
+          ctx.strokeStyle = 'hsl(' + this.hue + ',' + this.saturation + '%,' + templightness + '%)';
+        }
+
+        ctx.strokeRect(i, i2, this.size, this.size);
+
+        ctx.stroke();
+        i -= 4;
+        i2 -= 4;
+
+        if (this.outward) {
+          this.size += 8;
+        } else {
+          this.size -= 8;
+        }
+
+        this.lifetime--;
+      };
+    }
+
+    function Bar(x, y, width, height, xDirection, yDirection, hue, sat, lit, alpha) {
+    this.x = x;
+    this.y = y;
+    this.hue = hue;
+    this.sat = sat;
+    this.lit = lit;
+    this.alpha = alpha;
+    this.lifetime = 50;
+    this.size = 0;
+    this.ydirection = yDirection;
+    this.xdirection = xDirection;
+    this.width = width;
+    this.height = height;
+
+    this.draw = function () {
+      ctx.fillStyle = 'hsla(' + this.hue + ',' + this.sat + '%,' + this.lit + '%,' + this.alpha + ' )';
+      ctx.fillRect(this.x, this.y, this.height, this.width);
+      this.lifetime--;
+      this.y -= this.ydirection;
+      this.x += this.xdirection;
+    };
+  }
+
+  function makeBar() {
+    var colors = hexToHSL(waveColor);
+    for (let i = 0; i < 20; i++) {
+          setTimeout(function () {
+            squares.push(new Bar(i * 20, 160, 100, 20, 0, -5, colors.h + random(-20, 20), colors.s + random(-20, 20), colors.l, 0.9));
+          }, i * 30);
+          setTimeout(function () {
+            squares.push(new Bar(i * 20, 160, 100, 20, 0, 5, colors.h + random(-20, 20), colors.s + random(-20, 20), colors.l, 0.9));
+          }, i * 30);
+        }
+  }
+
+    function IdleState() {
+      this.Process = function () {
+        this.draw();
+      };
+
+      this.draw = function () {
+        let lightness = new Int8Array(engine,zone.lightness);
+        let sat = new Int8Array(engine,zone.saturation);
+        let hue = new Int16Array(engine,zone.hue);
+
+        for (var iZone = 0; iZone < 560; iZone++) {
+          ctx.fillStyle = 'hsla(' + hue[iZone] + ',' + sat[iZone] + '%,' + lightness[iZone] + '%, ' + keyScreenBrightness * 0.01 + ')';
+
+          let iRow = Math.floor(iZone / 28);
+          let iCol = iZone % 28;
+          let iWidth = 320 / 28;
+          let iHeight = 200 / 20;
+          let iZx = iCol * iWidth;
+          let iZy = iRow * iHeight;
+
+          ctx.fillRect(iZx, iZy, iWidth, iHeight);
+        }
+      };
+    }
+
+    function random(min, max) {
+      return Math.floor(Math.random() * (max - min)) + min;
+    }
+
+    function hexToHSL(hex) {
+      var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+
+      var r = parseInt(result[1], 16);
+      var g = parseInt(result[2], 16);
+      var b = parseInt(result[3], 16);
+
+      (r /= 255), (g /= 255), (b /= 255);
+      var max = Math.max(r, g, b),
+        min = Math.min(r, g, b);
+      var h,
+        s,
+        l = (max + min) / 2;
+
+      if (max === min) {
+        h = s = 0; 
+      } else {
+        var d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        switch (max) {
+          case r:
+            h = (g - b) / d + (g < b ? 6 : 0);
+            break;
+          case g:
+            h = (b - r) / d + 2;
+            break;
+          case b:
+            h = (r - g) / d + 4;
+            break;
+        }
+        h /= 6;
+      }
+
+      s = s * 100;
+      s = Math.round(s);
+      l = l * 100;
+      l = Math.round(l);
+      h = Math.round(360 * h);
+
+      var colors = [];
+      colors['h'] = h;
+      colors['s'] = s;
+      colors['l'] = l;
+
+      return colors;
+    }
+
+    function update() {
+      ctx.fillStyle = background;
+      ctx.fillRect(0, 0, 320, 200);
+
+      runMeters();
+
+
+      for (let i = 0; i < squares.length; i++) {
+          squares[i].draw();
+      }
+
+      for (let i = 0; i < squares.length; i++) {
+        if (squares[i].lifetime <= 0) {
+          squares.splice(i, 1);
+ 
+        }
+      }
+      
+      window.requestAnimationFrame(update);
+    }
+
+    function StateHandler() {
+      let stack = [];
+      let state = null;
+
+      this.size = function () {
+        return stack.length;
+      };
+
+      var updateState = function () {
+        if (stack.length > 0) {
+          state = stack[stack.length - 1];
+        } else {
+          state = null;
+        }
+      };
+
+      this.Push = function (newState) {
+        stack.push(newState);
+        updateState();
+      };
+
+      this.Pop = function () {
+        stack.pop();
+        updateState();
+      };
+
+      this.Process = function () {
+        if (state != null) {
+          state.Process();
+        }
+      };
+    }
+
+    function Meter(count, callback) {
+      this.size = count;
+      this.value = 0;
+      this.diff = 0;
+      this.prev = 0;
+      this.increased = false;
+      this.decreased = false;
+      this.values = [];
+
+      this.setPrev = function () {
+        this.prev = this.value;
+      };
+
+      this.setValue = function (updatedValue) {
+        this.values.push(updatedValue);
+        if (this.values.length > this.size) {
+          this.values.shift();
+        }
+
+        for (let i = 0; i < this.values.length - 1; i++) {
+          if (this.values[i] !== this.values[i + 1]) {
+            return;
+          }
+        }
+
+        if (this.value !== this.values[0]) {
+          this.diff = Math.abs(this.value - this.values[0]);
+          this.increased = this.value < this.values[0];
+          this.decreased = this.value > this.values[0];
+          this.value = this.values[0];
+          callback();
+        }
+      };
+    }
+
+    function onEngineReady() {
+      canvas = document.getElementById('exCanvas');
+      ctx = canvas.getContext('2d');
+
+      stateMgr.Push(new IdleState());
+      window.requestAnimationFrame(update);
+    }
+  </script>
+</head>

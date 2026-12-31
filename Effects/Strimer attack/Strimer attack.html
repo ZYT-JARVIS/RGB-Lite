@@ -1,0 +1,396 @@
+ 
+<head>
+    <meta charset="UTF-8">     
+    <title>STRIMER ATTACK </title>
+     
+    <meta property="dotColor1" label="DOT 1" type="color" min="0" max="360" default="#ff00ff" />
+    <meta property="dotColor2" label="DOT 2" type="color" min="0" max="360" default="#ff00ff" />
+    <meta property="dotRadius1" label="inr dot (size)" type="number" min="11" max="20" default="5" />
+    <meta property="speed1" label="inr dot (speed)" type="number" min="5" max="25" default="5" />
+    <meta property="radius" label="inr dot (radius)" type="number" min="10" max="30" default="5" />
+    <meta property="arccolor1" label="Arc color1" type="color" min="0" max="360" default="#ff00ff" />
+    <meta property="arccolor2" label="Arc color2" type="color" min="0" max="360" default="#ff00ff" />
+    <meta property="radius1" label="arc (diameters)" type="number" min="10" max="55" default="30" />
+    <meta property="speed2" label="Arcs (speed)" type="number" min="5" max="50" default="5" />
+    <meta property="arcLength" label="Arcs (length)" type="number" min="1" max="35" default="15" />
+    <meta property="speedFactor" label="Bottom Right Squares (speed) " type="number" min="2" max="40" default="80" />
+    <meta property="color7" label="Single Sqaure (color)" type="color" min="0" max="360" default="#ff00ff" />
+    <meta property="speed88" label="Single square (speed)" type="number" min="1" max="25" default="3" />
+    <meta property="speed12" label="Top Left Sqaures (speed)" type="number" min="1" max="100" default="3" />
+    <meta property="speed70" label="Bottom Left Rectangles (speed)" type="number" min="1" max="25" default="3" />
+    <meta property="size70" label="Rectangles (width)" type="number" min="1" max="25" default="25" />
+    <meta property="spawnInterval" label="Rectangles (gap between)" type="number" min="2" max="50" default="3" />
+     
+     
+</head>
+<body style="margin: 0; padding: 0">
+    <canvas id="myCanvas" width="320" height="200" style="background-color: black"></canvas>
+
+     
+
+    <script>
+
+        
+
+        const canvas = document.getElementById('myCanvas');
+        const ctx = canvas.getContext('2d');
+
+        
+        var dotColor1 = "#ffffff"; // inr dot color
+        var dotColor2 = "#ffffff"; // inr dot color
+        var arccolor1 = "#ff0000"; // arc color
+        var arccolor2 = "#FF4000"; // arc color
+        var squares = []; // Array to hold squares
+
+         //---------------------SPOOLING SQUARES-----------------------//
+
+
+        const rectWidth70 = 170;  // Width of the large rectangle (updated to 70)
+        const rectHeight70 = 66;  // Height of the large rectangle (updated to 70)
+        const largeRectY = 200 - rectHeight70; // Position of the large rectangle (bottom aligned)
+         
+        function updateSpoolColors() {
+            colors = [arccolor1, dotColor1, arccolor2, dotColor2];  // Dynamically set the colors
+        }
+
+        function drawspool() {
+            updateSpoolColors();  // Update colors
+        }
+         
+
+        // Adjustable properties
+        var speed70 = 2; // Speed of spooling rectangles
+        var size70 = 5; // Width of the spooling rectangles
+
+        // Array to hold the spooling rectangles
+        let spoolingRects = [];
+        
+        // Timer variable to control spawn interval
+        let spawnTimer = 0;
+        var spawnInterval = 10; // Interval (in frames) between spawning new rectangles
+
+        // Variable to keep track of which color to use next
+        let colorIndex = [];
+
+        // Main loop for drawing
+        function draw70() {
+            ctx.clearRect(0, 150, rectWidth70, rectHeight70);
+
+            // Draw the large rectangle
+            ctx.fillStyle = '#000000';  // Color of the large rectangle
+            ctx.fillRect(0, largeRectY, rectWidth70, rectHeight70);
+            const colors = [arccolor1, dotColor1, arccolor2, dotColor2];
+
+            // Update and draw the spooling rectangles
+            for (let i = 0; i < spoolingRects.length; i++) {
+                const rect = spoolingRects[i];
+
+                // Update position of the rectangle
+                rect.x += rect.speed;
+
+                // Remove rectangles that have moved off the right edge
+                if (rect.x > rectWidth70 - rect.width) { // Ensure they stay within the 200px width
+                    spoolingRects.splice(i, 1);
+                    i--;
+                } else {
+                    ctx.fillStyle = rect.color;
+                    ctx.fillRect(rect.x, largeRectY, rect.width, rect.height);  // Keep them within the black rectangle bounds
+                }
+            }
+
+            // Update spawn timer
+            spawnTimer++;
+
+            // Add new spooling rectangles at fixed intervals
+            if (spawnTimer >= spawnInterval) {
+                spoolingRects.push({
+                    x: 0,  // Start position of the rectangle (left edge)
+                    width: size70,
+                    height: rectHeight70,  // Height of the small rectangles matches the large rectangle
+                    speed: speed70 / 5, // Use the updated speed variable
+                    color: colors[colorIndex] // Use the current color in order
+                });
+
+                // Update color index to use the next color in the array
+                colorIndex = (colorIndex + 1) % colors.length;
+
+                spawnTimer = 0; // Reset the timer
+            }
+
+            // Request next animation frame
+            requestAnimationFrame(draw70);
+        }
+
+        // Start the drawing loop
+        draw70();
+         
+
+
+        //-----------------------TOP LEFT SQUARES GOING LEFT TO RIGHT------------//
+            
+        var rect1X11 = 0;
+        var rect1Y11 = 0;
+        var rect1Width11 = 180;
+        var rect1Height11 = 66;
+        var speed11 = 25;
+        var speed12 = speed11 + 20;
+         
+        function createSquare(yPosition) {
+            const colors = [arccolor1, dotColor1, arccolor2, dotColor2];
+            const square = {
+            x: rect1X11, // start from the left of the rectangle
+            y: yPosition, // fixed Y position for each line of squares
+            size: 15, // fixed size
+            color: colors[Math.floor(Math.random() * colors.length)], // random color from the array
+            speed: Math.random() * speed11+speed12, // random speed between 5 and 15
+            startTime: Date.now()
+            };
+            squares.push(square);
+        }
+  
+        function updateSquares() {
+            for (let i = 0; i < squares.length; i++) {
+            const square = squares[i];
+  
+            // Move the square to the right based on its speed
+            square.x += square.speed / 20;
+  
+            // Check if the square has reached the right edge of the rectangle (rect1)
+            if (square.x + square.size >= rect1X11 + rect1Width11) {
+            squares.splice(i, 1); // Remove the square if it reaches the edge
+            i--; // Adjust index after removal
+          }
+  
+            // Draw the square
+            ctx.fillStyle = square.color;
+            ctx.fillRect(square.x, square.y, square.size, square.size);
+            }
+        }
+  
+        function drawRectangles() {
+            // Clear the canvas before drawing each frame
+            ctx.clearRect(0, 0,185, 66);
+  
+            // Draw the stationary rectangle (200x100 at position 0,0)
+            ctx.fillStyle = 'black'; // Set rectangle color to black
+            ctx.fillRect(rect1X11, rect1Y11, rect1Width11, rect1Height11);
+  
+            // Update and draw the moving squares
+            updateSquares();
+  
+            // Request a new frame
+            requestAnimationFrame(drawRectangles);
+        }
+  
+        function startRandomIntervals() {
+            // Randomly create a square every 0.1 to 2 seconds for each of the four lines
+            setInterval(() => createSquare(4), Math.random() * 600+ 225);  // Line starting at y 7
+            setInterval(() => createSquare(21), Math.random() * 600 + 100);  // Line starting at y=32
+            setInterval(() => createSquare(36), Math.random() * 600 + 175);  // Line starting at y=57
+            setInterval(() => createSquare(50), Math.random() * 600 + 200);  // Line starting at y=82
+        }
+  
+            // Start random intervals and animation
+            startRandomIntervals();
+             drawRectangles();
+
+
+            //---------------------------DRAW DOTS SPINNING IN ARCS---------------//
+             
+            var dotRadius1 = 5; // inr dot size
+            var radius = 10; // diamter of inner dots 
+            var angle = 0; // Angle in radians (starts from 0)
+            var speed1 = 10; // inner dot speed rotating around
+
+
+         
+        function draw() {
+            ctx.clearRect(184, 0, 136, 200); // Clear canvas for new frame                
+
+            // Dot 1  
+            const x1 = 250 + radius * Math.cos(angle);
+            const y1 = 65 + radius * Math.sin(angle);
+            ctx.beginPath();
+            ctx.arc(x1, y1, dotRadius1, 0, 2 * Math.PI);
+            ctx.fillStyle = dotColor1;
+            ctx.fill();
+
+            // Dot 2  
+            var x2 = 250 + radius * Math.cos(angle + Math.PI);
+            var y2 = 65 + radius * Math.sin(angle + Math.PI);
+            ctx.beginPath();
+            ctx.arc(x2, y2, dotRadius1, 0, 2 * Math.PI);
+            ctx.fillStyle = dotColor2;
+            ctx.fill();
+
+            // Increment the angle for the next frame
+            angle += speed1 / 80;
+
+            requestAnimationFrame(draw); // Recursively call draw to create an animation
+        }
+        draw(); // Start drawing
+
+
+        //------------------------ARC GOING AROUND DOTS--------------------------------------------//
+            var radius1 = 30; // arc diamters from center
+            var arcLength = 1; // arc length greater makes them complete full circle
+            var speed2 = 20; // arc speed rotation 
+            var angle1 = 0; // Angle   (starts from 0)  
+
+
+        function drawArc(angle1) {            
+           
+            ctx.beginPath();
+            ctx.arc(250, 65, radius1, angle1, angle1 + arcLength / 10); // Use hardcoded arc length here
+            ctx.lineWidth = 15;
+            ctx.strokeStyle = arccolor1;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(250, 65, radius1, angle1 + Math.PI, angle1 + Math.PI + arcLength / 10); // Use hardcoded arc length here
+            ctx.lineWidth = 15;
+            ctx.strokeStyle = arccolor2;
+            ctx.stroke();
+        }
+
+        function animate() {
+            drawArc(angle1);
+            angle1 += speed2 / 100; // Adjust the speed of the spinning
+            requestAnimationFrame(animate); // Keep animating
+        }
+        animate();
+
+        //-----------------------------solid squares--------------------------------------------//
+         
+        function drawsolidsquares() {
+           ctx.fillStyle = dotColor1;
+           ctx.fillRect(0, 72, 42, 25);
+
+           ctx.fillStyle = arccolor1;
+           ctx.fillRect(45, 72, 42, 25);
+
+           ctx.fillStyle = arccolor2;
+           ctx.fillRect(90, 72, 42, 25);
+
+           ctx.fillStyle = dotColor2;
+           ctx.fillRect(135, 72, 42, 25);  
+           requestAnimationFrame(drawsolidsquares); // Keep animating            
+        }
+        drawsolidsquares();
+
+        //---------------------------BOTTOM RIGHT BLINKING SQUARES----------------//
+        var rectWidth = 130;  // Width of each rectangle
+        var rectHeight = 55;  // Height of rectangles
+        var rectX = 185; // Centering the rectangle horizontally for random dots
+        var rectY = 140;      
+        var speedFactor = 1;
+        var colors = [dotColor1, dotColor2, arccolor1, arccolor2]
+        
+        class Dot {
+    constructor() {
+        this.x = Math.random() * rectWidth + rectX; // Initial position within the rectangle
+        this.y = Math.random() * rectHeight + rectY;
+        this.size = Math.random() * 7 + 0.25; // Random size for the square
+        this.colorIndex = Math.floor(Math.random() * colors.length); // Random color
+        this.speedX = Math.random() * 2 + 1; // Random horizontal speed (-1 to 1)
+        this.speedY = Math.random() * 2 + 1; // Random vertical speed (-1 to 1)
+        this.blinking = true;  // New property for controlling blink state
+        this.blinkInterval = 0;  // Interval counter for blinking effect
+    }
+
+    // Draw the square on the canvas
+    draw99() {
+        if (this.blinking) {
+            ctx.fillStyle = colors[this.colorIndex];
+            ctx.fillRect(this.x, this.y, this.size, this.size);  
+        }
+    }
+
+    // Update the position of the square
+    update99() {
+        // Use the speedFactor to control the speed more directly
+        this.x += this.speedX * speedFactor / 20;  // Adjusted to use speedFactor directly
+        this.y += this.speedY * speedFactor / 20;  // Adjusted to use speedFactor directly
+
+        // If the square goes out of the smaller rectangle, make it bounce back
+        if (this.x <= rectX || this.x + this.size >= rectX + rectWidth) {
+            this.speedX = -this.speedX;
+            // Ensure the square doesn't get stuck at the edge
+            this.x = Math.max(rectX, Math.min(this.x, rectX + rectWidth - this.size));
+        }
+        if (this.y <= rectY || this.y + this.size >= rectY + rectHeight) {
+            this.speedY = -this.speedY;
+            // Ensure the square doesn't get stuck at the edge
+            this.y = Math.max(rectY, Math.min(this.y, rectY + rectHeight - this.size));
+        }
+
+        
+    }
+}
+
+// Array to hold all dots
+const dots = [];
+
+// Create some dots
+for (let i = 0; i < 50; i++) {
+    dots.push(new Dot());
+}
+
+// Animate the dots
+function animate99() {
+    ctx.clearRect(170, 131, 115, 70); // Clear the canvas
+
+    ctx.fillStyle = "rgba(0, 0, 0, .01)"; // Semi-transparent background for a fading effect
+    ctx.fillRect(rectX, rectY, rectWidth, rectHeight);
+
+    colors = [dotColor1, dotColor2, arccolor1, arccolor2];
+
+    // Update and draw each dot
+    dots.forEach((dot) => {
+        dot.update99();
+        dot.draw99();
+    });
+
+    requestAnimationFrame(animate99); // Call animate function to create a loop
+}
+
+// Start the animation
+animate99(); 
+
+
+    var xStart = 0; // Starting X position of sliding dots
+    var xEnd = 170; // Ending X position of sliding dots
+    var xPos = xStart; // Current X position
+    var direction = 1;
+    var speed88 = 5;
+    var color7 = "#ffffff"
+    
+    function sidetoside1() {
+    ctx.clearRect(0, 100, 200, 30); // Clear the canvas
+
+    // Draw the square at the current position
+    ctx.fillStyle = color7;
+    ctx.fillRect(xPos - 15, 230 / 2 - 15, 30, 30); // Draw a square of 30x30 centered at (xPos, 230/2)
+}
+
+function updatePosition1() {
+    // Move the square
+    xPos += speed88 * direction;
+
+    // If the square reaches the end position, change direction
+    if (xPos >= xEnd || xPos <= xStart) {
+        direction *= -1;
+    }
+    // Redraw the square with the updated position
+    sidetoside1();
+}     
+
+// Start the animation
+setInterval(updatePosition1, 10); // Update every 10 milliseconds
+
+
+    
+         
+</script>
+</body>
+  

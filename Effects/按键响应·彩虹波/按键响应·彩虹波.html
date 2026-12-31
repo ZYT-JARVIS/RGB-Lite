@@ -1,0 +1,68 @@
+<head>
+  <title>按键响应·彩虹波</title>
+  <meta description="Rainbow wave with pulse on keypresses."/>
+  <meta publisher="Matt Gilg" />
+
+
+  <meta property="speed" label="Rainbow Speed" type="number" min="1" max="10" default="1">
+  <meta property="vertical" label="Vertical" type="boolean" default="0">
+  <meta property="pulse" label="Pulse On Keypress" type="boolean" default="1">
+</head>
+
+<body style="margin: 0; padding: 0;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  console.clear();
+
+  // Get the canvas element from the DOM
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");  
+  var width = 320;
+  var height = 200;
+  var hue = 1; 
+  var intensity = 50;  
+  var pulse = false;
+
+  function drawVertical()
+  {
+    for (var iIdx = 0; iIdx < height; iIdx++)
+    {
+      var lhue = iIdx * 1;
+      ctx.fillStyle = 'hsl('+ (lhue - hue) % 360 + ', 100%, '+intensity+'%)';
+      ctx.fillRect(0, iIdx, width, 1);
+    }
+  }
+
+  function drawHorizontal()
+  {
+    for (var iIdx = 0; iIdx < width; iIdx++)
+      { 
+        ctx.fillStyle = 'hsl('+ (iIdx - hue) % 360 + ', 100%, '+intensity+'%)';
+        ctx.fillRect(iIdx, 0, 1, height);
+      }
+  }
+
+  function onCanvasTapped(x, y)
+  {
+	  if (pulse)
+	  {	 
+      intensity = 100;
+	  }
+  }
+
+  function loop() 
+  {
+    if (vertical) { drawVertical(); }
+    else { drawHorizontal(); }
+    
+    hue+=speed;
+    intensity-=5;
+    if (intensity < 50) { intensity = 50; }
+    if (hue > 360) { hue %= 360; }
+  }
+
+  setInterval(loop, 20);
+
+</script>

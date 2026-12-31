@@ -1,0 +1,229 @@
+<head>
+  <title>Breathing Ripples</title>
+  <meta description="五颜六色的波纹，流出来又流回来." />
+  <meta publisher="SignalRGB，言之" />
+  <meta
+    property="bg_mode"
+    label="背景模式"
+    type="combobox"
+    values="Static,Color Cycle"
+    default="Static"
+  />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#005965"
+  />
+  <meta
+    property="fore_mode"
+    label="Circle Mode"
+    type="combobox"
+    values="Static,Color Cycle,Rainbow"
+    default="Static"
+  />
+  <meta
+    property="foreColor"
+    label="Circle Color"
+    type="color"
+    min="0"
+    max="360"
+    default="#05ffdc"
+  />
+  <meta
+    property="iWaveWidth"
+    label="Wave Width"
+    type="number"
+    min="1"
+    max="100"
+    default="30"
+  />
+  <meta
+    property="iSpeed"
+    label="Wave Speed"
+    type="number"
+    min="0"
+    max="100"
+    default="11"
+  />
+  <meta
+    property="iWaveCount"
+    label="Number of waves"
+    type="number"
+    min="1"
+    max="10"
+    default="3"
+  />
+  <meta
+    property="enableTap"
+    label="Keypress"
+    type="boolean"
+    min="0"
+    max="1"
+    default="1"
+  />
+  <meta
+    property="randomPos"
+    label="Random position"
+    type="boolean"
+    min="0"
+    max="1"
+    default="1"
+  />
+</head>
+
+<body style="margin: 0; padding: 0; background: #222">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  //engine.
+  console.clear();
+
+  // Get the canvas element from the DOM
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var hue = 1;
+  var intensity = 50;
+  var pulse = false;
+  var orbs = [];
+  var waveRainbow = true;
+
+  
+  function hexToHSL(H) {
+    // Convert hex to RGB first
+    let r = 0, g = 0, b = 0;
+    if (H.length == 4) {
+      r = "0x" + H[1] + H[1];
+      g = "0x" + H[2] + H[2];
+    b = "0x" + H[3] + H[3];
+  } else if (H.length == 7) {
+    r = "0x" + H[1] + H[2];
+    g = "0x" + H[3] + H[4];
+    b = "0x" + H[5] + H[6];
+  }
+  // Then to HSL
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  let cmin = Math.min(r,g,b),
+  cmax = Math.max(r,g,b),
+  delta = cmax - cmin,
+  h = 0,
+      s = 0,
+      l = 0;
+
+      if (delta == 0)
+    h = 0;
+    else if (cmax == r)
+    h = ((g - b) / delta) % 6;
+    else if (cmax == g)
+    h = (b - r) / delta + 2;
+    else
+    h = (r - g) / delta + 4;
+    
+    h = Math.round(h * 60);
+    
+    if (h < 0)
+    h += 360;
+    
+    l = (cmax + cmin) / 2;
+    s = delta == 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+    s = +(s * 100).toFixed(1);
+    l = +(l * 100).toFixed(1);
+    
+    return [h, s, l];
+  }
+
+  function Droplet(x, y) {
+    this.x = x;
+    this.y = y;
+    this.size = 3;
+    this.vel = 4;
+    this.lifetime = 2; // Frames.
+    this.hue = 0;
+    this.max = Math.random() * 200 + 200;
+    this.randHue = Math.random() * 360;
+  }
+
+  Droplet.prototype.draw = function () {
+    ctx.beginPath();
+    ctx.lineWidth = iWaveWidth;
+    var frontColor = hexToHSL(foreColor)
+    if (fore_mode == "Static"){
+      ctx.strokeStyle = foreColor
+    } else if (fore_mode == "Color Cycle"){
+      ctx.strokeStyle = `hsl(${this.hue}, ${frontColor[1]}%, ${frontColor[2]}%)`
+      this.hue += iSpeed / 10;
+    } else if (fore_mode == "Rainbow"){
+      ctx.strokeStyle = `hsl(${this.randHue}, ${frontColor[1]}%, ${frontColor[2]}%)`
+    } else {
+      ctx.strokeStyle = `hsl(${this.x + this.y}, ${frontColor[1]}%, ${frontColor[2]}%)`
+    }
+    try {
+      ctx.arc(this.x, this.y, this.size, 0, 2 * Math.PI);
+    } catch {}
+    ctx.stroke();
+  };
+
+  Droplet.prototype.update = function () {
+    if (this.size > this.max) {
+      this.lifetime = 1;
+    }
+    if (this.lifetime == 1 && this.size < 1) {
+      this.lifetime = 0;
+    }
+    if (this.lifetime == 1) {
+      this.size -= iSpeed / 10;
+    } else {
+      this.size += iSpeed / 10;
+    }
+  };
+
+  function onCanvasTapped(x, y) {
+    if (enableTap) {
+      console.log("HERE " + Date.now());
+      var orb = new Droplet(x, y);
+      orbs.push(orb);
+    }
+  }
+
+  var bgCycle = 0;
+  function loop() {
+    if(bg_mode == "Static"){
+      ctx.fillStyle = bgColor; //"hsl("+iHue+", 100%, 50%)";
+    } else if (bg_mode == "Color Cycle"){
+      var backColor = hexToHSL(bgColor)
+      ctx.fillStyle = `hsl(${bgCycle}, ${backColor[1]}%, ${backColor[2]}%)`;
+      bgCycle < 360 ? bgCycle++ : bgCycle = 0;
+    }
+    ctx.fillRect(0, 0, width, height);
+    if (orbs.length > iWaveCount && !enableTap) {
+      orbs.length = iWaveCount;
+    }
+
+    if (orbs.length < iWaveCount) {
+      if (randomPos) {
+        orbs.push(new Droplet(Math.random() * 320, Math.random() * 200));
+      } else {
+        orbs.push(new Droplet(160, 100));
+      }
+    }
+
+    for (i = 0; i < orbs.length; i++) {
+      orbs[i].draw();
+      orbs[i].update();
+      if (orbs[i].lifetime <= 0) {
+        orbs.splice(i, 1);
+      }
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+</script>

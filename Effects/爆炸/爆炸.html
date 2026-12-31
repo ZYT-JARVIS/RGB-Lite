@@ -1,0 +1,240 @@
+<head>
+  <title>爆炸</title>
+  <meta description="在你的整个设置中周期性的小爆发." />
+  <meta publisher="Alex Krastev，言之" />
+  <meta
+    property="bg"
+    label="背景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#00071a"
+  />
+  <meta
+    property="color_mode"
+    label="颜色模式"
+    type="combobox"
+    values="Single,Random,Rainbow"
+    default="Single"
+  />
+  <meta
+    property="fg"
+    label="色调"
+    type="hue"
+    min="0"
+    max="360"
+    default="190"
+  />
+  <meta
+    property="count"
+    label="数量"
+    type="number"
+    min="1"
+    max="20"
+    default="9"
+  />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="30"
+  />
+  <meta
+    property="spread"
+    label="扩散范围"
+    type="number"
+    min="1"
+    max="10"
+    default="6"
+  />
+  <meta
+    property="numParts"
+    label="爆炸数量"
+    type="number"
+    min="5"
+    max="50"
+    default="23"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var hue = 1;
+
+  var rainbow = [
+    "hsla(0,100%,50%",
+    "hsla(30,100%,50%",
+    "hsla(60,100%,50%",
+    "hsla(90,100%,50%",
+    "hsla(120,100%,50%",
+    "hsla(150,100%,50%",
+    "hsla(180,100%,50%",
+    "hsla(210,100%,50%",
+    "hsla(240,100%,50%",
+    "hsla(270,100%,50%",
+    "hsla(300,100%,50%",
+    "hsla(330,100%,50%",
+  ];
+
+  var effects = [];
+
+  function update() {
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 320, 200);
+
+    if (effects.length < count) {
+      effects.push(new Burst());
+    }
+
+    for (i = 0; i < effects.length; i++) {
+      effects[i].Draw();
+    }
+
+    for (j = 0; j < effects.length; j++) {
+      if (effects[j].IsFinished()) {
+        effects.splice(j, 1);
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  window.requestAnimationFrame(update);
+
+  function Burst() {
+    this.complete = false;
+    this.x = Math.random() * 320;
+    this.y = Math.random() * 200;
+    this.size = 1;
+    this.numParticles = Math.random() * 5 + (numParts - 5);
+    this.alpha = 255;
+    this.lifetime = Math.random() * 60 + 60;
+
+    this.randomColor = randomColor();
+    this.singleColor = Math.random() * 10 + fg;
+    this.rainbowColor = rainbow[Math.floor(Math.random() * rainbow.length)];
+
+    this.particlePos = [];
+    for (let i = 0; i < this.numParticles; i++) {
+      this.particlePos[i] = new Object();
+      this.particlePos[i].x = this.x;
+      this.particlePos[i].y = this.y;
+      this.particlePos[i].xVelocity =
+        Math.ceil(Math.random() * 5) * (Math.round(Math.random()) ? 1 : -1);
+      this.particlePos[i].yVelocity =
+        Math.ceil(Math.random() * 5) * (Math.round(Math.random()) ? 1 : -1);
+    }
+
+    this.Draw = function () {
+      if (color_mode == "Single") {
+        ctx.fillStyle =
+          "hsla(" + this.singleColor + ",100%, 50%," + this.alpha / 255 + ")";
+      } else if (color_mode == "Random") {
+        ctx.fillStyle = this.randomColor + "," + this.alpha / 255 + ")";
+      } else {
+        ctx.fillStyle = this.rainbowColor + "," + this.alpha / 255 + ")";
+      }
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      for (let i = 0; i < this.numParticles; i++) {
+        ctx.arc(
+          this.particlePos[i].x,
+          this.particlePos[i].y,
+          7,
+          0,
+          2 * Math.PI
+        );
+        if (speed > 0) {
+          this.particlePos[i].x +=
+            this.particlePos[i].xVelocity / (11 - spread);
+          this.particlePos[i].y +=
+            this.particlePos[i].yVelocity / (11 - spread);
+        }
+      }
+      ctx.fill();
+
+      if (this.size > 45) {
+        this.alpha -= 10;
+      }
+
+      if (speed > 0) {
+        this.size += speed / 25;
+      } else {
+      }
+    };
+
+    this.IsFinished = function () {
+      if (this.size > this.lifetime) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  const randomColor = (() => {
+    "use strict";
+
+    const randomInt = (min, max) => {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    };
+
+    return () => {
+      var h = randomInt(0, 360);
+      var s = randomInt(42, 98);
+      var l = randomInt(40, 90);
+      return `hsl(${h},${s}%,${l}%`;
+    };
+  })();
+
+  function hexToHSL(H,L) {
+    // Convert hex to RGB first
+    let r = 0,
+      g = 0,
+      b = 0;
+    if (H.length == 4) {
+      r = "0x" + H[1] + H[1];
+      g = "0x" + H[2] + H[2];
+      b = "0x" + H[3] + H[3];
+    } else if (H.length == 7) {
+      r = "0x" + H[1] + H[2];
+      g = "0x" + H[3] + H[4];
+      b = "0x" + H[5] + H[6];
+    }
+    // Then to HSL
+    r /= 255;
+    g /= 255;
+    b /= 255;
+    let cmin = Math.min(r, g, b),
+      cmax = Math.max(r, g, b),
+      delta = cmax - cmin,
+      h = 0,
+      s = 0,
+      l = 0;
+
+    if (delta == 0) h = 0;
+    else if (cmax == r) h = ((g - b) / delta) % 6;
+    else if (cmax == g) h = (b - r) / delta + 2;
+    else h = (r - g) / delta + 4;
+
+    h = Math.round(h * 60);
+
+    if (h < 0) h += 360;
+
+    l = (cmax + cmin) / 2;
+    s = delta == 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+    s = +(s * 100).toFixed(1);
+    l = +(l * 100).toFixed(1);
+
+    return "hsl(" + h + "," + s + "%," + L + "%)";
+  }
+</script>

@@ -1,0 +1,3967 @@
+<head>
+  <title>Apex Legends</title>
+  <meta description="Meters and ambiance for Apex Legends." />
+  <meta publisher="SignalRGB" />
+  <meta property="character" label="Legends" type="combobox"
+    values="Ash,Bangalore,Bloodhound,Catalyst,Caustic,Crypto,Fuse,Gibraltar,Horizon,Lifeline,Loba,Mad Maggie,Mirage,NewCastle,Octane,Pathfinder,Rampart,Revenant,Seer,Valkyrie,Vantage,Wattson,Wraith"
+    default="Vantage" />
+
+  <meta property="keyScrenBrightness" label="Brightness" type="number" min="0" max="100" default="100" />
+  <meta property="adjToggle" label="Adjustment Toggle (turn off in-game)"
+    tooltip="When this is enabled you will be able to see the health and shieldbar, with the sliders below you can place the hud bars where they are visible on you keyboard, dont forget to turn off when playing the game"
+    type="boolean" default="0" />
+  <meta property="enableHealth" label="Health effects" type="boolean" default="1" />
+  <meta property="HealthBarX" label="HealthBarX" type="number" min="0" max="320" default="0" />
+  <meta property="HealthBarY" label="HealthBarY" type="number" min="0" max="200" default="50" />
+  <meta property="HealthBarWidth" label="HealthBarWidth" type="number" min="0" max="320" default="320" />
+  <meta property="HealthBarHeight" label="HealthBarHeight" type="number" min="0" max="200" default="30" />
+  <meta property="enableShield" label="Shield effects" type="boolean" default="1" />
+  <meta property="ShieldBarX" label="ShieldBarX" type="number" min="0" max="320" default="0" />
+  <meta property="ShieldBarY" label="ShieldBarY" type="number" min="0" max="200" default="80" />
+  <meta property="ShieldBarWidth" label="ShieldBarWidth" type="number" min="0" max="320" default="320" />
+  <meta property="ShieldBarHeight" label="ShieldBarHeight" type="number" min="0" max="200" default="30" />
+  <meta property="effectHex" label="Legends Select Color" type="color" min="0" max="360" default="#efff00" />
+  <meta property="enableUlt" label="Ult effects" type="boolean" default="1" />
+  <meta property="enableQ" label="Q effects" type="boolean" default="1" />
+  <meta property="enableVD" label="Victory/Defeat effects" type="boolean" default="1" />
+  <meta property="enableStorm" label="Storm effects" type="boolean" default="1" />
+  <meta property="enableDrop" label="Dropship effects" type="boolean" default="1" />
+  <meta property="enableTeam" label="Teammate Death effect" type="boolean" default="1" />
+  <meta property="enableMenu" label="Menu effects" type="boolean" default="1" />
+  <meta property="enableRevive" label="Revive effects" type="boolean" default="1" />
+  <meta property="enableSyringe" label="Syringe effects" type="boolean" default="1" />
+  <meta property="enablePhoenix" label="Phoenix Kit effects" type="boolean" default="1" />
+
+
+  <meta meter="check" tags="apex,VLC" type="linear" x="0.2668" y="0.9583" width="0.0003" height=".0001" h="0-360"
+    s="0-25" l="50-100">
+  <!-- hsl - 0-360, 0-15, 70-100 -->
+  <resolution size="5120x1440" x="0.1195" y="0.912" width="0.0005" height=".0001" />
+  <resolution size="3840x1080" x="0.1195" y="0.912" width="0.0005" height=".0001" />
+  <resolution size="3440x1440" x="0.199" y="0.9597" width="0.002" height=".0001" />
+  <resolution size="1920x1200" x="0.2643" y="0.9648" width="0.003" height=".0001" />
+  <resolution size="1680x1050" x="0.2643" y="0.9648" width="0.003" height=".0001" />
+  <resolution size="1440x900" x="0.2646" y="0.9644" width="0.003" height=".0001" />
+  <resolution size="1280x800" x="0.2636" y="0.9663" width="0.003" height=".0001" />
+  <resolution size="1280x768" x="0.2641" y="0.9635" width="0.003" height=".0001" />
+  </meta>
+
+  <meta meter="cyrp" tags="apex,VLC" type="area" x="0.4932" y="0.9065" height="0.0028" width="0.0036" h="135-140"
+    s="40-50" l="89-95">
+  <resolution size="5120x1440" x="0.5003" y="0.908" width="0.0005" height=".0001" />
+  <resolution size="3840x1080" x="0.5003" y="0.908" width="0.0005" height=".0001" />
+  <resolution size="3440x1440" x="0.5" y="0.9035" width="0.0036" height="0.0028" />
+  <resolution size="1920x1200" x="0.4953" y="0.9065" height="0.0025" width="0.0115" />
+  <resolution size="1680x1050" x="0.4953" y="0.9065" height="0.0025" width="0.0115" />
+  <resolution size="1440x900" x="0.4953" y="0.9065" height="0.0025" width="0.0115" />
+  <resolution size="1280x800" x="0.4953" y="0.9065" height="0.0025" width="0.0115" />
+  <resolution size="1280x768" x="0.4953" y="0.9065" height="0.0025" width="0.0115" />
+  </meta>
+
+  <meta meter="InGameOrange" tags="VLC,process,photos" type="area" x="0.0442" y="0.9403" width="0.0005" height="0.0005"
+    h="0-360" s="40-100" l="30-100">
+    <resolution size="5120x1440" x="0.0211" y="0.9352" width="0.0005" height=".0001" />
+  <resolution size="3840x1080" x="0.0211" y="0.9352" width="0.0005" height=".0001" />
+  <resolution size="3440x1440" x="0.0320" y="0.9375" width="0.0025" height="0.012" />
+  </meta>
+
+  <meta meter="WhiteInGame" tags="VLC,process" type="area" x="0.7465" y="0.9660" width="0.00025" height="0.0007"
+    h="0-360" s="0-30" l="50-100">
+    <resolution size="5120x1440" x="0.8820" y="0.937" width="0.0005" height=".0001" />
+  <resolution size="3840x1080" x="0.8820" y="0.937" width="0.0005" height=".0001" />
+  <resolution size="3440x1440" x="0.8108" y="0.9653" width="0.00009" height="0.0021" />
+  </meta>
+
+  <meta meter="ultCheck" tags="apex,VLC" type="colormean" x="0.4818" y="0.9415" width="0.0359" height=".0001">
+  <resolution size="5120x1440" x="0.4841" y="0.9306" width="0.0005" height=".0001" />
+  <resolution size="3840x1080" x="0.4841" y="0.9306" width="0.0005" height=".0001" />
+  <resolution size="3440x1440" x="0.4959" y="0.848" width="0.0015" height=".0001" />
+  <resolution size="1920x1200" x="0.4953" y="0.8638" width="0.0099" height=".0001" />
+  <resolution size="1680x1050" x="0.4953" y="0.8638" width="0.0099" height=".0001" />
+  <resolution size="1440x900" x="0.4953" y="0.8638" width="0.0099" height=".0001" />
+  <resolution size="1280x800" x="0.4953" y="0.8638" width="0.0099" height=".0001" />
+  <resolution size="1280x768" x="0.4948" y="0.8583" width="0.0099" height=".0001" />
+  </meta>
+
+  <meta meter="greyZ" tags="apex,VLC" type="area" x="0.4938" y="0.8444" height="0.00009" width="0.0119" h="0-360"
+    s="0-20" l="70-100">
+    <resolution size="5120x1440" x="0.4979" y="0.8436" width="0.0005" height=".0001" />
+  <resolution size="3840x1080" x="0.4979" y="0.8436" width="0.0005" height=".0001" />
+  <resolution size="3440x1440" x="0.4962" y="0.8444" width="0.009" height="0.00009" />
+  <resolution size="1920x1200" x="0.4962" y="0.8444" width="0.009" height="0.00009" />
+  <resolution size="1680x1050" x="0.4948" y="0.8592" height="0.0019" width="0.0109" />
+  <resolution size="1440x900" x="0.4948" y="0.8592" height="0.0019" width="0.0109" />
+  <resolution size="1280x800" x="0.4948" y="0.8592" height="0.0019" width="0.0109" />
+  <resolution size="1280x768" x="0.4938" y="0.8528" height="0.0019" width="0.0109" />
+  </meta>
+
+
+  <meta meter="ultCol" tags="apex,VLC" type="colormean" x="0.4949" y="0.8521" width="0.0098" height="0.0028">
+  <resolution size="5120x1440" x="0.4984" y="0.8528" width="0.0005" height=".0001" />
+  <resolution size="3840x1080" x="0.4984" y="0.8528" width="0.0005" height=".0001" />
+  <resolution size="3440x1440" x="0.4971" y="0.8521" width="0.0023" height="0.0001" />
+  </meta>
+
+  <meta meter="whiteVal" tags="apex,VLC" type="area" x="0.4863" y="0.8771" width="0.0285" height="0.0472" h="0-360"
+    s="0-20" l="80-100">
+    <resolution size="5120x1440" x="0.4930" y="0.8778" width="0.0141" height="0.015" />
+  <resolution size="3840x1080" x="0.4930" y="0.8778" width="0.0141" height="0.015" />
+  <resolution size="3440x1440" x="0.4910" y="0.8813" width="0.0180" height="0.0403" />
+  </meta>
+
+  <meta meter="confirm" tags="apex,VLC" x=".875" y=".6759" width=".0001" height=".0001" h="0-360" s="0-20" l="90-100"
+    type="linear">
+    <resolution size="5120x1440" x="0.6901" y="0.6954" width="0.0005" height="0.0001" />
+  <resolution size="3840x1080" x="0.6901" y="0.6954" width="0.0005" height="0.0001" />
+  <resolution size="3440x1440" x="0.5881" y="0.6583" width="0.0001" height=".0001" />
+  <resolution size="1920x1200" x=".6185" y=".6429" width=".0001" height=".0001" />
+  <resolution size="1680x1050" x=".6185" y=".6429" width=".0001" height=".0001" />
+  <resolution size="1440x900" x=".6188" y=".6422" width=".0001" height=".0001" />
+  <resolution size="1280x800" x=".6195" y=".6425" width=".0001" height=".0001" />
+  <resolution size="1280x768" x=".6188" y=".6484" width=".0001" height=".0001" />
+  </meta>
+  <meta meter="reviveConfirm" tags="apex,VLC" x=".875" y=".6759" width=".0001" height=".0001" h="60-95" s="60-100"
+    l="50-100" type="linear">
+    <resolution size="5120x1440" x="0.6901" y="0.6954" width="0.0005" height="0.0001" />
+  <resolution size="3840x1080" x="0.6901" y="0.6954" width="0.0005" height="0.0001" />
+  <resolution size="3440x1440" x="0.5881" y="0.6583" width="0.0001" height=".0001" />
+  <resolution size="1920x1200" x=".6185" y=".6429" width=".0001" height=".0001" />
+  <resolution size="1680x1050" x=".6185" y=".6429" width=".0001" height=".0001" />
+  <resolution size="1440x900" x=".6188" y=".6422" width=".0001" height=".0001" />
+  <resolution size="1280x800" x=".6195" y=".6425" width=".0001" height=".0001" />
+  <resolution size="1280x768" x=".6188" y=".6484" width=".0001" height=".0001" />
+  </meta>
+
+  <meta meter="health" tags="apex,VLC" x=".0932" y=".937" width=".119" height=".0001" h="0-360" s="0-40" l="90-100"
+    type="linear">
+    <resolution size="5120x1440" x="0.0466" y="0.9388" width="0.0599" height="0.0001" />
+  <resolution size="3840x1080" x="0.0466" y="0.9388" width="0.0599" height="0.0001" />
+  <resolution size="3440x1440" x="0.0692" y="0.9417" width=".0913" height=".0001" />
+  <resolution size="1920x1200" x=".0927" y=".9426" width=".1208" height=".0001" />
+  <resolution size="1680x1050" x=".0927" y=".9426" width=".1208" height=".0001" />
+  <resolution size="1440x900" x=".0927" y=".9426" width=".1208" height=".0001" />
+  <resolution size="1280x800" x=".0927" y=".9426" width=".1208" height=".0001" />
+  <resolution size="1280x768" x=".0927" y=".9426" width=".1208" height=".0001" />
+  </meta>
+  <meta meter="loba2" tags="apex,VLC" type="area" x="0.6068" y="0.6556" height="0.0019" width="0.0005" h="25-30"
+    s="85-95" l="95-100">
+    <resolution size="5120x1440" x="0.5539" y="0.6528" width="0.0005" height="0.0001" />
+  <resolution size="3840x1080" x="0.5539" y="0.6528" width="0.0005" height="0.0001" />
+  <resolution size="3440x1440" x="0.58" y="0.6514" width="0.0025" height="0.0001" />
+  <resolution size="1920x1200" x="0.6078" y="0.6888" height="0.0019" width="0.0005" />
+  <resolution size="1680x1050" x="0.6078" y="0.6888" height="0.0019" width="0.0005" />
+  <resolution size="1440x900" x="0.6078" y="0.6888" height="0.0019" width="0.0005" />
+  <resolution size="1280x800" x="0.6078" y="0.6888" height="0.0019" width="0.0005" />
+  <resolution size="1280x768" x="0.607" y="0.6745" height="0.0019" width="0.0005" />
+  </meta>
+  <meta meter="mini" tags="apex,VLC" type="area" x="0.8755" y="0.9667" height="0.00037" width="0.00031" h="295-300"
+    s="57-100" l="60-65">
+    <resolution size="5120x1440" x="0.9372" y="0.9648" width="0.0005" height="0.0001" />
+  <resolution size="3840x1080" x="0.9372" y="0.9648" width="0.0005" height="0.0001" />
+  <resolution size="3440x1440" x="0.9116" y="0.9639" width="0.0025" height="0.0001" />
+  <resolution size="1920x1200" x="0.8727" y="0.9622" height="0.00037" width="0.00031" />
+  <resolution size="1680x1050" x="0.8727" y="0.9622" height="0.00037" width="0.00031" />
+  <resolution size="1440x900" x="0.8727" y="0.9622" height="0.00037" width="0.00031" />
+  <resolution size="1280x800" x="0.8727" y="0.9622" height="0.00037" width="0.00031" />
+  <resolution size="1280x768" x="0.8727" y="0.965" height="0.00037" width="0.00031" />
+  </meta>
+  <meta meter="osdEsc" tags="apex,VLC" x=".0354" y=".960" width=".02" height=".0001" h="0-360" s="0-10" l="80-100"
+    type="linear">
+  <resolution size="3440x1440" x="0.0279" y="0.9597" width=".015" height=".0001" />
+  <resolution size="1680x1050" x=".0387" y=".9638" width=".0175" height=".0001" />
+  <resolution size="1680x1050" x=".0387" y=".9638" width=".0175" height=".0001" />
+  <resolution size="1440x900" x=".0389" y=".9633" width=".0175" height=".0001" />
+  <resolution size="1280x800" x=".0383" y=".964" width=".0175" height=".0001" />
+  <resolution size="1280x768" x=".0383" y=".9635" width=".0175" height=".0001" />
+  </meta>
+  <meta meter="phoenixKit" tags="apex,VLC" x=".6989" y=".6925" width=".13" height=".0001" h="270-280" s="40-90"
+    l="0-100" type="linear">
+    <resolution size="5120x1440" x="0.6005" y="0.6926" width="0.0727" height="0.0001" />
+  <resolution size="3840x1080" x="0.6005" y="0.6926" width="0.0727" height="0.0001" />
+  <resolution size="3440x1440" x="0.6474" y="0.6924" width=".10" height=".0001" />
+  <resolution size="1920x1200" x=".6974" y=".675" width=".1484" height=".0001" />
+  <resolution size="1680x1050" x=".6974" y=".675" width=".1484" height=".0001" />
+  <resolution size="1440x900" x=".6974" y=".675" width=".1484" height=".0001" />
+  <resolution size="1280x800" x=".6974" y=".675" width=".1484" height=".0001" />
+  <resolution size="1280x768" x=".6984" y=".6815" width=".1484" height=".0001" />
+  </meta>
+  <meta meter="q" tags="apex,VLC" type="area" x="0.2910" y="0.9063" width="0.00001" height="0.000001" h="0-360" s="0-15"
+    l="50-90">
+    <resolution size="5120x1440" x="0.1477" y="0.9278" width="0.0005" height="0.0001" />
+  <resolution size="3840x1080" x="0.1477" y="0.9278" width="0.0005" height="0.0001" />
+  <resolution size="3440x1440" x="0.2390" y="0.9604" width="0.0015" height="0.0014" />
+  <resolution size="1920x1200" x="0.3203" y="0.9638" height="0.00009" width="0.00026" />
+  <resolution size="1680x1050" x="0.3203" y="0.9638" height="0.00009" width="0.00026" />
+  <resolution size="1440x900" x="0.3203" y="0.9638" height="0.00009" width="0.00026" />
+  <resolution size="1280x800" x="0.3203" y="0.9638" height="0.00009" width="0.00026" />
+  <resolution size="1280x768" x="0.3203" y="0.9611" height="0.00009" width="0.00026" />
+  </meta>
+  <meta meter="q1" tags="apex,VLC" type="area" x=" 0.3352" y="0.9268" width="0.0020" height="0.0014" h="20-60"
+    s="50-100" l="70-100">
+    <resolution size="5120x1440" x="0.1674" y="0.924" width="0.0005" height="0.0001" />
+  <resolution size="3840x1080" x="0.1674" y="0.924" width="0.0005" height="0.0001" />
+  <resolution size="3440x1440" x="0.2439" y="0.9035" width="0.0009" height="0.0028" />
+  <resolution size="1920x1200" x="0.3348" y="0.9319" width="0.0023" height="0.0042" />
+  <resolution size="1680x1050" x="0.3348" y="0.9319" width="0.0023" height="0.0042" />
+  <resolution size="1440x900" x="0.3348" y="0.9319" width="0.0023" height="0.0042" />
+  <resolution size="1280x800" x="0.3348" y="0.9319" width="0.0023" height="0.0042" />
+  <resolution size="1280x768" x="0.3271" y="0.9056" height="0.00056" width="0.00021" />
+  </meta>
+  <meta meter="q2" tags="apex,VLC" type="area" x="0.3326" y="0.9160" width="0.0016" height="0.0021" h="30-60" s="70-100"
+    l="70-100">
+    <resolution size="5120x1440" x="0.1656" y="0.9138" width="0.0005" height="0.0001" />
+  <resolution size="3840x1080" x="0.1656" y="0.9138" width="0.0005" height="0.0001" />
+  <resolution size="3440x1440" x="0.2473" y="0.9167" width="0.0009" height="0.0007" />
+  <resolution size="1920x1200" x="0.3309" y="0.9222" width="0.0023" height="0.0049" />
+  <resolution size="1680x1050" x="0.3309" y="0.9222" width="0.0023" height="0.0049" />
+  <resolution size="1440x900" x="0.3309" y="0.9222" width="0.0023" height="0.0049" />
+  <resolution size="1280x800" x="0.3309" y="0.9222" width="0.0023" height="0.0049" />
+  <resolution size="1280x768" x="0.3352" y="0.9284" height="0.0019" width="0.001" />
+  </meta>
+  <meta meter="q3" tags="apex,VLC" type="area" x=" 0.3295" y="0.9056" width="0.0010" height="0.0028" h="30-60"
+    s="70-100" l="70-100">
+    <resolution size="5120x1440" x="0.1641" y="0.9028" width="0.0005" height="0.0001" />
+  <resolution size="3840x1080" x="0.1641" y="0.9028" width="0.0005" height="0.0001" />
+  <resolution size="3440x1440" x="0.2488" y="0.9243" width="0.0009" height="0.0021" />
+  <resolution size="1920x1200" x="0.3273" y="0.9132" width="0.0020" height="0.0028" />
+  <resolution size="1680x1050" x="0.3273" y="0.9132" width="0.0020" height="0.0028" />
+  <resolution size="1440x900" x="0.3273" y="0.9132" width="0.0020" height="0.0028" />
+  <resolution size="1280x800" x="0.3273" y="0.9132" width="0.0020" height="0.0028" />
+  <resolution size="1280x768" x="0.3305" y="0.9141" height="0.00027" width="0.00021" />
+  </meta>
+  <meta meter="ShieldBar" tags="apex,VLC" x="0.0930" y="0.9263" width="0.1160" height="0.0042" h="0-360" s="65-100"
+    l="50-100" type="area">
+    <resolution size="5120x1440" x="0.0466" y="0.926" width="0.0589" height="0.0001" />
+  <resolution size="3840x1080" x="0.0466" y="0.926" width="0.0589" height="0.0001" />
+  <resolution size="3440x1440" x="0.0689" y="0.9264" width=".0878" height=".0001" />
+  <resolution size="1920x1200" x=".0932" y=".9306" width=".1146" height=".0001" />
+  <resolution size="1680x1050" x=".0932" y=".9306" width=".1146" height=".0001" />
+  <resolution size="1440x900" x=".0932" y=".9306" width=".1146" height=".0001" />
+  <resolution size="1280x800" x=".0932" y=".9306" width=".1146" height=".0001" />
+  <resolution size="1280x768" x=".0932" y=".9306" width=".1146" height=".0001" />
+  </meta>
+
+  <meta meter="ShieldBarColor" tags="apex,VLC" x="0.0930" y="0.9243" width="0.0001" height="0.0001" type="colormean">
+  <resolution size="5120x1440" x="0.0466" y="0.926" width="0.0005" height="0.0001" />
+  <resolution size="3840x1080" x="0.0466" y="0.926" width="0.0005" height="0.0001" />
+  <resolution size="3440x1440" x="0.0689" y="0.9264" width=".0878" height=".0001" />
+  <resolution size="1920x1200" x="0.0949" y="0.9333" width="0.0023" height="0.0007" />
+  <resolution size="1680x1050" x="0.0949" y="0.9333" width="0.0023" height="0.0007" />
+  <resolution size="1440x900" x="0.0949" y="0.9333" width="0.0023" height="0.0007" />
+  <resolution size="1280x800" x="0.0949" y="0.9333" width="0.0023" height="0.0007" />
+  <resolution size="1280x768" x="0.0949" y="0.9333" width="0.0023" height="0.0007" />
+  </meta>
+
+  <meta meter="revive" tags="apex,VLC" x=".6989" y=".6925" width=".13" height=".0001" h="60-95" s="60-100" l="50-100"
+    type="linear">
+    <resolution size="5120x1440" x="0.6005" y="0.6926" width="0.0727" height="0.0001" />
+  <resolution size="3840x1080" x="0.6005" y="0.6926" width="0.0727" height="0.0001" />
+  <resolution size="3440x1440" x="0.6474" y="0.6924" width=".10" height=".0001" />
+  <resolution size="1920x1200" x=".6974" y=".675" width=".1484" height=".0001" />
+  <resolution size="1680x1050" x=".6974" y=".675" width=".1484" height=".0001" />
+  <resolution size="1440x900" x=".6974" y=".675" width=".1484" height=".0001" />
+  <resolution size="1280x800" x=".6974" y=".675" width=".1484" height=".0001" />
+  <resolution size="1280x768" x=".6984" y=".6815" width=".1484" height=".0001" />
+  </meta>
+
+  <meta meter="syringeCharge" tags="apex,VLC" x=".6989" y=".6925" width=".13" height=".0001" h="0-10" s="70-100"
+    l="0-100" type="linear">
+    <resolution size="5120x1440" x="0.6005" y="0.6926" width="0.0727" height="0.0001" />
+  <resolution size="3840x1080" x="0.6005" y="0.6926" width="0.0727" height="0.0001" />
+  <resolution size="3440x1440" x="0.6474" y="0.6924" width=".10" height=".0001" />
+  <resolution size="1920x1200" x=".6974" y=".675" width=".1484" height=".0001" />
+  <resolution size="1680x1050" x=".6974" y=".675" width=".1484" height=".0001" />
+  <resolution size="1440x900" x=".6974" y=".675" width=".1484" height=".0001" />
+  <resolution size="1280x800" x=".6974" y=".675" width=".1484" height=".0001" />
+  <resolution size="1280x768" x=".6984" y=".6815" width=".1484" height=".0001" />
+  </meta>
+
+  <meta meter="shieldCharge" tags="apex,VLC" x=".6989" y=".6925" width=".13" height=".0001" h="200-220" s="70-100"
+    l="0-100" type="linear">
+    <resolution size="5120x1440" x="0.6005" y="0.6926" width="0.0727" height="0.0001" />
+  <resolution size="3840x1080" x="0.6005" y="0.6926" width="0.0727" height="0.0001" />
+  <resolution size="3440x1440" x="0.6474" y="0.6924" width=".10" height=".0001" />
+  <resolution size="1920x1200" x=".6974" y=".675" width=".1484" height=".0001" />
+  <resolution size="1680x1050" x=".6974" y=".675" width=".1484" height=".0001" />
+  <resolution size="1440x900" x=".6974" y=".675" width=".1484" height=".0001" />
+  <resolution size="1280x800" x=".6974" y=".675" width=".1484" height=".0001" />
+  <resolution size="1280x768" x=".6984" y=".6815" width=".1484" height=".0001" />
+  </meta>
+
+  <meta meter="valkz" tags="apex,VLC" type="area" x="0.6885" y="0.3944" height="0.012" width="0.0026" h="145-155"
+    s="70-100" l="87-100">
+    <resolution size="5120x1440" x="0.5943" y="0.3908" width="0.0005" height="0.0001" />
+  <resolution size="3840x1080" x="0.5943" y="0.3908" width="0.0005" height="0.0001" />
+  <resolution size="3440x1440" x="0.6389" y="0.3868" width="0.006" height="0.012" />
+  <resolution size="1920x1200" x="0.6865" y="0.4028" height="0.012" width="0.0026" />
+  <resolution size="1680x1050" x="0.6865" y="0.4028" height="0.012" width="0.0026" />
+  <resolution size="1440x900" x="0.6865" y="0.4028" height="0.012" width="0.0026" />
+  <resolution size="1280x800" x="0.6865" y="0.4028" height="0.012" width="0.0026" />
+  <resolution size="1280x768" x="0.6865" y="0.4028" height="0.012" width="0.0026" />
+  </meta>
+
+  <meta meter="WhiteStormBar" tags="VLC,process" type="linear" x="0.0305" y="0.2924" width="0.1156" height="0.0000"
+    h="0-360" s="0-50" l="85-100">
+    <resolution size="5120x1440" x="0.0143" y="0.3065" width="0.0599" height="0.0001" />
+  <resolution size="3840x1080" x="0.0143" y="0.3065" width="0.0599" height="0.0001" />
+  <resolution size="3440x1440" x="0.0206" y="0.2924" width="0.0904" height="0.0000" />
+  <resolution size="1920x1200" x="0.0297" y="0.2633" width="0.1151" height="0.000" />
+  <resolution size="1680x1050" x="0.0297" y="0.2633" width="0.1151" height="0.000" />
+  <resolution size="1440x900" x="0.0297" y="0.2633" width="0.1151" height="0.000" />
+  <resolution size="1280x800" x="0.0297" y="0.2633" width="0.1151" height="0.000" />
+  </meta>
+
+  <meta meter="OrangeStormBar" tags="VLC,process" type="linear" x="0.031" y="0.2993" width="0.1156" height="0.0035"
+    h="0-360" s="30-100" l="9-90">
+    <resolution size="5120x1440" x="0.0141" y="0.2982" width="0.0589" height="0.0001" />
+  <resolution size="3840x1080" x="0.0141" y="0.2982" width="0.0589" height="0.0001" />
+  <resolution size="3440x1440" x="0.0209" y="0.2951" width="0.0898" height="0.0000" />
+  <resolution size="1920x1200" x="0.0297" y="0.2667" width="0.1151" height="0.0050" />
+  <resolution size="1680x1050" x="0.0297" y="0.2667" width="0.1151" height="0.0050" />
+  <resolution size="1440x900" x="0.0297" y="0.2667" width="0.1151" height="0.0050" />
+  <resolution size="1280x800" x="0.0297" y="0.2667" width="0.1151" height="0.0050" />
+  </meta>
+
+  <meta meter="SettingMenu" tags="VLC,process" type="area" x="0.9586" y="0.9049" width="0.0016" height="0.0007"
+    h="0-360" s="0-10" l="90-100">
+    <resolution size="5120x1440" x="0.7292" y="0.9038" width="0.0012" height="0.001" />
+  <resolution size="3840x1080" x="0.7292" y="0.9038" width="0.0012" height="0.001" />
+  <resolution size="3440x1440" x="0.8366" y="0.9083" width="0.0012" height="0.0028" />
+  </meta>
+
+  <meta meter="GreyInMenu" tags="VLC,process" type="area" x="0.8504" y="0.4861" width="0.0594" height="0.00001"
+    h="0-360" s="0-20" l="50-80">
+    <resolution size="5120x1440" x="0.6771" y="0.4888" width="0.0012" height="0.0001" />
+  <resolution size="3840x1080" x="0.6771" y="0.4888" width="0.0012" height="0.0001" />
+  <resolution size="3440x1440" x="0.7471" y="0.4854" width="0.001" height="0.0001" />
+  <resolution size="1920x1200" x="0.9453" y="0.9383" width="0.0271" height="0.0017" />
+  <resolution size="1680x1050" x="0.9453" y="0.9383" width="0.0271" height="0.0017" />
+  <resolution size="1440x900" x="0.9453" y="0.9383" width="0.0271" height="0.0017" />
+  <resolution size="1280x800" x="0.9453" y="0.9383" width="0.0271" height="0.0017" />
+
+  </meta>
+
+  <meta meter="YellowSelectMenu" tags="VLC,process" type="area"  x="0.9684" y="0.9910" width="0.0141" height="0.0069" h="50-70" s="90-100" l="40-100">
+    <resolution size="5120x1440" x="0.9932" y="0.9916" width="0.0029" height="0.0014" />
+  <resolution size="3840x1080" x="0.9932" y="0.9916" width="0.0029" height="0.0014" />
+  <resolution size="3440x1440" x="0.9933" y="0.9903" width="0.0012" height="0.0042" />
+  </meta>
+
+  <meta meter="InDropShipWhite" tags="VLC,process" type="area" x="0.4348" y="0.8271" width="0.1305" height="0.0028"
+    h="0-360" s="0-10" l="95-100">
+    <resolution size="5120x1440" x="0.4648" y="0.824" width="0.0012" height="0.0001" />
+  <resolution size="3840x1080" x="0.4648" y="0.824" width="0.0012" height="0.0001" />
+  <resolution size="3440x1440" x="0.4474" y="0.8250" width="0.0012" height="0.0021" />
+  <resolution size="1920x1200" x="0.4766" y="0.8420" width="0.0224" height="0.0025" />
+  <resolution size="1680x1050" x="0.4766" y="0.8420" width="0.0224" height="0.0025" />
+  <resolution size="1440x900" x="0.4766" y="0.8420" width="0.0224" height="0.0025" />
+  <resolution size="1280x800" x="0.4766" y="0.8420" width="0.0224" height="0.0025" />
+  </meta>
+
+  <meta meter="InDropShipOrange" tags="VLC,process" type="area" x="0.4340" y="0.8236" width="0.1305" height="0.0056"
+    h="7-27" s="83-100" l="43-100">
+    <resolution size="5120x1440" x="0.4648" y="0.824" width="0.0012" height="0.0001" />
+  <resolution size="3840x1080" x="0.4648" y="0.824" width="0.0012" height="0.0001" />
+  <resolution size="3440x1440" x="0.4474" y="0.8250" width="0.0012" height="0.0021" />
+  <resolution size="1920x1200" x="0.4766" y="0.8420" width="0.0224" height="0.0025" />
+  <resolution size="1680x1050" x="0.4766" y="0.8420" width="0.0224" height="0.0025" />
+  <resolution size="1440x900" x="0.4766" y="0.8420" width="0.0224" height="0.0025" />
+  <resolution size="1280x800" x="0.4766" y="0.8420" width="0.0224" height="0.0025" />
+  </meta>
+
+  <meta meter="WinLossConfirm" tags="VLC,process" type="area" x="0.0043" y="0.9938" width="0.0105" height="0.0014"
+    h="0-360" s="0-100" l="0-10">
+    <resolution size="5120x1440" x="0.0060" y="0.9620" width="0.0012" height="0.001" />
+  <resolution size="3840x1080" x="0.0060" y="0.9620" width="0.0012" height="0.001" />
+  <resolution size="3440x1440" x="0.0052" y="0.9708" width="0.0006" height="0.0049" />
+  </meta>
+
+  <meta meter="LossRed" tags="VLC,process" type="area" x="0.3285" y="0.0743" width="0.0117" height="0.0014" h="0-30"
+    s="42-90" l="35-100">
+    <resolution size="5120x1440" x="0.4953" y="0.2375" width="0.0064" height="0.0069" />
+  <resolution size="3840x1080" x="0.4953" y="0.2375" width="0.0064" height="0.0069" />
+  <resolution size="3440x1440" x="0.4953" y="0.2375" width="0.0064" height="0.0069" />
+  <resolution size="1920x1200" x="0.3240" y="0.0675" width="0.0089" height="0.0008" />
+  <resolution size="1680x1050" x="0.3260" y="0.0675" width="0.0089" height="0.0008" />
+  <resolution size="1440x900" x="0.3260" y="0.0675" width="0.0089" height="0.0008" />
+  <resolution size="1280x800" x="0.3260" y="0.0675" width="0.0089" height="0.0008" />
+  </meta>
+
+  <meta meter="WinGold" tags="VLC,process" type="area" x="0.56" y="0.5840" width="0.0001" height="0.035" h="10-70"
+    s="25-50" l="75-100">
+  </meta>
+
+  <meta meter="SelectMenuColor" tags="VLC,process" type="colormean" x="0.7984" y="0.7861" width="0.0047"
+    height="0.0069">
+    <resolution size="5120x1440" x="0.6443" y="0.8056" width="0.0012" height="0.001" />
+  <resolution size="3840x1080" x="0.6443" y="0.8056" width="0.0012" height="0.001" />
+  <resolution size="3440x1440" x="0.6884" y="0.7924" width="0.005" height="0.005" />
+  </meta>
+
+  <meta meter="teammate1" tags="VLC,process" type="colormean" x="0.0738" y="0.7604" width="0.0008" height="0.0001">
+  <resolution size="5120x1440" x="0.0365" y="0.7592" width="0.0001" height="0.0001" />
+  <resolution size="3840x1080" x="0.0365" y="0.7592" width="0.0001" height="0.0001" />
+  <resolution size="3440x1440" x="0.0544" y="0.7590" width="0.0009" height="0.0014" />
+  </meta>
+
+  <meta meter="teammate2" tags="VLC,process" type="colormean" x="0.0734" y="0.8201" width="0.0008" height="0.0000">
+  <resolution size="5120x1440" x="0.0370" y="0.8212" width="0.0001" height="0.0001" />
+  <resolution size="3840x1080" x="0.0370" y="0.8212" width="0.0001" height="0.0001" />
+  <resolution size="3440x1440" x="0.0549" y="0.8208" width="0.0009" height="0.0021" />
+  </meta>
+
+</head>
+
+
+
+<body style="margin: 0; padding: 0; background: #000">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  //tags="apex, apex legends"
+
+  //#region Variable declaration
+  //engine.
+
+  var canvas, ctx;
+  let health, blueShield, purpleShield, goldShield;
+  let characterChanged = false;
+  let ultCharged = false;
+  let ultAnimPlayed = false;
+  let zGoing = false;
+  let healthHistory = [];
+  var shieldPushed = false;
+  var blockCrypUlt = false;
+  var menuHandler = false;
+
+
+  let healAnimLength = 1000;
+  var effects = [];
+  var stateMgr = new StateHandler();
+  var inGame = false;
+  var legend;
+  var vantageReady = true;
+  var stromGoing = false;
+  var stormObj = false;
+  var lossPlaying = false;
+
+  var theHUD = new DrawHud()
+
+  //#endregion
+  //#region Meter declaration
+
+  var q_Meter = new Meter(15, Q_Effects);
+  var q1_Meter = new Meter(15, Q1_Effects);
+  var q2_Meter = new Meter(15, Q2_Effects);
+  var q3_Meter = new Meter(15, Q3_Effects);
+  var z_Total = new Meter(4, () => "");
+  var z_TotalHue = new Meter(4, () => "")
+  var z_WhiteVal = new Meter(10, Z_Effects)
+  var z_CheckCharge = new Meter(10, Z_Charged);
+  var grey_Z_Meter = new Meter(2, () => "")
+  var checkmeterYellow = new Meter(3, () => "");
+  var checkmeterLightBlue = new Meter(3, () => "");
+  var checkmeterGreen = new Meter(2, () => "");
+  var osdEsc_Meter = new Meter(2, () => "")
+  var get_Z = new Meter(15, () => "");
+  var grey_Z = new Meter(3, Z_Effects);
+  var checkMeter = new Meter(15, () => "");
+  var loba_t = new Meter(3, () => "")
+  var checkmeterYellow = new Meter(3, () => "");
+  var checkmeterGreen = new Meter(2, () => "");
+  var deathProtection_Meter = new Meter(4, () => "")
+  var healthMeter = new Meter(4, HpEffects)
+  var shieldBar_Meter = new Meter(5, Shield_Effects)
+  var shieldBarCol_Meter = new Meter(10, ShieldPickupEffect)
+  var inGameMeter = new Meter(10, InGame)
+  var valkUltMeter = new Meter(5, valkUlt)
+  var whiteInGameMeter = new Meter(10, InGame)
+  var crypMeter = new Meter(20, CheckCryptoUlt)
+  var reviveConfirmationMeter = new Meter(15, () => "")
+  var WhiteStormBarMeter = new Meter(8, StormCallback);
+  var OrangeStormBarMeter = new Meter(8, () => "")
+  var SettingMenuMeter = new Meter(5, baseMenuCallback);
+  var GreyInMenuMeter = new Meter(5, baseMenuCallback);
+  var YellowSelectMenuMeter = new Meter(10, selectMenuCallback)
+  var InDropShipOrangeMeter = new Meter(15, dropShipMenuCallback)
+  var InDropShipWhiteMeter = new Meter(10, dropShipMenuCallback)
+  var LossRedMeter = new Meter(10, LossCallback);
+  var WinGoldMeter = new Meter(10, WinCallback);
+  var WinLossConfirmMeter = new Meter(7, () => "")
+  var MenuColorMeter = new Meter(3, () => "")
+  var Team1Meter = new Meter(10, TeamCallback);
+  var Team2Meter = new Meter(10, TeamCallback);
+  let logo = `M135.603 134.549 C 100.294 194.800,71.398 244.298,71.390 244.543 C 71.369 245.166,108.669 275.079,109.271 274.922 C 109.510 274.860,125.802 263.798,145.476 250.342 L 181.246 225.875 160.623 225.811 C 149.280 225.776,140.000 225.684,140.000 225.608 C 140.000 225.373,199.866 120.253,200.000 120.252 C 200.106 120.252,259.973 224.939,260.208 225.537 C 260.253 225.652,250.886 225.776,239.392 225.811 L 218.492 225.875 254.393 250.342 C 274.138 263.798,290.489 274.859,290.728 274.922 C 291.331 275.079,328.631 245.167,328.610 244.543 C 328.593 244.017,200.291 25.000,200.000 25.000 C 199.891 25.000,170.912 74.297,135.603 134.549 `
+  //#endregion
+  //#region  updateLoop 
+  function update() {
+    if (!lossPlaying)
+      drawScreenOnKeyboard();
+
+    whiteInGameMeter.setValue(engine.vision.WhiteInGame)
+    inGameMeter.setValue(engine.vision.InGameOrange)
+    LossRedMeter.setValue(engine.vision.LossRed);
+    WinLossConfirmMeter.setValue(engine.vision.WinLossConfirm)
+    reviveConfirmationMeter.setValue(engine.vision.reviveConfirm);
+    valkUltMeter.setValue(engine.vision.valkz)
+    if (engine.vision.WhiteInGame == 1) {
+      checkMeter.setValue(engine.vision.check);
+      z_Total.setValue(engine.vision.ultCol[1] + engine.vision.ultCol[2])
+      z_TotalHue.setValue(engine.vision.ultCol[0])
+      z_WhiteVal.setValue(engine.vision.whiteVal)
+      z_CheckCharge.setValue(z_WhiteVal.value)
+      deathProtection_Meter.setValue(engine.vision.dprotection)
+      q_Meter.setValue(engine.vision.q)
+      q1_Meter.setValue(engine.vision.q1);
+      q2_Meter.setValue(engine.vision.q2);
+      q3_Meter.setValue(engine.vision.q3)
+      osdEsc_Meter.setValue(engine.vision.osdEsc)
+      loba_t.setValue(engine.vision.loba2);
+      shieldBar_Meter.setValue(engine.vision.ShieldBar)
+      shieldBarCol_Meter.setValue(engine.vision.ShieldBarColor[0])
+      healthMeter.setValue(engine.vision.health)
+      grey_Z_Meter.setValue(engine.vision.greyZ)
+
+      crypMeter.setValue(engine.vision.cyrp)
+      WinGoldMeter.setValue(engine.vision.WinGold);
+
+      if (inGame) {
+        OrangeStormBarMeter.setValue(engine.vision.OrangeStormBar);
+        WhiteStormBarMeter.setValue(engine.vision.WhiteStormBar);
+        Team1Meter.setValue(engine.vision.teammate1[1])
+        Team2Meter.setValue(engine.vision.teammate2[1])
+      }
+    }
+
+    if (!inGame) {
+      SettingMenuMeter.setValue(engine.vision.SettingMenu)
+      GreyInMenuMeter.setValue(engine.vision.GreyInMenu)
+      YellowSelectMenuMeter.setValue(engine.vision.YellowSelectMenu)
+      InDropShipOrangeMeter.setValue(engine.vision.InDropShipOrange)
+      InDropShipWhiteMeter.setValue(engine.vision.InDropShipWhite)
+      if (engine.vision.SelectMenuColor[2] > 20) {
+        MenuColorMeter.setValue(engine.vision.SelectMenuColor[0])
+      }
+    }
+
+    if (legend !== character) {
+      characterSelected(hexToHSL(effectHex))
+      legend = character;
+    }
+
+    if (((ultCharged && !ultAnimPlayed) || vantageReady) && inGame && enableUlt) {
+      stateMgr.Push(new BurstRippleState(effectHex, '#ffffff', effectHex))
+      ultAnimPlayed = true;
+      vantageReady = false;
+    }
+
+    if (!ultCharged) {
+      ultAnimPlayed = false;
+    }
+
+    var confirmCharge = engine.vision.confirm;
+    if (enablePhoenix && inGame) {
+      if (engine.vision.phoenixKit > 0.1 && confirmCharge > 0.8) {
+        drawSweep(engine.vision.phoenixKit, "rgba(139, 35, 224, 0.9)");
+      }
+
+      if (engine.vision.phoenixKit > 0.95 && confirmCharge > 0.8) {
+        effects.push(new ColorBurst(160, 100, "rgb(139, 35, 224"));
+      }
+    }
+    if (enableSyringe) {
+      if (engine.vision.syringeCharge > 0.1 && confirmCharge > 0.8) {
+        drawSweep(engine.vision.syringeCharge, "rgba(255, 0, 0, 0.9");
+      }
+
+      if (engine.vision.syringeCharge > 0.95 && confirmCharge > 0.8) {
+        effects.push(new ColorBurst(160, 100, `hsla(${engine.vision.ShieldBarColor[0]}, ${engine.vision.ShieldBarColor[1]}%, ${engine.vision.ShieldBarColor[2]}%, 1)`));
+      }
+    }
+
+    if (enableShield) {
+      if (engine.vision.shieldCharge > 0.1 && confirmCharge > 0.8 && engine.vision.check == 1) {
+        drawSweep(engine.vision.shieldCharge, "rgba(19, 101, 183, 0.9");
+      }
+
+      if (engine.vision.shieldCharge > 0.95 && confirmCharge > 0.8 && engine.vision.check == 1) {
+        effects.push(new ColorBurst(160, 100, "rgb(19, 101, 183"));
+      }
+    }
+    if (enableRevive && reviveConfirmationMeter.value == 1) {
+      if (engine.vision.revive > 0.1) {
+        drawSweepUp(engine.vision.revive, "rgba(123, 174, 0, 0.9");
+      }
+
+      if (engine.vision.revive > 0.95) {
+        effects.push(new ColorBurst(160, 100, "rgb(123, 174, 0"));
+      }
+    }
+
+    if (stormObj !== false) {
+      stormObj.draw();
+    }
+
+    theHUD.draw();
+
+    for (let i = 0; i < effects.length; i++) {
+      effects[i].draw();
+      if (effects[i].lifetime <= 0) {
+        effects.splice(i, 1);
+      }
+    }
+
+    if (effects.length === 0) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+    stateMgr.Process();
+
+    if (menuHandler != false) {
+      menuHandler.update();
+    }
+
+    window.requestAnimationFrame(update);
+  }
+  //#endregion
+  //#region callbacks
+
+
+
+
+  function DrawHud() {
+    this.oldHPWidth = 0;
+    this.HPAlpha = 0;
+    this.red = false;
+    this.white = false;
+    this.draw = function () {
+      if (adjToggle) {
+        DrawRect(HealthBarX, HealthBarY, HealthBarWidth, HealthBarHeight, "green")
+        DrawRect(ShieldBarX, ShieldBarY, ShieldBarWidth, ShieldBarHeight, "blue")
+      } else if (inGame) {
+        if (Math.abs(HealthBarWidth * healthMeter.value - this.oldHPWidth)<-2) {
+          this.white = true;
+          this.HPAlpha = 1
+        } else if ( Math.abs(HealthBarWidth * healthMeter.value - this.oldHPWidth)>2) {
+          this.red = true;
+          this.HPAlpha = 1
+        }
+
+  
+        this.oldHPWidth = HealthBarWidth * healthMeter.value;
+        if (enableHealth)
+          DrawRect(HealthBarX, HealthBarY, HealthBarWidth * healthMeter.value, HealthBarHeight, `hsla(${healthMeter.value > 0.7 ? 116 : healthMeter.value > 0.5 ? 42 : healthMeter.value > 0.3 ? 321 : Math.sin(Date.now() / 200) * 5 + 10},100%,50%)`)
+        ctx.globalAlpha = this.HPAlpha
+        DrawRect(HealthBarX, HealthBarY, HealthBarWidth * healthMeter.value, HealthBarHeight, this.white ? "white" : this.red ? "red" : "hsla(0, 0%, 0%, 0)")
+        ctx.globalAlpha = 1;
+        this.HPAlpha > .05 ? this.HPAlpha -= .05 : this.HPAlpha = 0;
+        if (this.HPAlpha == 0) {
+          this.white = false;
+          this.red = false;
+        }
+        if (enableShield)
+          DrawRect(ShieldBarX, ShieldBarY, ShieldBarWidth * shieldBar_Meter.value * 1.1, ShieldBarHeight, `hsl(${shieldBarCol_Meter.value},100%,50%)`)
+      }
+    }
+  }
+
+  function CheckCryptoUlt() {
+    if (crypMeter.value == 0 && healthMeter.value == 0 && ultCharged && inGameMeter.value == 0 && legend == "Crypto") {
+      stateMgr.Push(new BurstRippleState("#fcfcfc", "#000000", "#fcfcfc"));
+      ultCharged = false;
+    }
+  }
+
+  function valkUlt() {
+
+    if (legend == "Valkyrie" && enableUlt) {
+      if (valkUltMeter.value == 1) {
+        effects.length = 0;
+        stateMgr.Push(new valkUltimate(100));
+      }
+    }
+  }
+
+  function InGame() {
+    if (engine.vision.InGameOrange == 1 && engine.vision.WhiteInGame == 1 &&engine.vision.health>0&& !inGame) {
+      inGame = true;
+
+      setTimeout(() => {
+        effects.length = 0;
+        stateMgr.stack = [];
+      }, 300);
+      setTimeout(() => {
+        effects.length = 0;
+      }, 500);
+      effects.length = 0;
+      stateMgr.stack = [];
+    } else if (inGame && (inGameMeter.value != 1 || whiteInGameMeter.value != 1|| engine.vision.health<=0)) {
+      inGame = false;
+      setTimeout(() => {
+        effects.length = 0;
+      }, 300);
+      effects.length = 0;
+
+      stateMgr.stack = [];
+    }
+  }
+
+  function baseMenuCallback() {
+    if (SettingMenuMeter.value == 1 && GreyInMenuMeter.value == 1) {
+      if (menuHandler == false) {
+        menuHandler = new StagedMenuHandler
+        menuHandler.state = "BaseMenu"
+        stormObj = false;
+      } else {
+        menuHandler.state = "BaseMenu"
+      }
+    }
+  }
+
+  function selectMenuCallback() {
+    if (YellowSelectMenuMeter.value == 1) {
+      if (menuHandler != false) {
+        menuHandler.state = "SelectMenu"
+      }
+    }
+  }
+
+  function dropShipMenuCallback() {
+    if (engine.vision.InGameOrange == 1 && engine.vision.ShieldBar <= 0.1 && engine.vision.health >= 0.8 && menuHandler != false) {
+      if (InDropShipOrangeMeter.value >= 0.95 && InDropShipOrangeMeter.increased && InDropShipOrangeMeter.diff >= 0.5) {
+        menuHandler.state = "InDropShip"
+      } else if (InDropShipWhiteMeter.value >= 0.95 && InDropShipWhiteMeter.increased && InDropShipWhiteMeter.diff > 0.5) {
+        menuHandler.state = "InDropShip"
+      } else if (engine.vision.ShieldBarColor[2] > 70 && menuHandler != false) {
+        if (InDropShipWhiteMeter.decreased && InDropShipWhiteMeter.value < 0.3 && menuHandler.state != "outDropShip" && menuHandler.state == "InDropShip") {
+          menuHandler.state = "outDropShip"
+        }
+      }
+    }
+  }
+
+  var defeatPushed = false;
+  function LossCallback() {
+    if (LossRedMeter.value == 1 && enableVD && WinLossConfirmMeter.value == 1 && !inGame && osdEsc_Meter.value == 0 && !defeatPushed && menuHandler == false) {
+      stateMgr.Push(new LossEffect())
+      stormObj = false;
+      defeatPushed = true;
+    }
+  }
+
+  function WinCallback() {
+    if (WinGoldMeter.value == 1 && enableVD && WinLossConfirmMeter.value == 1 && !inGame && osdEsc_Meter.value == 0) {
+      effects.push(new victoryEffect());
+      stormObj = false;
+    }
+  }
+
+  var team1White = false;
+  var team2White = false;
+  function TeamCallback() {
+    if (engine.vision.teammate1[1] < 5 && engine.vision.teammate1[2] > 95) team1White = true
+    if (engine.vision.teammate2[1] < 5 && engine.vision.teammate2[2] > 95) team2White = true
+
+    if (team1White && enableTeam && engine.vision.teammate1[1] > 5 && engine.vision.teammate1[2] < 95) effects.push(new teamDeath())
+    if (team2White && enableTeam && engine.vision.teammate2[1] > 5 && engine.vision.teammate2[2] < 95) effects.push(new teamDeath())
+
+    if (engine.vision.teammate1[1] > 5 && engine.vision.teammate1[2] < 95) team1White = false
+    if (engine.vision.teammate2[1] > 5 && engine.vision.teammate2[2] < 95) team2White = false
+  }
+
+  function Z_Charged() {
+    if (!zGoing && z_Total.value > 40 && z_WhiteVal.value > 0.05 && enableUlt && crypMeter.value == 0 && inGame) {
+      ultCharged = true;
+    }
+  }
+
+  function Q_Effects() {
+    if (checkMeter.value == 1, osdEsc_Meter.value != 1 && health != 0 && inGame && enableQ) {
+      if (q_Meter.decreased && engine.vision.check == 1, engine.vision.osdEsc != 1 && q_Meter.value < .5 && q_Meter.diff > 0.5 && (grey_Z_Meter.value == 1 || (z_Total.value > 70 && z_WhiteVal.value > 0.05))) {
+        switch (legend) {
+          case "Ash":
+            stateMgr.Push(new Ash_Q(89, 203, 232, 6000));
+            break;
+          case "Bangalore":
+            stateMgr.Push(new bangaloreQ())
+            break;
+          case "Bloodhound":
+            stateMgr.Push(new PulseRippleState("#ff7300", true, 700, false))
+            break;
+          case "Catalyst":
+            stateMgr.Push(new CatalystQ);
+            break;
+          case "Caustic":
+            stateMgr.Push(new BurstRippleState("#fcf003", "#1e7517", "#fcf003"));
+            break;
+          case "Fuse":
+            stateMgr.Push(new fuseQ())
+            break;
+          case "Gibraltar":
+            stateMgr.Push(new PulseRippleState("#004cff", false, 850, false))
+            break;
+
+          case "Horizon":
+            stateMgr.Push(new horizonQ())
+            break;
+          case "Lifeline":
+            stateMgr.Push(new BurstRippleState("#09ff00", "#63ffef", "#63ffef"))
+            break;
+          case "Loba":
+            if (!loba_t.decreased) {
+              stateMgr.Push(new BurstRippleState("#ffffff", "#8400ff", "#ffffff", true))
+            }
+            break;
+          case "Mad Maggie":
+            effects.push(new maggieQ())
+            break;
+          case "Mirage":
+            stateMgr.Push(new BurstRippleState("#0004ff", "#63ffef", "#0004ff"));
+            break;
+          case "NewCastle":
+            stateMgr.Push(new newCastleQ())
+            break;
+          case "Octane":
+            octaneQ();
+            break;
+          case "Pathfinder":
+            stateMgr.Push(new pathfinderQ());
+            break
+          case "Rampart":
+            stateMgr.Push(new WallUpState(314, 73, 50, 0.85));
+            break;
+          case "Revenant":
+            stateMgr.Push(new BurstRippleState("#ff8400", "#000000", "#ff8400"));
+            break;
+          case "Seer":
+            stateMgr.Push(new seerQ());
+            break;
+          case "Valkyrie":
+            if (grey_Z_Meter.value == 1 || (z_TotalHue.value < 30 && z_Total.value > 50))
+              stateMgr.Push(new valkQ());
+            break;
+          case "Vantage":
+            effects.push(new vantageQ)
+            break;
+          case "Wattson":
+            stateMgr.Push(new wattsonQ())
+            break;
+          case "Wraith":
+            stateMgr.Push(new wraithQ())
+            break;
+        }
+      } else if (q_Meter.increased && enableQ && engine.vision.check == 1, engine.vision.osdEsc != 1 && q_Meter.value > .5 && q_Meter.diff > 0.5 && (grey_Z_Meter.value == 1 || (z_Total.value > 70 && z_WhiteVal.value > 0.05))) {
+        effects.push(new AbilityRechargeEffect())
+      }
+    }
+  }
+
+
+
+
+  function Q1_Effects() {
+    if (checkMeter.value == 1, osdEsc_Meter.value != 1 && health != 0 && inGame && enableQ) {
+
+      if (q1_Meter.decreased && engine.vision.check == 1, engine.vision.osdEsc != 1 && q1_Meter.value < .5 && q1_Meter.diff > 0.5) {
+        switch (legend) {
+          case "Caustic":
+            stateMgr.Push(new BurstRippleState("#fcf003", "#1e7517", "#fcf003"));
+            break;
+
+          case "Rampart":
+            stateMgr.Push(new WallUpState(314, 73, 50, 0.85));
+            break;
+
+          case "Wattson":
+            stateMgr.Push(new wattsonQ())
+            break;
+        }
+      } else if (q1_Meter.increased && enableQ && engine.vision.check == 1, engine.vision.osdEsc != 1 && q1_Meter.value > .5 && q1_Meter.diff > 0.5 && (grey_Z_Meter.value == 1 || (z_Total.value > 70 && z_WhiteVal.value > 0.05))) {
+        switch (legend) {
+          case "Caustic":
+            effects.push(new AbilityRechargeEffect())
+            break;
+
+          case "Rampart":
+            effects.push(new AbilityRechargeEffect())
+            break;
+
+          case "Wattson":
+            effects.push(new AbilityRechargeEffect())
+            break;
+        }
+
+      }
+    }
+  }
+
+  function Q2_Effects() {
+    if (checkMeter.value == 1, osdEsc_Meter.value != 1 && health != 0 && inGame && enableQ) {
+
+      if (q2_Meter.decreased && engine.vision.check == 1, engine.vision.osdEsc != 1 && q2_Meter.value < .5 && q2_Meter.diff > 0.5) {
+        switch (legend) {
+          case "Bangalore":
+            stateMgr.Push(new bangaloreQ())
+            break;
+          case "Fuse":
+            stateMgr.Push(new fuseQ())
+            break;
+          case "Revenant":
+            stateMgr.Push(new BurstRippleState("#ff8400", "#000000", "#ff8400"));
+            break;
+          case "Wattson":
+            stateMgr.Push(new wattsonQ())
+            break;
+        }
+      } else if (q2_Meter.increased && enableQ && engine.vision.check == 1, engine.vision.osdEsc != 1 && q2_Meter.value > .5 && q2_Meter.diff > 0.5 && (grey_Z_Meter.value == 1 || (z_Total.value > 70 && z_WhiteVal.value > 0.05))) {
+        switch (legend) {
+          case "Bangalore":
+            effects.push(new AbilityRechargeEffect())
+            break;
+          case "Fuse":
+            effects.push(new AbilityRechargeEffect())
+            break;
+          case "Revenant":
+            effects.push(new AbilityRechargeEffect())
+            break;
+          case "Wattson":
+            effects.push(new AbilityRechargeEffect())
+            break;
+        }
+
+      }
+    }
+  }
+
+  function Q3_Effects() {
+    if (checkMeter.value == 1, osdEsc_Meter.value != 1 && health != 0 && inGame && enableQ) {
+
+      if (q3_Meter.decreased && engine.vision.check == 1, engine.vision.osdEsc != 1 && q3_Meter.value < .5 && q3_Meter.diff > 0.5) {
+        switch (legend) {
+
+          case "Catalyst":
+            stateMgr.Push(new CatalystQ);
+            break;
+          case "Caustic":
+            stateMgr.Push(new BurstRippleState("#fcf003", "#1e7517", "#fcf003"));
+            break;
+          case "Rampart":
+            stateMgr.Push(new WallUpState(314, 73, 50, 0.85));
+            break;
+          case "Wattson":
+            stateMgr.Push(new wattsonQ())
+            break;
+        }
+      } else if (q2_Meter.increased && enableQ && engine.vision.check == 1, engine.vision.osdEsc != 1 && q2_Meter.value > .5 && q2_Meter.diff > 0.5 && (grey_Z_Meter.value == 1 || (z_Total.value > 70 && z_WhiteVal.value > 0.05))) {
+        switch (legend) {
+
+          case "Catalyst":
+            effects.push(new AbilityRechargeEffect())
+            break;
+          case "Caustic":
+            effects.push(new AbilityRechargeEffect())
+            break;
+          case "Rampart":
+            effects.push(new AbilityRechargeEffect())
+            break;
+          case "Wattson":
+            effects.push(new AbilityRechargeEffect())
+            break;
+        }
+      }
+    }
+  }
+
+  function Z_Effects() {
+    if (ultCharged && z_WhiteVal.decreased && z_WhiteVal.diff > 0.05 && checkMeter.value == 1 && osdEsc_Meter.value != 1 && !zGoing && inGame && enableUlt && checkUltCol()) {
+      switch (legend) {
+        case "Ash":
+          let index = 0;
+          while (index < 6) {
+            effects.push(new ellipseFade(100 / (index + 1), 200));
+            index++;
+          }
+          break;
+        case "Bangalore":
+          stateMgr.Push(new bangaloreZ())
+          break;
+        case "Bloodhound":
+          stateMgr.Push(new hueControl());
+          break;
+        case "Crypto":
+          stateMgr.Push(new BurstRippleState("#fcfcfc", "#000000", "#fcfcfc"));
+          ultCharged = false;
+          break;
+        case "Catalyst":
+          stateMgr.Push(new CatalystZ);
+          break;
+        case "Caustic":
+          stateMgr.Push(new causticZ());
+          break;
+        case "Fuse":
+          stateMgr.Push(new fuseZ())
+          break;
+        case "Gibraltar":
+          stateMgr.Push(new gibraltarZ())
+          break;
+        case "Horizon":
+          stateMgr.Push(new PulseRippleState("#0328fc", true, 7000, true));
+          break;
+        case "Lifeline":
+          stateMgr.Push(new lifelineZ())
+          break;
+        case "Loba":
+          stateMgr.Push(new lobaZ())
+          break;
+        case "Mad Maggie":
+          effects.push(new maggieZ())
+          break;
+        case "Mirage":
+          stateMgr.Push(new ExplodingOrbState("#00ff2a", "#5100ff", "#00ff2a"));
+          break;
+        case "NewCastle":
+          stateMgr.Push(new newCastleUlt())
+          break;
+        case "Octane":
+          stateMgr.Push(new octaneZ());
+          break;
+        case "Pathfinder":
+          stateMgr.Push(new pathfinderZ());
+          break
+        case "Rampart":
+          stateMgr.Push(new rampartZ());
+          break;
+        case "Revenant":
+          stateMgr.Push(new revenantZ());
+          break;
+        case "Seer":
+          stateMgr.Push(new seerZ());
+          break;
+        case "Vantage":
+          ultCharged = false
+          vantageReady = true;
+          effects.push(new vantageNoAmmo())
+          break;
+        case "Wattson":
+          stateMgr.Push(new wattsonZ())
+          break;
+        case "Wraith":
+          stateMgr.Push(new PulseRippleState("#8c00ff", true, 750, true));
+          break;
+      }
+    }
+  }
+
+
+  function checkUltCol() {
+    let color = engine.vision.ultCheck;
+    switch (legend) {
+      case "Ash":
+        if (grey_Z_Meter.increased) {
+          return true;
+        }
+        break;
+      case "Bangalore":
+        return checkYellow();
+        break;
+      case "Bloodhound":
+        return checkYellow();
+
+        break;
+      case "Crypto":
+        if (grey_Z_Meter.value == 1 && crypMeter.value == 0) {
+          return true;
+        }
+        break;
+      case "Catalyst":
+        return checkGrey();
+        break;
+      case "Caustic":
+        return checkYellow();
+        break;
+      case "Fuse":
+        return checkGrey();
+        break;
+      case "Gibraltar":
+        return checkYellow();
+        break;
+      case "Horizon":
+        return checkBlue();
+        break;
+      case "Lifeline":
+        return checkYellow();
+        break;
+      case "Loba":
+        return checkGreen();
+        break;
+      case "Mad Maggie":
+        return checkGrey();
+        break;
+      case "Mirage":
+        return checkYellow();
+        break;
+      case "NewCastle":
+        return checkLightBlue();
+        break;
+      case "Octane":
+        return checkGreen();
+        break;
+      case "Pathfinder":
+        return checkYellow();
+        break
+      case "Rampart":
+        return checkGrey();
+        break;
+      case "Revenant":
+        return checkGreen();
+        break;
+      case "Seer":
+        return checkBlue();
+        break;
+      case "Vantage":
+        return checkGrey();
+        break;
+      case "Wattson":
+        return checkGreen();
+        break;
+      case "Wraith":
+        return checkYellow();
+        break;
+    }
+    return false;
+  }
+
+  function checkYellow() {
+    let color = engine.vision.ultCheck;
+    if (color[0] > 45 && color[0] < 80 && color[1] > 60 && color[1] < 80 && color[2] > 75 && color[2] < 100) {
+      return true;
+    }
+    return false;
+  }
+
+  function checkGrey() {
+    if (grey_Z_Meter.value == 1) {
+      return true;
+    }
+  }
+
+  function checkBlue() {
+    let color = engine.vision.ultCheck;
+    if (color[0] > 200 && color[0] < 225 && color[1] > 20 && color[1] < 40 && color[2] > 75 && color[2] < 100) {
+      return true;
+    }
+    return false;
+  }
+
+  function checkGreen() {
+    let color = engine.vision.ultCheck;
+    if (color[0] > 35 && color[0] < 80 && color[1] > 20 && color[1] < 60 && color[2] > 80 && color[2] < 100) {
+      return true;
+    }
+    return false;
+  }
+
+  function checkLightBlue() {
+    let color = engine.vision.ultCheck;
+    if (color[0] > 170 && color[0] < 200 && color[1] > 0 && color[1] < 60 && color[2] > 75 && color[2] < 100) {
+      return true;
+    }
+    return false;
+  }
+
+
+
+
+  function Shield_Effects() {
+    if (shieldBar_Meter.decreased && shieldBar_Meter.diff > 0.05 && checkMeter.value == 1 && inGame && enableShield) {
+      for (i = 0; i < 5; i++) {
+        effects.push(new DamageDrop(Math.random() * 320, Math.random() * 200))
+      }
+    }
+  }
+
+  function HpEffects() {
+    InGame();
+    if (healthMeter.decreased && healthMeter.diff > 0.01 && checkMeter.value == 1 && inGame && enableHealth && engine.vision.WhiteInGame == 1) {
+      for (let index = 0; index < 5; index++) {
+        effects.push(new DamageDrop(Math.random() * 320, Math.random() * 200))
+      }
+    } else if (healthMeter.increased && enableHealth && healthMeter.diff > 0.01 && checkMeter.value == 1) {
+      effects.push(new HealWave())
+    }
+  }
+
+  function ShieldPickupEffect() {
+    if (shieldBarCol_Meter.diff > 10 && engine.vision.ShieldBarColor[1] > 30 && engine.vision.ShieldBarColor[2] > 30 && enableShield && inGame) {
+      if (shieldBarCol_Meter.value > 190 && shieldBarCol_Meter.value < 220 && checkMeter.value == 1) {
+
+        effects.push(new ShieldAnimation("rgba(19, 101, 183, 1"));
+      }
+      if (shieldBarCol_Meter.value > 270 && shieldBarCol_Meter.value < 290 && checkMeter.value == 1) {
+        effects.push(new ShieldAnimation("rgba(139, 35, 224, 1"));
+
+      }
+      if (shieldBarCol_Meter.value > 50 && shieldBarCol_Meter.value < 70 && checkMeter.value == 1) {
+        effects.push(new ShieldAnimation("rgba(204, 157, 4, 1"));
+
+      }
+      if (shieldBarCol_Meter.value < 15 && checkMeter.value == 1 && engine.vision.ShieldBarColor[2] > 30 && engine.vision.ShieldBarColor[1] > 50) {
+        effects.push(new ShieldAnimation("rgba(255, 0, 0, 1"));
+
+      }
+    }
+  }
+
+  function StormCallback() {
+
+    if (engine.vision.WhiteInGame == 1 && enableStorm && engine.vision.OrangeStormBar > 0 && WhiteStormBarMeter.value > 0.01) {
+      if (stormObj == false) {
+        stormObj = new stormEffect()
+      }
+    }
+  }
+
+
+
+  function drawRadialGradient(color1, color2, inneRadius, fade) {
+    ctx.beginPath();
+    let gradient = ctx.createRadialGradient(160, 100, inneRadius, 160, 100, inneRadius + fade)
+    gradient.addColorStop(0, color1);
+    gradient.addColorStop(1, color2);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 320, 200);
+  }
+
+  function getStormState(state) {
+    let strength = 100 - ((engine.vision.WhiteStormBar - 0.03) - engine.vision.OrangeStormBar) * 95;
+    if (engine.vision.WhiteStormBar > 0.97) {
+      state.nextState = -1;
+    } else {
+      if (strength < 20) {
+        state.nextState = 0;
+      } else if (strength > 20 && strength < 40) {
+        state.nextState = 1;
+      }
+      else if (strength > 40 && strength < 60) {
+        state.nextState = 2;
+      } else if (strength > 60 && strength < 80) {
+        state.nextState = 3;
+      } else if (strength > 80 && strength < 95) {
+        state.nextState = 4;
+      } else if (strength > 95 && strength < 103) {
+        state.nextState = 5;
+      } else {
+        state.nextState = 6;
+      }
+    }
+
+    if (state.nextState == state.prevNextState) {
+      if (state.countState < 10) {
+        state.countState++;
+      }
+    } else {
+      state.countState = 0;
+      state.prevNextState = state.nextState;
+    }
+    if (state.countState == 10) {
+      state.state = state.nextState;
+    }
+    return state;
+  }
+
+  //#endregion
+  //#region general effects
+  function characterSelected(col) {
+    let colors = col;
+    for (let i = 0; i < 20; i++) {
+      setTimeout(function () {
+        effects.push(
+          new moveableBar(-50, random(0, 200), 100, 20, 15, 0, colors.h + random(-20, 20), colors.s + random(-20, 20), colors.l, 0.7)
+        );
+      }, random(0, 800));
+      setTimeout(function () {
+        effects.push(
+          new moveableBar(360, random(0, 200), 100, 20, -15, 0, colors.h + random(-20, 20), colors.s + random(-20, 20), colors.l, 0.7)
+        );
+      }, random(0, 800));
+    }
+  }
+
+  function HealWave() {
+    this.lifetime = 100;
+    this.radius = 1;
+    this.draw = function () {
+      ctx.beginPath();
+      ctx.lineWidth = 25;
+      ctx.strokeStyle = `hsl(120, 100%, ${this.radius / 3 + 15}%)`;
+      ctx.arc(160, 100, this.radius, 0, 2 * Math.PI);
+      ctx.stroke();
+      this.radius < 250 ? this.radius += 8 : this.lifetime = 0;
+    }
+  }
+
+  function AbilityRechargeEffect() {
+    this.start = Date.now();
+    this.elapsed = 0;
+    this.draw = function () {
+      this.elapsed = Date.now() - this.start;
+      drawArrow(160, 200 - this.elapsed / 3, 320, 200, "lightgreen", 30, 0)
+      drawArrow(160, 280 - this.elapsed / 3, 320, 200, "cyan", 30, 0)
+      if (this.elapsed > 3000) {
+        this.lifetime = 0;
+      }
+    }
+  }
+
+  function teamDeath() {
+    this.start = Date.now();
+    this.elapsed = 0;
+    this.draw = function () {
+      this.elapsed = Date.now() - this.start;
+      drawArrow(160, -160 + this.elapsed / 3, 320, 200, "red", 30, Math.PI)
+      drawArrow(160, -240 + this.elapsed / 3, 320, 200, "black", 30, Math.PI)
+      drawArrow(160, -320 + this.elapsed / 3, 320, 200, "red", 30, Math.PI)
+      if (this.elapsed > 3000) {
+        this.lifetime = 0;
+      }
+    }
+  }
+
+
+  function DamageDrop(x, y) {
+    this.x = x;
+    this.y = y;
+    this.alpha = 1;
+    this.radius = 1;
+    this.lifetime = 10;
+    this.draw = function () {
+      ctx.fillStyle = "red";
+      DrawCircle(this.x, this.y, 20, `hsla(0, 100%, 50%, ${this.alpha})`)
+      DrawStroke(this.x, this.y, this.radius, "red", 10)
+      this.radius < 250 ? this.radius += 6 : this.lifetime = 0;
+      this.alpha >= .1 ? this.alpha -= .1 : this.alpha = 0;
+    }
+  }
+
+
+  function ShieldAnimation(color) {
+    this.color = color;
+    this.lifetime = 10;
+    this.stop = .99;
+    this.draw = function () {
+      var grad = ctx.createLinearGradient(160, -50, 160, 250)
+      grad.addColorStop(0, "hsla(0, 0%, 0%, 0)")
+      grad.addColorStop(this.stop, this.color)
+      grad.addColorStop(1, "hsla(0, 0%, 0%, 0)")
+      DrawRect(0, -50, 320, 250, grad)
+      this.stop >= .02 ? this.stop -= .01 : this.lifetime = 0;
+    }
+  }
+
+
+  function stormEffect() {
+    this.start = Date.now();
+    this.elapsed;
+    this.storm = true;
+    this.state = { prevNumber: 0, state: 0, nextState: 0, prevNextState: 0, countState: 0 }
+    this.endCount = 0;
+
+    stateMgr.Push(new PulseRippleState("orange", true, 2000, false))
+
+    this.draw = function () {
+      this.elapsed = Date.now() - this.start;
+      if (WhiteStormBarMeter.value == 0 && engine.vision.WhiteInGame == 1 && healthMeter.value > 0 && engine.vision.InGameOrange == 1 && inGame) {
+        if (this.endCount > 20) {
+          stormObj = false;
+        }
+        this.endCount++;
+      } else {
+        this.endCount = 0;
+      }
+      if (inGame) {
+        this.state = getStormState(this.state);
+      }
+
+      /*
+      StateDescription
+      this.state.state returns a value between 0 and 6 depending on the current distance from the circle
+
+      0 is really far away, 1 is far away, 2 is pretty far away, 3 is medium distance, 4 is fairly close 5 is really close, 6 is in storm
+
+      The WhiteStormBarMeter below in the if statement checks if you are in the safe circle
+
+      */
+
+      switch (this.state.state) {
+        case -1:
+          drawRadialGradient('hsla(0,0%,0%,0)', "green", Math.sin(this.elapsed / 300) * 50 + 230, 10);
+          break;
+
+        case 0:
+
+          break;
+        case 1:
+          drawRadialGradient('hsla(0,0%,0%,0)', "orange", Math.sin(this.elapsed / 350) * 40 + 200, 10);
+          break;
+        case 2:
+          drawRadialGradient('hsla(0,0%,0%,0)', "orange", Math.sin(this.elapsed / 250) * 40 + 200, 10);
+          break;
+        case 3:
+          drawRadialGradient('hsla(0,0%,0%,0)', "orange", Math.sin(this.elapsed / 190) * 40 + 200, 10);
+          break;
+        case 4:
+          drawRadialGradient('hsla(0,0%,0%,0)', "orange", Math.sin(this.elapsed / 150) * 40 + 200, 10);
+          break;
+        case 5:
+          drawRadialGradient('hsla(0,0%,0%,0)', "orange", Math.sin(this.elapsed / 100) * 70 + 170, 10);
+          break;
+        case 6:
+          drawRadialGradient('hsla(0,0%,0%,0)', "red", Math.sin(this.elapsed / 180) * 100 + 150, 10);
+          break;
+      }
+    }
+  }
+
+  function StagedMenuHandler() {
+    this.state = null;
+    this.prevState = null;
+    this.effect = null;
+    this.menuGoing = true;
+    this.transitionTime = 0;
+    this.transition = null;
+    this.popTime = 0;
+
+    this.update = function () {
+      if (inGame == true) {
+        if (this.popTime > 100) {
+          menuHandler = false;
+        }
+        this.popTime++;
+      } else {
+        this.popTime = 0;
+      }
+      if (this.state != this.prevState) {
+        if (this.state == "BaseMenu" && enableMenu) {
+          this.effect = new BaseMenuEffect;
+          this.prevState = this.state;
+        } else if (this.state == "SelectMenu" && enableMenu) {
+          this.effect = new SelectMenuEffect
+          this.transition = null;
+          this.prevState = this.state;
+        } else if (this.state == "InDropShip" && enableDrop) {
+          this.effect = new DropShipEffect;
+          this.prevState = this.state;
+          this.transition = "RingIn"
+          this.transitionTime = Date.now();
+        } else if (this.state == "outDropShip" && enableDrop) {
+          this.prevState = this.state;
+          this.transition = "RingOut"
+          this.transitionTime = Date.now();
+          setTimeout(() => {
+            this.effect = new outDropShipEffect;
+          }, 1200);
+        }
+      }
+      if (this.effect != null && this.transition == null) {
+        this.effect.draw();
+      }
+      if (this.transition != null) {
+        switch (this.transition) {
+          case "RingIn":
+            let gradient = ctx.createRadialGradient(160, 100, 0, 160, 100, 200)
+            this.elapsed = Date.now() - this.transitionTime + 200;
+            this.calculateVal = -1440 * Math.floor((this.elapsed / 1440) / -1) + ((this.elapsed / 1440) * (1440 / -1));
+            gradient.addColorStop(SetRange((-0 + (this.calculateVal)), 0, 1000) / 1000, "hsla(0, 0%, 0%,1)");
+            gradient.addColorStop(SetRange((-200 + (this.calculateVal)), 0, 1000) / 1000, "hsla(0, 0%, 0%,0)");
+            DrawCircle(160, 100, 300, gradient)
+            if (Date.now() - this.transitionTime > 1300) {
+              this.transition = null;
+            }
+            break;
+          case "RingOut":
+            let gradient2 = ctx.createRadialGradient(160, 100, 0, 160, 100, 200)
+            this.elapsed = Date.now() - this.transitionTime;
+            this.calculateVal = -1440 * Math.floor((this.elapsed / 1440) / 1) + ((this.elapsed / 1440) * (1440 / 1));
+            gradient2.addColorStop(SetRange((-0 + (this.calculateVal)), 0, 1000) / 1000, "hsla(0, 0%, 0%,1)");
+            gradient2.addColorStop(SetRange((-200 + (this.calculateVal)), 0, 1000) / 1000, "hsla(0, 0%, 0%,0)");
+            DrawCircle(160, 100, 300, gradient2)
+            if (Date.now() - this.transitionTime > 1200) {
+              this.transition = null;
+            }
+            break;
+        }
+      }
+    }
+  }
+
+  function BaseMenuEffect() {
+    this.stripes = [];
+    this.draw = function () {
+      if (Math.random() > 0.9) {
+        this.stripes.push(new baseMenuParticle(`hsla(${engine.vision.SelectMenuColor[0] + (Math.random() - 0.5) * 80},80%,${engine.vision.SelectMenuColor[2]}%,0.7)`))
+      }
+
+      this.stripes.forEach((element, i) => {
+        element.draw();
+        if (element.lifetime <= 0) {
+          this.stripes.splice(i, 1);
+        }
+      });
+    }
+  }
+
+  function baseMenuParticle(color) {
+    this.x = Math.random() * 320;
+    this.y = 220;
+    this.radius = Math.random() * 30 + 30;
+    this.color = color;
+    this.mod = Math.random() * 2 + 1;
+    this.lifetime = 10;
+    this.draw = function () {
+      var loopX = this.x + Math.sin(Date.now() / 500 * this.mod) * 15
+      DrawCircle(loopX, this.y, this.radius, this.color)
+      this.y > -20 ? this.y -= this.mod : this.lifetime = 0;
+    }
+  }
+
+
+  function SetRange(num, min, max) {
+    return Math.min(Math.max(num, min), max)
+  }
+
+  function SelectMenuEffect() {
+    this.orbs = [];
+    this.state = 0;
+    this.isSelectEffect = true;
+    this.effect = null;
+    this.effectTimer = 0;
+    this.start = Date.now();
+    this.counter = 0;
+    this.draw = function () {
+      this.elapsed = Date.now() - this.start;
+      if (engine.vision.SelectMenuColor[2] < 10 && this.counter < 20 || engine.vision.SelectMenuColor[2] > 95 && this.counter < 20) {
+        this.state = 1;
+        this.effectTimer = this.elapsed;
+        this.counter++;
+      }
+      if (this.state == 0) {
+        DrawRect(0, 0, 320, 200, "white")
+        DrawRect(0, 0, 320, 200, `hsla(${MenuColorMeter.value},70%,20%,0.7)`)
+        if (Math.random() > 0.8) {
+          let randomVal = SetRange(Math.random() * 80, 30, 80);
+          this.orbs.push(new floatingOrb(0, Math.random() * 450, randomVal, { x: SetRange(10 - randomVal / 10, 0, 2), y: SetRange(0 - (10 - randomVal / 10), -2, 0) }, `hsla(${MenuColorMeter.value + (Math.random() - 0.5) * 40},100%,50%,0.7`))
+        }
+        this.orbs.forEach(element => {
+          element.draw();
+        });
+      } else if (this.state == 1) {
+        if (this.counter > 20) {
+          this.state == 0;
+        } else {
+          DrawRect(0, 0, 320, 200, "black");
+          if (engine.vision.SelectMenuColor[2] > 10) {
+            DrawCircle(160, 100, (this.elapsed - this.effectTimer) / 5, `hsla(${MenuColorMeter.value},100%,50%,1)`)
+          }
+          if (this.elapsed - this.effectTimer > 1500) {
+            this.state = 0
+          }
+        }
+      }
+    }
+  }
+
+  function DropShipEffect() {
+    this.start = Date.now();
+    this.elapsed = 0;
+    this.flares = [];
+    this.x = 320;
+    this.draw = function () {
+      this.elapsed = Date.now() - this.start;
+      DrawRect(0, 0, 320, 200, "black");
+      drawArrow(this.x, 20, 40, 100, "orange", 20, 90 * (Math.PI / 180))
+      if (Math.random() > 0.9) {
+        this.flares.push(new flare(this.x, 20, `hsla(${Math.random() * 360},100%,50%)`))
+      }
+      this.x = (320 - this.elapsed / 93.7)
+      this.flares.forEach((element, i) => {
+        element.draw();
+        if (element.lifetime) {
+          this.flares.splice(i, 1)
+        }
+      });
+    }
+  }
+
+  function outDropShipEffect() {
+    this.stripes = [];
+    this.draw = function () {
+      for (let i = 0; i < 3; i++) {
+        this.stripes.push(new fallingParticle())
+      }
+      this.stripes.forEach((element, i) => {
+        element.draw();
+        if (element.lifetime <= 0) {
+          this.stripes.splice(i, 1);
+        }
+      });
+    }
+  }
+
+  function fallingParticle() {
+    this.x = 160;
+    this.y = 100;
+    this.vx = (10 - Math.random() * 20) * 2;
+    this.vy = (10 - Math.random() * 20) * 2;
+    this.radius = Math.random() * 10 + 10;
+    this.lit = Math.random() * 100;
+    this.alpha = 0;
+    this.lifetime = 10;
+    this.draw = function () {
+      DrawCircle(this.x, this.y, this.radius, `hsla(0, 0%, ${this.lit}%, ${this.alpha})`)
+      this.alpha <= .9 ? this.alpha += .1 : this.alpha = 1;
+      this.x += this.vx;
+      this.y += this.vy;
+      if (this.x < -30 || this.x > 350 || this.y < -30 || this.y > 230) this.lifetime = 0;
+    }
+  }
+
+  function flare(x, y, color) {
+    this.x = x
+    this.y = y
+    this.color = color
+    this.start = Date.now();
+    this.elapsed = 0;
+    this.firstPoint = { x: this.x, y: this.y + 20 }
+    this.secondPoint = { x: this.x - 20 + Math.random() * 100, y: this.y + 50 + Math.random() * 100 };
+    this.thirdPoint = { x: this.x - 60 + Math.random() * 100, y: this.y + 100 + Math.random() * 100 };
+    this.fourthPoint = { x: -50, y: +150 + Math.random() * 100 }
+    this.draw = function () {
+      ctx.beginPath();
+      this.elapsed = Date.now() - this.start;
+      this.point = getCubicBezierXYatPercent(this.firstPoint, this.secondPoint, this.thirdPoint, this.fourthPoint, this.elapsed / 1500)
+      ctx.moveTo(this.point.x, this.point.y);
+      for (let index = 0; index < 20; index++) {
+        let point2 = getCubicBezierXYatPercent(this.firstPoint, this.secondPoint, this.thirdPoint, this.fourthPoint, this.elapsed / 1500 + index / 100);
+        ctx.lineTo(point2.x, point2.y);
+      }
+      ctx.strokeStyle = this.color
+      ctx.lineWidth = 7
+      ctx.stroke()
+      if (this.elapsed > 1500) {
+        this.lifetime = 0;
+      }
+    }
+  }
+
+  function LossEffect() {
+    this.start = Date.now();
+    this.elapsed = 0;
+    this.orbs = [];
+    lossPlaying = true;
+
+    this.Process = function () {
+      this.elapsed = Date.now() - this.start;
+      if (this.elapsed < 10000) {
+        this.draw();
+      } else {
+        lossPlaying = false
+        menuHandler = new StagedMenuHandler
+        menuHandler.state = "BaseMenu"
+        menuHandler.transition = "RingOut"
+        menuHandler.transitionTime = Date.now();
+        defeatPushed = false;
+        stateMgr.Pop();
+      }
+    }
+
+    this.draw = function () {
+
+      DrawRect(0, 0, 320, this.elapsed / 5, "black")
+      if ((200 - this.elapsed / 50) > 60) {
+        let pulseValue = ((Math.sin(this.elapsed / (200 - this.elapsed / 50)) + 1) + 0.5) / 4 + 0.5;
+        DrawHeart(160, SetRange((this.elapsed / 8) - 60, -60, 90), 80 * pulseValue, 60 * pulseValue, "red")
+      } else {
+        DrawRect(0, 0, 320, 200, "hsla(0,0%,0%,0.06)")
+        this.orbs.push(new BloodDrop(160, 100, Math.random() * 30, "red"))
+        this.orbs.forEach(element => {
+          element.draw();
+        });
+      }
+
+    }
+  }
+
+  function victoryEffect() {
+    this.start = Date.now();
+    this.lifetime = 10;
+    this.xs = [80, 160, 240]
+    this.rotate = -.6
+    this.width = 40
+    this.hue = 60;
+    this.lit = 50;
+    this.alpha = 0;
+    this.draw = function () {
+      var elapsed = Date.now() - this.start
+      DrawRect(0, 0, 320, 200, `hsla(0, 0%, 0%, ${this.alpha})`)
+      this.xs.forEach((ele, i) => {
+        ctx.save()
+        ctx.translate(this.xs[i] + this.width / 2, 100)
+        ctx.rotate(this.rotate)
+        ctx.translate(-this.xs[i] - this.width / 2, -100)
+        DrawRect(this.xs[i] - this.width / 2, 0, this.width, 200, `hsla(${this.hue}, 100%, ${this.lit}%, ${this.alpha})`)
+        ctx.restore()
+      })
+      if (elapsed < 1000) this.alpha <= .95 ? this.alpha += .05 : this.alpha = 1;
+      if (elapsed > 1000 && elapsed < 2500) {
+        if (this.rotate <= 0) this.rotate += .02
+      } else if (elapsed > 2500) {
+        if (this.width < 200) this.width += 1
+        if (this.hue > 0) this.hue -= .1
+        if (this.lit < 25) this.lit -= .1
+        this.alpha >= .002 ? this.alpha -= .002 : this.lifetime = 0;
+      }
+    }
+  }
+
+  function BloodDrop(x, y, radius, color) {
+    this.radius = radius;
+    this.color = color;
+    this.x = x;
+    this.vx = 7 * Math.sin(radius);
+    this.y = y;
+    this.vy = Math.random() * -20;
+    this.ay = 1;
+    this.lifetime = 10;
+    this.draw = function () {
+      ctx.beginPath();
+      ctx.fillStyle = this.color;
+      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+      ctx.fill();
+      this.x += this.vx;
+      this.y += this.vy;
+      this.vy += this.ay;
+      if (this.y > 200) {
+        this.lifetime = 0;
+      }
+    }
+  };
+
+
+
+
+
+
+  function floatingOrb(x, y, size, speed, color, duration) {
+    this.start = Date.now();
+    this.x = x
+    this.y = y
+    this.size = size
+    this.speed = speed
+    this.color = color
+
+    this.draw = function () {
+      this.elapsed = Date.now() - this.start;
+      DrawCircle(this.x, this.y, this.size, this.color)
+      this.x += this.speed.x;
+      this.y += this.speed.y;
+    }
+  }
+
+  function stripe(beginPoint, endPoint, width, height, speed, color, duration) {
+    this.x = beginPoint.x;
+    this.y = beginPoint.y;
+    this.endPoint = endPoint;
+    this.endX = endPoint.x;
+    this.endY = endPoint.y;
+    this.width = width;
+    this.height = height;
+    this.speed = speed;
+    this.color = color;
+    this.start = Date.now();
+    this.duration = duration;
+    this.lifetime = 1;
+
+    this.rot = Math.atan2(this.endY - this.y, this.endX - this.x);
+    this.draw = function () {
+      ctx.beginPath();
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(this.rot);
+      ctx.fillStyle = this.color;
+      ctx.fillRect(0, 0, this.width, this.height);
+      ctx.restore();
+      this.x += this.speed * Math.cos(this.rot);
+      this.y += this.speed * Math.sin(this.rot);
+
+      if (Date.now() - this.start > this.duration) {
+        this.lifetime = 0;
+      }
+
+    }
+  }
+
+
+
+  function ColorBurst(x, y, color) {
+    this.x = x;
+    this.y = y;
+    this.color = color;
+    this.size = 0;
+    this.width = 30;
+    this.start = new Date().getTime();
+
+    this.draw = function () {
+
+      this.elapsed = new Date().getTime() - this.start;
+      this.size = this.elapsed / 5;
+      ctx.beginPath();
+
+      var brightness = this.lifetime + 10;
+      var opacity = this.lifetime / 45;
+      //main wave
+      ctx.beginPath();
+      ctx.lineWidth = this.width;
+      ctx.strokeStyle = this.color;
+      ctx.arc(this.x, this.y, this.size + 5, 0, 2 * Math.PI);
+      ctx.stroke();
+
+      //front wave
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = "white";
+      ctx.arc(this.x, this.y, this.size, 0, 2 * Math.PI);
+      ctx.arc(this.x, this.y, this.size + 35, 0, 2 * Math.PI);
+      ctx.stroke();
+
+      ctx.fillStyle = "white";
+      for (let index = 0; index < 4; index++) {
+        ctx.fillRect(Math.random() * 320, Math.random() * 200, 10, 10);
+      }
+      if (this.elapsed > 1000) {
+        this.lifetime = 0;
+      }
+    }
+  }
+  //#endregion
+  //#region character effects
+
+
+  function Ash_Q(red, green, blue, duration) {
+    this.start = new Date().getTime();
+    this.duration = duration;
+    this.count = 0;
+    this.red = red;
+    this.green = green;
+    this.blue = blue;
+    this.elapsed = 0;
+
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      this.Draw();
+    };
+
+    this.Draw = function () {
+      let colorAdj = Math.sin(this.elapsed) * (this.elapsed / 100);
+
+      if (this.elapsed < 50) {
+        ctx.fillStyle = 'white';
+      } else if (this.elapsed > 5000 && this.elapsed % 2 === 0) {
+        ctx.fillStyle = 'black';
+      } else {
+        ctx.fillStyle = `rgb(0, 0, ${0 + this.elapsed / 50 + colorAdj})`;
+      }
+      ctx.fillRect(0, 0, 320, 200);
+
+      ctx.strokeStyle = `rgb(${red + colorAdj}, ${green + colorAdj}, ${blue + colorAdj}`;
+
+      if (this.elapsed > 5000 && this.elapsed % 2 === 0) {
+        ctx.strokeStyle = `black`;
+      }
+      ctx.lineWidth = this.count;
+      ctx.beginPath();
+      ctx.lineWidth = this.elapsed / 10;
+      ctx.arc(160, 100, this.count, 0, 2 * Math.PI);
+      ctx.stroke();
+      this.count += 2;
+    };
+  }
+
+
+
+  function bangaloreQ() {
+    this.start = getNow();
+    this.duration = 10000;
+    this.circles = [];
+    this.doneSmoke = false;
+
+    this.Process = function () {
+      this.elapsed = getNow() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      this.Draw();
+    };
+
+    this.Draw = function () {
+      let index = 0;
+      while (index <= 20 && this.doneSmoke === false) {
+        this.circles.push(new fadingCircles());
+        index++;
+      };
+      this.doneSmoke = true;
+      this.circles.forEach((e, i) => {
+        e.Draw();
+        if (e.done) {
+          this.circles.splice(i, 1);
+        }
+      })
+    };
+  }
+
+  function bangaloreZ() {
+    this.x = 100;
+    this.y = 0;
+    this.start = getNow();
+    this.duration = 14000;
+    this.squares = [];
+    var split = 0;
+
+    this.Process = function () {
+      this.elapsed = getNow() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+        zGoing = false;
+      }
+      this.Draw();
+    };
+    this.Draw = function () {
+      if (this.elapsed < 3000) {
+        ctx.fillStyle = "black";
+        ctx.fillRect(0, 0, 320, 200);
+        ctx.fillStyle = "#ff3beb";
+        ctx.fillRect(0 + split, 90, 60, 60);
+
+        split += 5;
+      }
+      if (this.elapsed >= 3000) {
+        ctx.fillStyle = "black";
+        ctx.fillRect(0, 0, 320, 200);
+
+        if (this.squares.length < 5) {
+          this.squares.push(new fallingSquare(Math.random() * 320, this.y, 0));
+        }
+        this.squares.forEach((e, i) => {
+          e.Draw();
+          if (e.done) {
+            this.squares.splice(i, 1);
+          }
+        })
+      }
+      if (this.elapsed >= 9000) {
+        for (let index = 0; index < 2; index++) {
+          effects.push(new SparkleEffect(42 + random(-10, 10), 60, 50, 30));
+        }
+
+      }
+    };
+  }
+
+  function CatalystQ() {
+    this.start = getNow();
+    this.duration = 5000;
+    this.streaks = [];
+    let rot = Math.random() * 360;
+    let path = [];
+    for (let index = 0; index < 40; index++) {
+      path.push({ x: 160 + index * 5 * Math.cos(rot + index), y: 100 + index * 5 * Math.sin(rot + index) });
+    }
+    this.streaks.push(new PathStreak(path, 4000, 50, 2, "blue", 30));
+
+    this.Process = function () {
+      this.elapsed = getNow() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      this.Draw();
+    };
+
+    this.Draw = function () {
+      if (Date.now() - this.start > 4000) {
+        this.elapsed = Date.now() - (this.start + 4000);
+        let gradient = ctx.createRadialGradient(160, 100, 0, 160, 100, 200)
+        this.calculateVal = -1660 * Math.floor((this.elapsed / 1660) / 1) + ((this.elapsed / 1660) * (1660 / 1));
+        gradient.addColorStop(SetRange((-0 + (this.calculateVal)), 0, 1000) / 1000, "hsla(0, 0%, 0%,1)");
+        gradient.addColorStop(SetRange((-200 + (this.calculateVal)), 0, 1000) / 1000, "blue");
+        gradient.addColorStop(SetRange((-400 + (this.calculateVal)), 0, 1000) / 1000, "hsla(0, 0%, 0%,0)");
+        DrawRect(0, 0, 320, 200, gradient);
+      } else {
+        DrawCircle(160, 100, (Date.now() - this.start) / 20, `hsla(280, 100%, ${Math.sin(this.elapsed / 100) * 5 + 15}%, 1)`)
+        this.streaks.forEach(element => {
+          element.draw();
+        });
+        DrawCircle(160, 100, 10 + (Math.sin((Date.now() - this.start) / 100) + 1) / 2 * 20, "blue");
+      }
+    };
+  }
+
+
+  function CatalystZ() {
+    this.start = getNow();
+    this.duration = 7000;
+    let offset = [];
+    let offset2 = [];
+    this.holes = [];
+    for (let index = 0; index < 320; index++) {
+      offset.push(Math.random() * 200);
+    }
+    this.Process = function () {
+      this.elapsed = getNow() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      this.Draw();
+    };
+    this.Draw = function () {
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(0, 100);
+        for (let index = 0; index < 320; index++) {
+          offset2[index] = Math.sin((offset[index]) + (this.elapsed / 300)) * 50;
+          ctx.lineTo(index, 250 + (i * 30) - offset2[index] - (this.elapsed < 3700 ? this.elapsed / 10 : (3500 - (this.elapsed - 3700)) / 10));
+        }
+        ctx.lineTo(320, 200);
+        ctx.lineTo(0, 200);
+        ctx.lineTo(0, 100)
+        ctx.fillStyle = i == 1 ? "purple" : i == 2 ? `hsla(280, 100%, ${Math.sin(this.elapsed / 250) * 5 + 15}%, 1)` : "blue";
+        ctx.lineWidth = 0.1;
+        ctx.fill();
+
+        this.holes.forEach(element => {
+          element.draw();
+          if (element.lifetime <= 0) {
+            this.holes.splice(this.holes.indexOf(element), 1);
+          }
+        });
+      }
+    }
+  }
+
+
+  function PathStreak(path, duration, quality, length, color, lineWidth) {
+
+    this.points = path;
+    this.start = Date.now();
+    let pointAmount = path.length
+    this.betweenPoint = 1 / pointAmount + 2
+    this.duration = duration;
+    this.quality = quality;
+    this.length = length;
+    this.totalDistance = 0;
+    this.color = color;
+    this.lineWidth = lineWidth;
+
+
+    this.draw = function () {
+      ctx.beginPath();
+      let value = (this.duration - (this.duration - (Date.now() - this.start))) / this.duration;
+      ctx.moveTo(this.points[0].x, this.points.y)
+      for (let index = 0; index < this.quality; index++) {
+        let pointVal = Math.floor((value * pointAmount) - (index * (this.length / this.quality)));
+        if (pointVal >= 1) {
+          if (pointVal < pointAmount) {
+            let movePoint = getXAndYForPathPoint(this.points[pointVal - 1], this.points[pointVal], (((value) * pointAmount) - (index * (this.length / this.quality))) - pointVal);
+            ctx.lineTo(movePoint.x, movePoint.y)
+          }
+        }
+      }
+
+      ctx.lineWidth = this.lineWidth;
+      ctx.strokeStyle = this.color;
+      ctx.stroke();
+      if (value > 1) {
+        this.lifetime = 0;
+      }
+    }
+  }
+
+  function getXAndYForPathPoint(point1, point2, percentage) {
+    let speed = { x: (point2.x - point1.x) * percentage, y: (point2.y - point1.y) * percentage }
+    return { x: point1.x + speed.x, y: point1.y + speed.y }
+  }
+
+
+
+  function causticZ() {
+
+
+    this.size = 0;
+    this.start = new Date().getTime();
+    this.duration = 3000;
+    var split = 0;
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+        zGoing = false;
+      }
+      this.Draw();
+    };
+    this.Draw = function () {
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, 320, 200);
+      if (this.elapsed <= 1500) {
+        ctx.fillStyle = "yellow";
+        ctx.beginPath();
+        ctx.arc(- 100 + split, 100, 45, 0, 2 * Math.PI);
+        ctx.fill();
+        split += 8;
+      }
+      if (this.elapsed > 1500) {
+        ctx.fillStyle = "#ebae34";
+        ctx.beginPath();
+        ctx.arc(160, 100, this.size + (this.size / 2), 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.fillStyle = "yellow";
+        ctx.beginPath();
+        ctx.arc(160, 100, this.size + (this.size / 3), 0, 2 * Math.PI);
+        ctx.fill();
+
+        ctx.fillStyle = "#ebae34";
+        ctx.beginPath();
+        ctx.arc(160, 100, this.size, 0, 2 * Math.PI);
+        ctx.fill();
+        this.size += 3;
+      }
+    };
+  }
+
+  function fuseQ() {
+    this.x = 0;
+    this.y = -10;
+    this.start = new Date().getTime();
+    this.duration = 5000;
+    var split = 0;
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      this.Draw();
+    };
+    this.Draw = function () {
+      if (this.elapsed < 2000) {
+        ctx.fillStyle = "black";
+        ctx.fillRect(0, 0, 320, 200);
+        ctx.fillStyle = "#fc5a03";
+        ctx.fillRect(0 + split, 90, 60, 60);
+        split += 5;
+      }
+
+      if (this.elapsed >= 2000) {
+        effects.push(
+          new moveableBar(
+            random(0, 360),
+            random(0, 200),
+            20,
+            20,
+            random(-5, 5),
+            random(-5, 5),
+            20 + random(-20, 20),
+            100 + random(-20, 20),
+            50,
+            0.9
+          )
+        );
+
+      }
+    };
+  }
+
+
+  function fuseZ() {
+    this.x = 100;
+    this.y = 0;
+    this.start = getNow();
+    this.duration = 8000;
+    var split = 0;
+    this.squares = [];
+
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+        zGoing = false;
+        stateMgr.Push(new fuseZ2());
+      }
+      this.Draw();
+    };
+    this.Draw = function () {
+      if (this.elapsed < 3000) {
+        ctx.fillStyle = "black";
+        ctx.fillRect(0, 0, 320, 200);
+
+        if (this.squares.length < 5) {
+          this.squares.push(new fallingSquare(Math.random() * 320, this.y, 0));
+        }
+        this.squares.forEach((e, i) => {
+          e.Draw();
+          if (e.done) {
+            this.squares.splice(i, 1);
+          }
+        })
+      }
+
+      if (this.elapsed >= 3000) {
+        ctx.fillStyle = "#fc5a03";
+        ctx.fillRect(0, 15, split, 60);
+        ctx.fillRect(0, 0, 40, split);
+        ctx.fillRect(0, 90, split, 40);
+        ctx.fillRect(0, 180, split, 40);
+        ctx.fillRect(290, 0, 60, split);
+        split += 5;
+      }
+    };
+  }
+
+  function fuseZ2() {
+    this.x = 0;
+    this.y = -10;
+    this.count = 2000;
+    this.size = 0;
+    this.start = new Date().getTime();
+    this.duration = 2000;
+    var split = 0;
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      this.Draw();
+    };
+    this.Draw = function () {
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, 320, 200);
+      ctx.fillStyle = "green";
+      ctx.fillRect(0, 15, 320, 40);
+      ctx.fillRect(0, 0, 40, 200);
+      ctx.fillRect(0, 90, 320, 40);
+      ctx.fillRect(0, 180, 320, 40);
+      ctx.fillRect(290, 0, 40, 200);
+    };
+  }
+
+  function gibraltarZ() {
+    this.x = 0;
+    this.y = -10;
+    this.start = new Date().getTime();
+    this.duration = 11000;
+    this.squares = [];
+    var split = 0;
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+        zGoing = false;
+      }
+      this.Draw();
+    };
+    this.Draw = function () {
+      if (this.elapsed < 4000) {
+        ctx.fillStyle = "black";
+        ctx.fillRect(0, 0, 320, 200);
+        ctx.fillStyle = "red";
+        ctx.fillRect(160 + split, 0, 40, 200);
+        ctx.fillStyle = "red";
+        ctx.fillRect(160 - split, 0, 40, 200);
+        split += 2;
+      }
+      if (this.elapsed >= 4000) {
+        ctx.fillStyle = "black";
+        ctx.fillRect(0, 0, 320, 200);
+
+        if (this.squares.length < 5) {
+          this.squares.push(new fallingSquare(Math.random() * 320, this.y, 15));
+        }
+        this.squares.forEach((e, i) => {
+          e.Draw();
+          if (e.done) {
+            this.squares.splice(i, 1);
+          }
+        })
+      }
+    };
+  }
+
+  function horizonQ() {
+    this.x = 0;
+    this.y = -10;
+    this.count = 2000;
+    this.size = 0;
+    this.start = new Date().getTime();
+    this.duration = 3000;
+    var split = 200;
+
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      this.Draw();
+    };
+    this.Draw = function () {
+      ctx.fillStyle = "hsla(215, 100%, 30%, 0.4)"
+      ctx.fillRect(0, 0, 320, 200);
+      ctx.fillStyle = "blue";
+      ctx.fillRect(0, split, 320, 60);
+      split -= 4;
+
+    };
+  }
+
+  function lifelineZ() {
+    this.size = 0;
+    this.start = new Date().getTime();
+    this.duration = 3000;
+    var split = 0;
+
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      this.Draw();
+    };
+    this.Draw = function () {
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, 320, 200);
+      if (this.elapsed <= 1500) {
+        ctx.fillStyle = "#0320fc";
+        ctx.fillRect(120, 200 - split, 120, 2000);
+        split += 7;
+      }
+
+      if (this.elapsed > 1500) {
+        for (let index = 0; index < 3; index++) {
+          ctx.fillStyle = index != 1 ? "blue" : "#c2fffc";;
+          ctx.beginPath();
+          ctx.arc(160, 100, (this.size / index), 0, 2 * Math.PI);
+          ctx.fill();
+        }
+        this.size += 5;
+      }
+    };
+  }
+
+  function lobaZ() {
+    this.start = new Date().getTime();
+    this.duration = 3000;
+    var split = 0;
+    this.xRect = 160;
+    this.yRect = 100;
+    this.width = 0;
+    this.height = 0;
+    this.colors = ["#00b0ff", "black", "white"];
+    this.color = this.colors[Math.floor(Math.random() * 3)];
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+        zGoing = false;
+      }
+      this.Draw();
+    };
+    this.Draw = function () {
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, 320, 200);
+      if (this.elapsed <= 2000) {
+        ctx.fillStyle = "white";
+        ctx.fillRect(-320 + split, 90, 320, 60);
+        split += 5;
+      }
+      if (this.elapsed > 2000) {
+        this.xRect -= 8;
+        this.yRect -= 4;
+        this.width += 16;
+        this.height += 8;
+        ctx.fillStyle = "#00b0ff";
+        ctx.fillRect(this.xRect, this.yRect, this.width, this.height);
+      }
+    };
+  }
+
+  function maggieQ() {
+    this.effects = []
+    this.lifetime = 10;
+    this.y2 = 200;
+    this.count = 0;
+    this.start = Date.now()
+    this.start2 = Date.now();
+    this.draw = function () {
+      ctx.globalAlpha = .75;
+      DrawRect(0, this.y2, 320, 200, "black")
+      ctx.globalAlpha = 1;
+      if (this.y2 > 0 && !this.count) {
+        this.y2 -= 10;
+      } else if (this.y2 == 0 && this.count < 300) {
+        this.count++;
+      } else {
+        this.y2 -= 10;
+      }
+      var elapsed = Date.now() - this.start;
+      var elapsed2 = Date.now() - this.start2;
+      if (elapsed > 100 && elapsed2 < 7800) {
+        this.start = Date.now()
+        this.effects.push(new maggieDot(0, 100, 10, 4, 40, 20, 3, "hsl(210, 95%, 65%)"))
+        this.effects.push(new maggieDot(0, Date.now() % 2 == 0 ? 70 : 130, 10, 10, 40, 25, 9, "hsl(30, 100%, 55%)"))
+        this.effects.push(new maggieDot(0, Date.now() % 2 == 0 ? 70 : 130, 10, 10, 40, 20, 8, "white"))
+        this.effects.push(new maggieDot(0, Date.now() % 2 == 0 ? 90 : 110, 10, 10, 20, 15, 10, "hsl(30, 100%, 55%)"))
+        this.effects.push(new maggieDot(0, Date.now() % 2 == 0 ? 90 : 110, 10, 10, 20, 10, 10, "white"))
+        this.effects.push(new maggieDot(0, 100, 6, 6, 6, 20, 4, "hsl(40, 100%, 55%)"))
+        this.effects.push(new maggieDot(0, 100, 6, 6, 6, 6, 4, "white"))
+      }
+      this.effects.forEach((ele, i) => {
+        ele.draw();
+        if (ele.lifetime <= 0) {
+          this.effects.splice(i, 1)
+        }
+      });
+      if (elapsed2 > 9000) {
+        this.lifetime = 0;
+      }
+    }
+  }
+
+
+  function maggieZ() {
+    this.y = 250;
+    this.y2 = 200;
+    this.count = 0;
+    this.lifetime = 10;
+    this.check = true;
+    this.effects = []
+    this.draw = function () {
+      ctx.globalAlpha = .75;
+      DrawRect(0, this.y2, 320, 200, "black")
+      ctx.globalAlpha = 1;
+      if (this.y2 > 0 && !this.count) {
+        this.y2 -= 10;
+      } else if (this.y2 == 0 && this.count < 300) {
+        this.count++;
+      } else {
+        this.y2 -= 10;
+      }
+      this.effects.forEach((ele, i) => {
+        ele.draw();
+        if (ele.lifetime <= 0) {
+          this.effects.splice(i, 1)
+        }
+      })
+      for (let i = 0; i < 3; i++) {
+        DrawCircle(160, this.y, Math.abs(Math.sin(this.y / 10)) * (i == 2 ? 50 : 60) + (30 - i * 10), i != 1 ? "cyan" : "grey")
+      }
+      this.y -= 1;
+      if (this.y % 30 == 0) {
+        if (this.check) {
+          this.effects.push(new maggieZHelp(160, this.y, "right"))
+        } else {
+          this.effects.push(new maggieZHelp(160, this.y, "left"))
+        }
+        this.check = !this.check
+      }
+      this.y < -30 ? this.lifetime = 0 : null;
+    }
+  }
+
+
+  function newCastleQ() {
+    this.start = new Date().getTime();
+    this.ShieldArray = [];
+    this.notPushed = true;
+    this.elapsed;
+    this.circle;
+
+    this.Process = function () {
+      this.draw();
+      if (this.elapsed > 4700) {
+        stateMgr.Pop()
+      }
+    }
+    this.draw = function () {
+      this.elapsed = new Date().getTime() - this.start
+      if (this.elapsed < 800) {
+        ctx.fillStyle = "black";
+        ctx.fillRect(0, 0, 320, 200)
+        DrawDrone(160, 0 + this.elapsed / 7, (this.elapsed / 800) * 180 * Math.PI / 180, 60)
+      } else {
+        if (this.circle == undefined) {
+          this.circle = new Circle()
+        }
+        if (this.elapsed < 2000) {
+          ctx.fillStyle = "black";
+          ctx.fillRect(0, 0, 320, 200);
+        }
+        this.circle.draw();
+        DrawDrone(160, 114, 180 * Math.PI / 180, 60)
+      }
+      if (this.elapsed > 4500) {
+        this.lifetime = 0;
+      }
+    }
+  }
+
+
+  function newCastleUlt() {
+    this.start = new Date().getTime();
+    this.dot = new dot(160, -50);
+    this.particles = [];
+    this.buildable = [];
+    this.randomElectric = 1;
+
+    this.Process = function () {
+      this.draw();
+      if (this.elapsed > 7000) {
+        stateMgr.Pop()
+      }
+    }
+    this.draw = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed < 3500) {
+        ctx.beginPath();
+        ctx.fillStyle = "black";
+        ctx.fillRect(0, 0, 320, 200)
+      } else {
+        ctx.beginPath();
+        ctx.fillStyle = `hsla(0,0%,0%,${(1 - ((this.elapsed - 3500)) / 1000)})`;
+        ctx.fillRect(0, 0, 320, 200)
+      }
+      if (this.elapsed < 1000 && this.dot.y < 190) {
+        ctx.beginPath();
+        ctx.arc(this.dot.x, this.dot.y, 50, 0, Math.PI * 2)
+        ctx.fillStyle = "hsla(190, 100%, 58%, 1)"
+        ctx.fill();
+        this.dot.y += 8;
+      } else if (this.pushed == undefined) {
+        for (let index = 0; index < 100; index++) {
+          this.particles.push(new ImpactParticle(160, 200, Math.random() * 20 + 10, "hsla(190, 100%, 58%, 1)"))
+          this.pushed = true
+        }
+        for (let i = 0; i < 6; i++) {
+          setTimeout(() => {
+            this.buildable.push(new BuildRect(i, 30, i >= 3 ? 200 : 100, "grey"))
+            this.buildable.push(new BuildRect(-i, 30, i >= 3 ? 200 : 100, "grey"))
+          }, 300 * i);
+
+        }
+      }
+      this.particles.forEach(particle => {
+        particle.draw();
+      });
+      this.buildable.forEach(build => {
+        build.draw();
+      })
+      if (this.elapsed > 2500) {
+        for (let index = 0; index < 3; index++) {
+          this.buildable[this.randomElectric].color = "grey";
+          this.randomElectric = Math.floor(Math.random() * this.buildable.length);
+          this.buildable[this.randomElectric].color = "blue"
+        }
+      }
+    }
+  }
+
+
+  function octaneQ() {
+    for (let i = 0; i < 20; i++) {
+      setTimeout(function () {
+        effects.push(
+          new moveableBar(-50, random(0, 200), 100, 20, 15, 0, 121 + random(-20, 20), 100 + random(-20, 20), 50, 0.7)
+        );
+      }, random(0, 800));
+      setTimeout(function () {
+        effects.push(
+          new moveableBar(360, random(0, 200), 100, 20, -15, 0, 121 + random(-20, 20), 100 + random(-20, 20), 50, 0.7)
+        );
+      }, random(0, 800));
+    }
+  }
+
+  function octaneZ() {
+    this.x = 0;
+    this.y = -10;
+    this.count = 2000;
+    this.size = 0;
+    this.start = new Date().getTime();
+    this.duration = 3000;
+    var split = 0;
+    var move = 0;
+    var move2 = 0;
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+        zGoing = false;
+      }
+      this.Draw();
+    };
+    this.Draw = function () {
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, 320, 200);
+      if (this.elapsed <= 1000 && !(this.elapsed > 1000)) {
+        ctx.fillStyle = "#57ff4f";
+        ctx.beginPath();
+        ctx.arc(- 100 + split, 90 + move, 30, 0, 2 * Math.PI);
+        ctx.fill();
+        split += 7;
+        move += 3;
+      }
+      if (this.elapsed >= 1000) {
+        ctx.fillStyle = "#57ff4f";
+        ctx.beginPath();
+        ctx.arc(160, 200 - move2, 60, 0, 2 * Math.PI);
+        ctx.fill();
+        move2 += 6;
+      }
+    };
+  }
+
+
+
+  function pathfinderQ() {
+    this.x = 0;
+    this.y = -10;
+    this.start = new Date().getTime();
+    this.duration = 2000;
+    var split = -300;
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      this.Draw();
+    };
+    this.Draw = function () {
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, 320, 200);
+      ctx.fillStyle = "#0320fc";
+      ctx.fillRect(split, 80, 350, 60);
+      ctx.fillStyle = "#0320fc";
+      ctx.fillRect(250 + split, 60, 100, 60);
+      ctx.fillStyle = "#0320fc";
+      ctx.fillRect(250 + split, 100, 100, 60);
+      split += 11;
+    };
+  }
+
+
+  function pathfinderZ() {
+    this.x = 0;
+    this.y = -10;
+    this.start = new Date().getTime();
+    this.duration = 4500;
+    var split = 0;
+    var move = 0;
+    var move2 = 0;
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+        zGoing = false;
+      }
+      this.Draw();
+    };
+    this.Draw = function () {
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, 320, 200);
+      if (this.elapsed < 1000) {
+        ctx.fillStyle = "yellow";
+        ctx.fillRect(0, 0, 320, split);
+        ctx.fillRect(0, 200 - split, 320, split);
+        split += 7;
+
+      }
+      if (this.elapsed > 1000 && move <= 100) {
+        ctx.fillStyle = "yellow";
+        ctx.fillRect(0, 0 + move, 320, 100 - move);
+        ctx.fillStyle = "yellow";
+        ctx.fillRect(0, 100, 320, 100 - move);
+        move += 7;
+      }
+      if (this.elapsed > 1000 && move > 100) {
+        ctx.fillStyle = "yellow";
+        ctx.fillRect(move2, 80, 320, 60);
+        move2 += 9;
+      }
+    };
+  }
+
+
+  function rampartZ() {
+    var deg = 1;
+    var radians = 1;
+    this.start = new Date().getTime();
+    this.duration = 2000;
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+        zGoing = false;
+      }
+      this.Draw();
+    };
+    this.Draw = function () {
+      ctx.fillStyle = "#fa8cd3";
+      ctx.fillRect(0, 0, 320, 200);
+
+      ctx.strokeStyle = "#ff6200";
+      ctx.fillStyle = "#ff6200";
+
+      ctx.lineWidth = 30;
+      ctx.beginPath();
+      ctx.arc(160, 100, 5, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(160, 100);
+      radians = degrees_to_radians(deg);
+      ctx.lineTo(
+        getPointX(160, 100, 200, radians),
+        getPointY(160, 100, 200, radians)
+      );
+
+      ctx.stroke();
+
+      if (deg < 360) {
+        deg += 7;
+      } else {
+        deg = 0;
+      }
+    };
+  }
+
+  function revenantZ() {
+    this.x = 0;
+    this.y = -10;
+    this.count = 2000;
+    this.size = 0;
+    this.start = new Date().getTime();
+    this.duration = 3000;
+    var split = 0;
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+        zGoing = false;
+      }
+      this.Draw();
+    };
+    this.Draw = function () {
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, 320, 200);
+      ctx.fillStyle = "#ff8400";
+      ctx.beginPath();
+      ctx.moveTo(160, 200 - split);
+      ctx.lineTo(35, 300 - split);
+      ctx.lineTo(285, 300 - split);
+      ctx.fillRect(35, 300 - split, 250, 200);
+      ctx.moveTo(160, 600 - split);
+      ctx.lineTo(35, 500 - split);
+      ctx.lineTo(285, 500 - split);
+      ctx.fill();
+      split += 7;
+    };
+  }
+
+
+  function seerQ() {
+    this.x = 0;
+    this.y = -10;
+    this.start = new Date().getTime();
+    this.duration = 5000;
+    this.count = 2000;
+    this.color = "#00f2ff";
+    this.color2 = "#00f2ff";
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      this.Draw();
+    };
+    this.Draw = function () {
+      if (this.elapsed < 2000) {
+        ctx.fillStyle = "black";
+        ctx.fillRect(0, 0, 320, 200);
+        effects.push(
+          new moveableBar(
+            random(0, 360),
+            random(0, 200),
+            20,
+            20,
+            random(-5, 5),
+            random(-5, 5),
+            0 + random(-20, 20),
+            100 + random(-20, 20),
+            100,
+            0.9
+          )
+        );
+        var pctUp = this.count / 2000;
+        ctx.strokeStyle = this.color;
+        ctx.lineWidth = 20;
+        ctx.beginPath();
+        ctx.arc(160, 100, 200 - 200 * pctUp, 0, 2 * Math.PI);
+        ctx.stroke();
+        if (this.count < 100) {
+          this.count = 2000;
+        } else {
+          this.count -= 75;
+        }
+      }
+    };
+  }
+
+  function seerZ() {
+    this.x = 0;
+    this.y = -10;
+    this.start = new Date().getTime();
+    this.duration = 5000;
+    this.count = 2000;
+    this.color = "#ff8c00";
+    this.color2 = "#ff8c00";
+
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+        zGoing = false;
+      }
+      this.Draw();
+    };
+    this.Draw = function () {
+      if (this.elapsed < 2000) {
+        ctx.fillStyle = "black";
+        ctx.fillRect(0, 0, 320, 200);
+        effects.push(
+          new moveableBar(
+            random(0, 360),
+            random(0, 200),
+            20,
+            20,
+            random(-5, 5),
+            random(-5, 5),
+            186 + random(-20, 20),
+            100 + random(-20, 20),
+            50,
+            0.9
+          )
+        );
+        var pctUp = this.count / 2000;
+        ctx.strokeStyle = this.color;
+        ctx.lineWidth = 20;
+        ctx.beginPath();
+        ctx.arc(160, 100, 200 - 200 * pctUp, 0, 2 * Math.PI);
+        ctx.stroke();
+        this.count -= 50;
+      }
+    };
+  }
+
+  function valkQ() {
+    this.x = 0;
+    this.y = -10;
+    this.count = 2000;
+    this.size = 0;
+    this.start = new Date().getTime();
+    this.duration = 2000;
+    var speed = 0;
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      this.Draw();
+    };
+    this.Draw = function () {
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, 320, 200);
+      for (let i = 0; i < 6; i++) {
+        ctx.fillStyle = "red";
+        ctx.fillRect(0 + 60 * i, 200 - speed, 40, 40);
+        ctx.fillStyle = "white";
+        ctx.fillRect(0 + 60 * i, 240 - speed, 40, 200);
+      }
+      speed += 7;
+    };
+  }
+
+
+  function valkUltimate() {
+    this.h = 100;
+    this.size = 20;
+    this.y = 200;
+    this.start = new Date().getTime();
+    var split = 0;
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (valkUltMeter.value < 0.8) {
+        stateMgr.Pop();
+        stateMgr.Push(new BurstRippleState("#fcfcfc", "green", "#fcfcfc"));
+        zGoing = false;
+      }
+      this.Draw();
+    };
+    this.Draw = function () {
+
+      ctx.fillStyle = "hsla(100,100%,50%,0.3)"
+      ctx.fillRect(0, 0, 320, 200);
+
+      ctx.fillStyle = "hsl(" + 100 + ",100%,50%)";
+      ctx.fillRect(0, this.y - split, 320, 60);
+      split += 7;
+      if (split > 250) {
+        split = 0;
+      }
+    };
+  }
+
+  var batPath = "M.5,67.48,35.14,55.37,66.65,23.54,78.71.23,68.9,23.7l51.93,8.84L159.57,85S102.43,53,80,98.62c0,0-31.24-47.1-35.1-3.21,0,0-9.3-32.8-44.44-19.46Z"
+
+  function vantageQ() {
+    this.x = 160;
+    this.y = 150;
+    this.vy = 0;
+    this.half = false;
+    this.rotate = -.5
+    this.count = 0;
+    this.lifetime = 10;
+    this.alpha = 0;
+    this.draw = function () {
+      ctx.globalAlpha = this.alpha;
+      DrawRect(0, 0, 320, 200, "black")
+      ctx.globalAlpha = 1;
+      if (this.half) {
+        this.vy *= 1.15
+        this.count++
+        if (this.count > 7) this.rotate -= .1
+      } else {
+        this.rotate += .04
+        this.vy = Math.abs(50 - this.y) / 8
+        if (this.vy < 1) {
+          this.half = true;
+          this.vy = 1;
+        }
+      }
+      this.y -= this.vy;
+      ctx.save()
+      ctx.translate(this.x, this.y)
+      ctx.rotate(-this.rotate)
+      ctx.translate(-this.x, -this.y)
+      DrawPath(this.x, this.y, batPath, "hsl(0, 0%, 55%)", 1, 1)
+      ctx.restore()
+      ctx.save()
+      ctx.translate(this.x, this.y)
+      ctx.rotate(this.rotate)
+      ctx.translate(-this.x, -this.y)
+      DrawPath(this.x, this.y, batPath, "hsl(0, 0%, 55%)", -1, 1)
+      ctx.restore()
+      DrawTriangle(this.x, this.y + 125, this.x - 25, this.y + 60, this.x + 25, this.y + 60, "hsl(0, 0%, 55%)")
+      DrawTriangle(this.x, this.y + 30, this.x - 25, this.y + 60, this.x + 25, this.y + 60, "hsl(0, 0%, 55%)")
+      if (this.y < -200) {
+        this.alpha >= .03 ? this.alpha -= .03 : this.lifetime = 0;
+      } else {
+        this.alpha <= .9 ? this.alpha += .1 : this.alpha = 1;
+      }
+    }
+  }
+
+  function DrawPath(x, y, path, color, scaleX, scaleY) {
+    ctx.fillStyle = color;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scaleX, scaleY)
+    let ex = new Path2D(path);
+    ctx.fill(ex);
+    ctx.restore();
+  };
+
+  function vantageNoAmmo() {
+    this.start = Date.now()
+    this.alpha = 0;
+    this.lifetime = 10;
+    this.draw = function () {
+      var elapsed = Date.now() - this.start;
+      var eIndex = 4 - Math.floor(elapsed / 300)
+      ctx.globalAlpha = this.alpha;
+      DrawRect(0, 0, 320, 200, "black")
+      for (let i = 0; i <= eIndex; i++) {
+        DrawRect(i * 70, 0, 40, 200, `hsl(${5 * eIndex}, 100%, 50%)`)
+      }
+      ctx.globalAlpha = 1;
+      if (eIndex < 1) {
+        this.alpha >= .02 ? this.alpha -= .02 : this.lifetime = 0;
+      } else {
+        this.alpha <= .95 ? this.alpha += .05 : this.alpha = 1;
+      }
+    }
+  }
+
+  function vantageLine(x1, y1, x2, y2, length) {
+    var distanceX = x2 - x1;
+    var distanceY = y2 - y1;
+    ctx.beginPath()
+    ctx.moveTo(x1, y1)
+    ctx.lineTo(x1 + distanceX * length, y1 + distanceY * length)
+    ctx.strokeStyle = "red"
+    ctx.lineWidth = 20
+    ctx.stroke()
+  }
+
+  function expandingStroke(x, y, speed, stroke, color) {
+    this.x = x;
+    this.y = y;
+    this.radius = 1;
+    this.speed = speed;
+    this.stroke = stroke;
+    this.color = color;
+    this.lifetime = 10;
+    this.draw = function () {
+      DrawStroke(this.x, this.y, this.radius, this.color, this.stroke)
+      this.radius < 300 ? this.radius += this.speed : this.lifetime = 0;
+    }
+  }
+
+  function DrawStroke(x, y, radius, color, stroke) {
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = stroke;
+    ctx.arc(x, y, radius, 0, 2 * Math.PI)
+    ctx.stroke();
+  };
+
+  function DrawTriangle(cord1X, cord1Y, cord2X, cord2Y, cord3X, cord3Y, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.moveTo(cord1X, cord1Y);
+    ctx.lineTo(cord2X, cord2Y);
+    ctx.lineTo(cord3X, cord3Y);
+    ctx.lineTo(cord1X, cord1Y);
+    ctx.fill();
+  };
+
+
+  function wattsonQ() {
+    this.start = new Date().getTime();
+    this.duration = 2000;
+    let speed = 0;
+
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      this.Draw();
+    };
+    this.Draw = function () {
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, 320, 200);
+
+      for (let i = 0; i < 3; i++) {
+        ctx.fillStyle = "#03fce3";
+        ctx.fillRect(0, this.elapsed <= 1000 ? (0 + 30 * i) + speed : (350 + i * 30) - speed, 320, 17);
+      }
+      speed += 5
+    }
+  }
+
+
+  function wattsonZ() {
+
+    this.start = new Date().getTime();
+    this.duration = 3000;
+    var split = 0;
+    var move = 0;
+    var move2 = 0;
+    this.xRect = 0;
+    this.yRect = 0;
+    this.width = 320;
+    this.height = 200;
+    this.colors = ["#00b0ff", "black", "white"];
+    this.color = this.colors[Math.floor(Math.random() * 3)];
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+        zGoing = false;
+      }
+      this.Draw();
+    };
+    this.Draw = function () {
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, 320, 200);
+      if (this.elapsed <= 2000) {
+        ctx.fillStyle = "white";
+        ctx.fillRect(-320 + split, 90, 320, 60);
+        split += 5;
+      }
+      if (this.elapsed > 2000) {
+        if (this.elapsed % 2 == 0) {
+          ctx.fillStyle = "#0703fc";
+          ctx.fillRect(Math.random() * 320, 0, 20, 200);
+        }
+        this.xRect += 8;
+        this.yRect += 4;
+        this.width -= 16;
+        this.height -= 8;
+        ctx.fillStyle = "#03e3fc";
+        ctx.fillRect(this.xRect, this.yRect, this.width, this.height);
+      }
+    };
+  }
+
+
+  function wraithQ() {
+    this.x = 0;
+    this.y = -10;
+    this.start = new Date().getTime();
+    this.duration = 1225;
+    var split = 0;
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      this.Draw();
+    };
+    this.Draw = function () {
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, 320, 200);
+      ctx.fillStyle = "#78f6ff";
+      for (let i = 0; i < 2; i++) {
+        ctx.fillRect(split + 30 * i, 0, 30, 200);
+        ctx.fillRect((320 - 30 * i) - split, 0, 30, 200);
+      }
+      split += 15;
+    };
+  }
+
+  //#endregion
+  //#region helper effects
+
+
+
+  function getCubicBezierXYatPercent(startPt, controlPt1, controlPt2, endPt, percent) {
+    var x = CubicN(percent, startPt.x, controlPt1.x, controlPt2.x, endPt.x);
+    var y = CubicN(percent, startPt.y, controlPt1.y, controlPt2.y, endPt.y);
+
+    return ({ x: x, y: y });
+  }
+
+  function CubicN(pct, a, b, c, d) {
+    var t2 = pct * pct;
+    var t3 = t2 * pct;
+    return a + (-a * 3 + pct * (3 * a - a * pct)) * pct
+      + (3 * b + pct * (-6 * b + b * 3 * pct)) * pct
+      + (c * 3 - c * 3 * pct) * t2
+      + d * t3;
+  }
+
+
+
+  function drawArrow(x, y, width, height, color, lineWidth, rotation) {
+    ctx.beginPath();
+    ctx.save();
+    ctx.translate(x, y + height / 2);
+    ctx.rotate(rotation)
+    // ctx.moveTo(0,0+height/2);
+    // ctx.lineTo(0,0-height/2)
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.moveTo(0, 0)
+    ctx.moveTo(0 - 3, -height / 2);
+    ctx.lineTo(width / 2, height / 4)
+
+    ctx.moveTo(0 + 3, -height / 2);
+    ctx.lineTo(-width / 2, height / 4)
+    ctx.stroke();
+    ctx.restore();
+  }
+
+
+  function DrawHeart(x, y, xSize, Ysize, color) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.moveTo(x, y);
+    // top left curve
+    ctx.bezierCurveTo(
+      x,
+      y,
+      x - xSize / 2,
+      y - Ysize,
+      x - xSize / 2,
+      y + Ysize / 4
+    );
+    ctx.bezierCurveTo(
+      x - xSize / 2,
+      y + Ysize / 4,
+      x - xSize / 2,
+      y + Ysize / 4,
+      x,
+      y + Ysize
+    );
+    ctx.bezierCurveTo(
+      x + xSize / 2,
+      y + Ysize / 4,
+      x + xSize / 2,
+      y + Ysize / 4,
+      x + xSize / 2,
+      y + Ysize / 4
+    );
+    ctx.bezierCurveTo(
+      x + xSize / 2,
+      y + Ysize / 4,
+      x + xSize / 2,
+      y - Ysize,
+      x,
+      y
+    );
+
+    ctx.fill()
+    ctx.restore()
+  };
+
+
+
+  function getNow() {
+    let d = new Date();
+    return d.getTime();
+  }
+
+  function drawScreenOnKeyboard() {
+    let lightness = new Int8Array(engine.zone.lightness);
+    let sat = new Int8Array(engine.zone.saturation);
+    let hue = new Int16Array(engine.zone.hue);
+
+    ctx.fillStyle = "black";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    for (var iZone = 0; iZone < 560; iZone++) {
+      if (health < 0.35 && health > 0) {
+        ctx.fillStyle =
+          "hsla(" +
+          0 +
+          "," +
+          100 +
+          "%," +
+          50 +
+          "%, " +
+          keyScrenBrightness * 0.01 +
+          ")";
+      } else if (engine.vision.mini > 0.7 || engine.vision.dprotection > .7) {
+        ctx.fillStyle =
+          "hsla(" +
+          30 +
+          "," +
+          100 +
+          "%," +
+          lightness[iZone] +
+          "%, " +
+          keyScrenBrightness * 0.01 +
+          ")";
+      }
+      else if (engine.vision.cyrp >= .8) {
+        ctx.fillStyle =
+          "hsla(" +
+          115 +
+          "," +
+          100 +
+          "%," +
+          lightness[iZone] +
+          "%, " +
+          keyScrenBrightness * 0.01 +
+          ")";
+      } else {
+        ctx.fillStyle =
+          "hsla(" +
+          hue[iZone] +
+          "," +
+          sat[iZone] +
+          "%," +
+          lightness[iZone] +
+          "%, " +
+          keyScrenBrightness * 0.01 +
+          ")";
+      }
+      var iRow = Math.floor(iZone / 28);
+      var iCol = iZone % 28;
+      var iWidth = 320 / 28;
+      var iHeight = 200 / 20;
+      var iZx = iCol * iWidth;
+      var iZy = iRow * iHeight;
+
+      ctx.fillRect(iZx, iZy, iWidth, iHeight);
+    }
+  }
+
+  function drawSweep(nWidth, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, nWidth * 320, 200);
+  }
+
+  function drawSweepUp(nWidth, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 200 - nWidth * 200, 320, 200);
+  }
+
+
+  function PulseRippleState(color, hollow, duration, reverse) {
+    this.start = new Date().getTime();
+    this.duration = duration;
+    this.count = 2000;
+    this.color = color;
+    this.isHollow = hollow;
+    this.reverse = reverse;
+
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+        zGoing = false;
+      }
+      this.Draw();
+    };
+    this.Draw = function () {
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, 320, 200);
+      var pctUp = this.count / 2000;
+      ctx.strokeStyle = this.color;
+      ctx.fillStyle = this.color;
+      ctx.lineWidth = 20;
+      ctx.beginPath();
+      ctx.arc(160, 100, !this.reverse ? 200 * pctUp : 200 - 200 * pctUp, 0, 2 * Math.PI);
+      if (this.isHollow) {
+        ctx.stroke();
+      } else {
+        ctx.fill();
+      }
+      if (this.count < 100) {
+        this.count = 2000;
+      } else {
+        this.count -= 75;
+      }
+    };
+  }
+
+
+
+  function ExplodingOrbState(color1, color2, color3) {
+    this.start = new Date().getTime();
+    this.duration = 2000;
+    this.count = 2000;
+    this.color1 = color1;
+    this.color2 = color2;
+    this.color3 = color3;
+
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+        zGoing = false;
+      }
+      this.Draw();
+    };
+
+    this.Draw = function () {
+      draw3ColorSpiral(
+        160,
+        100,
+        this.color1,
+        this.color2,
+        this.color3,
+        this.count > 1000 ? 50 : 1000 - this.count,
+        this.count > 1000 ? -this.count : this.count
+      );
+      this.count -= 20;
+    };
+  }
+  function draw3ColorSpiral(spX, spY, cl1, cl2, cl3, radius, phase) {
+    var currentColor;
+    for (var i = 0; i < 360; i += 1) {
+      var radphase = i / 360;
+
+      var start = 2 * Math.PI * (i / 360);
+      var end = 2 * Math.PI * ((i + 1) / 360);
+      var offset = 2 * Math.PI * (phase / 360);
+
+      if (i < 60 || (i > 180 && i < 240)) {
+        currentColor = cl1;
+      }
+
+      if ((i > 60 && i < 120) || (i > 240 && i < 300)) {
+        currentColor = cl2;
+      }
+
+      if ((i > 120 && i < 180) || (i > 300 && i < 360)) {
+        currentColor = cl3;
+      }
+
+      ctx.fillStyle = currentColor;
+      ctx.beginPath();
+      try {
+        ctx.arc(spX, spY, radius, start + offset, end + offset);
+      } catch (err) {
+        ctx.arc(160, 100, 50, Math.PI, 2 * Math.PI);
+      }
+      ctx.lineTo(spX, spY);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  function hueControl() {
+    this.start = new Date().getTime();
+    this.duration = 25000;
+
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+        zGoing = false;
+      }
+      this.Draw();
+    };
+
+    this.Draw = function () {
+      let lightness = new Int8Array(engine.zone.lightness);
+      let sat = new Int8Array(engine.zone.saturation);
+      let hue = new Int16Array(engine.zone.hue);
+      ctx.fillStyle = `hsla(0,100%,50%,0.4)`
+      ctx.fillRect(0, 0, 320, 200);
+    };
+  }
+
+  function WallUpState(hue, sat, lit, alpha = 1) {
+    this.start = new Date().getTime();
+    this.duration = 2000;
+    this.count = 2000;
+    this.hue = hue;
+    this.sat = sat;
+    this.lit = lit;
+    this.alpha = alpha;
+    this.lifetime = 80;
+
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      this.draw();
+    };
+
+    this.draw = function () {
+      var pctUp = 1 - this.count / 2000;
+      ctx.fillStyle =
+        'hsla(' +
+        (this.hue + random(-15, 15)) +
+        ',' +
+        (this.sat + random(-15, 15)) +
+        '%,' +
+        (this.lit + random(-15, 15)) +
+        '%,' +
+        this.alpha +
+        ')';
+      ctx.fillRect(0, 200 - 200 * pctUp, 320, 300);
+
+      this.count -= 28;
+
+      ctx.fillStyle =
+        'hsla(' +
+        (this.hue + random(-15, 15)) +
+        ',' +
+        (this.sat + random(-15, 15)) +
+        '%,' +
+        (this.lit + random(-15, 15)) +
+        '%,' +
+        this.alpha +
+        ')';
+      for (let index = 0; index < 4; index++) {
+        ctx.fillRect(Math.random() * 320, 200 - 200 * pctUp, 20, 300);
+      }
+      this.lifetime--;
+    };
+  }
+
+  //Square --------------------------------------------------------------------------------------------------------------------------
+  function fallingSquare(x, y, h) {
+    this.x = x;
+    this.y = y;
+    this.h = h;
+    this.done = false;
+
+    this.Draw = function () {
+      ctx.fillStyle = 'hsl(' + this.h + ',100%,50%)';
+      ctx.fillRect(this.x, this.y, 20, 30)
+
+      ctx.fillStyle = 'hsl(' + this.h + ',100%,65%)';
+      ctx.fillRect(this.x, this.y - 10, 20, 20)
+
+      this.y += 8;
+      if (this.y > 250) this.done = true;
+
+      Math.random() > .5 ? this.x += 1 : this.x -= 1;
+    }
+  }
+
+  //CIRCLES CLASS -------------------------------------------------------------------
+  function fadingCircles() {
+    this.x = Math.random() * 320;
+    this.y = Math.random() * 200;
+    this.radius = Math.random() * 50;
+    this.transparency = 1;
+    this.done = false;
+
+    this.Draw = function () {
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, 320, 200);
+      ctx.arc(this.x, this.y, this.radius, 0, 2 * Math.PI);
+      ctx.globalAlpha = this.transparency;
+      ctx.fillStyle = `rgb(255,255,255)`;
+      ctx.fill();
+      this.transparency -= .1;
+
+      if (this.transparency <= 0) {
+        this.done = true;
+      }
+    }
+  }
+
+
+  function random(min, max) {
+    // if min = 10 max = 15 random var = 0.1544465; it will return approximately 10 because of math.floor
+    return Math.floor(Math.random() * (max - min)) + min;
+  }
+
+
+  function moveableBar(x, y, width, height, xDirection, yDirection, hue, sat, lit, alpha) {
+    this.x = x;
+    this.y = y;
+    this.hue = hue;
+    this.sat = sat;
+    this.lit = lit;
+    this.alpha = alpha;
+    this.lifetime = 50;
+    this.ydirection = yDirection;
+    this.xdirection = xDirection;
+    this.width = width;
+    this.height = height;
+
+    this.draw = function () {
+      ctx.fillStyle = 'hsla(' + this.hue + ',' + this.sat + '%,' + this.lit + '%,' + this.alpha + ' )';
+      ctx.fillRect(this.x, this.y, this.height, this.width);
+      this.lifetime--;
+      this.y -= this.ydirection;
+      this.x += this.xdirection;
+    };
+  }
+  //Ellipse ---------------------------------------------------------------------------------------------------------------
+  function ellipseFade(radiusX, radiusY) {
+    this.x = 0;
+    this.y = 0;
+    this.radiusX = radiusX;
+    this.radiusY = radiusY;
+    this.lifetime = 10;
+
+    this.draw = function () {
+      ctx.setTransform(.5, 1, -1, .5, 160, 100);
+      ctx.beginPath();
+      ctx.ellipse(this.x, this.y, this.radiusX, this.radiusY, Math.PI, 0, 2 * Math.PI, false);
+      ctx.fillStyle = `hsl(215, 100%, ${1500 / this.radiusX}%)`;
+      ctx.fill();
+      this.radiusX -= 0.25;
+      if (this.radiusX <= 5) {
+        this.lifetime = 0;
+        zGoing = false;
+      }
+    }
+  }
+
+  function Circle() {
+    this.start = new Date().getTime()
+    this.draw = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      var gradient = ctx.createRadialGradient(160, 110, 0, 160, 110, 200);
+      this.animSpeed = 0.7;
+      if (this.elapsed < 3000) {
+        this.mathVal = -1400 * Math.floor(this.elapsed / 1000) + this.elapsed / this.animSpeed;
+        gradient.addColorStop(SetRange((-800 + this.mathVal), 0, 1000) / 1000, 'hsla(178, 100%, 58%, 1)');
+        gradient.addColorStop(SetRange((-400 + this.mathVal), 0, 1000) / 1000, 'hsla(217, 100%, 30%, 1)');
+        gradient.addColorStop(SetRange((0 + this.mathVal), 0, 1000) / 1000, 'hsla(178, 100%, 58%, 1)');
+      } else {
+        gradient.addColorStop(SetRange((0 + -1400 * 3 + this.elapsed / this.animSpeed), 0, 1000) / 1000, 'hsla(178, 100%, 58%, 1)');
+        gradient.addColorStop(SetRange((-400 + -1400 * 3 + this.elapsed / this.animSpeed), 0, 1000) / 1000, 'hsla(0,0%,0%,0)')
+      }
+      if (this.elapsed < 1000) {
+        gradient.addColorStop(SetRange((100 + this.elapsed / this.animSpeed), 0, 1000) / 1000, 'hsl(0,0%,0%)')
+      }
+      ctx.beginPath()
+      ctx.fillStyle = gradient;
+      ctx.arc(160, 120, 200, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  function SetRange(num, min, max) {
+    return Math.min(Math.max(num, min), max)
+  }
+
+
+
+  function BuildRect(index, width, height, color) {
+    this.start = new Date().getTime();
+    this.index = index;
+    this.width = width;
+    this.height = height;
+    this.color = color;
+    this.draw = function () {
+      this.elapsed = (new Date().getTime() - this.start);
+      ctx.beginPath();
+      ctx.fillStyle = this.color
+      ctx.fillRect((160 - this.width / 2) + width * this.index, 200, this.width, -(SetRange(this.elapsed < 4000 ? this.elapsed / 5 : this.height - (this.elapsed - 4000) / 1000 * this.height, 0, this.height)));
+
+    }
+  }
+
+
+  function ImpactParticle(x, y, radius, color) {
+    this.radius = radius;
+    this.color = color;
+    this.x = x;
+    this.vx = 7 * Math.sin(radius);
+    this.y = y;
+    this.vy = Math.random() * -20;
+    this.ay = 0.5;
+    this.lifetime = 10;
+    this.draw = function () {
+      ctx.beginPath();
+      ctx.fillStyle = this.color;
+      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+      ctx.fill();
+      this.x += this.vx;
+      this.y += this.vy;
+      this.vy += this.ay;
+      if (this.y > 200) {
+        this.lifetime = 0;
+      }
+    }
+  };
+
+  class dot {
+    constructor(x, y) {
+      this.x = x;
+      this.y = y;
+    }
+  }
+
+
+  function DrawDrone(x, y, rotation, size) {
+    ctx.beginPath();
+    ctx.save();
+    ctx.fillStyle = "grey";
+    ctx.translate(x, y);
+    ctx.rotate(rotation)
+    ctx.ellipse(0, 0, size, size / 2, 0, 0, Math.PI * 2)
+    ctx.fillRect(0 - size, 0, size / 2, size / 1.5)
+    ctx.fillRect(0 + size / 2, 0, size / 2, size / 1.5)
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function getPointX(c1, c2, radius, angle) {
+    return c1 + Math.cos(angle) * radius;
+  }
+
+  function getPointY(c1, c2, radius, angle) {
+    return c2 + Math.sin(angle) * radius;
+  }
+
+  function degrees_to_radians(degrees) {
+    var pi = Math.PI;
+    return degrees * (pi / 180);
+  }
+
+  function radians_to_degrees(radians) {
+    var pi = Math.PI;
+    return radians * (180 / pi);
+  }
+
+
+  function maggieZHelp(x, y, direction) {
+    this.x = x;
+    this.y = y;
+    this.direction = direction;
+    this.lifetime = 10;
+    this.draw = function () {
+      DrawCircle(this.x, this.y, 20, `hsl(200, 100%, ${60 + Math.sin(this.x / 75) * 10}%)`);
+      this.direction == "left" ? this.x -= 5 : this.x += 5;
+      if (this.x > 350 || this.x < -30) {
+        this.lifetime = 0;
+      }
+    }
+  }
+  function DrawCircle(x, y, radius, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.arc(x, y, radius, 0, 2 * Math.PI)
+    ctx.fill();
+  };
+  function DrawRect(x, y, width, height, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  };
+
+  function maggieDot(x, y, speed, amp, per, radius, mod, color) {
+    this.x = x;
+    this.y = y;
+    this.speed = speed;
+    this.amp = amp;
+    this.per = per;
+    this.radius = radius;
+    this.color = color;
+    this.lifetime = 10;
+    this.mod = mod;
+    this.draw = function () {
+      var mod = Math.sin(Date.now() / 1000) * this.mod;
+      DrawCircle(this.x, this.y, this.radius, this.color);
+      this.x += this.speed;
+      this.y += Math.cos(this.x / this.per) * this.amp;
+      this.mod ? this.per += mod : null;
+      if (this.x > 350) {
+        this.lifetime = 0;
+      }
+    }
+  }
+
+  function BurstRippleState(color1, color2, color3, reverse) {
+    this.start = new Date().getTime();
+    this.duration = 2000;
+    this.count = 2000;
+    this.color1 = color1;
+    this.color2 = color2;
+    this.color3 = color3;
+    this.reverse = reverse;
+    this.size = !this.reverse ? 0 : 320;
+
+    this.x = 160;
+    this.y = 100;
+    this.alpha = 0;
+    this.length = 0;
+    this.vignette = ctx.createRadialGradient(160, 100, 100, 160, 100, 200)
+    this.vignette.addColorStop(0, "hsla(0, 0%, 0%, 0)")
+    this.vignette.addColorStop(.45, "hsla(0, 0%, 0%, 0)")
+    this.vignette.addColorStop(.65, "hsla(0, 0%, 0%, 1)")
+
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+
+      let color = "";
+      if (legend == "Vantage") {
+        color = engine.vision.ultCheck;
+      }
+      if (this.elapsed > this.duration || (legend == "Vantage" && color[0] > 180 && color[0] < 225 && color[1] > 25 && color[1] < 50 && color[2] > 75 && color[2] < 100)) {
+        stateMgr.Pop();
+        zGoing = false;
+      }
+      this.Draw();
+    };
+
+    this.Draw = function () {
+      if (legend == "Vantage") {
+        vantageLine(50, 100, 160, 100, this.length)
+        vantageLine(160, 0, 160, 100, this.length)
+        vantageLine(270, 100, 160, 100, this.length)
+        vantageLine(160, 200, 160, 100, this.length)
+        this.length <= .98 ? this.length += .02 : this.length = 1;
+        ctx.globalAlpha = this.alpha;
+        DrawRect(0, 0, 320, 200, this.vignette)
+        ctx.globalAlpha = 1;
+        this.alpha <= .95 ? this.alpha += .05 : this.alpha = 1;
+        if (this.length == 1) {
+          effects.push(new expandingStroke(160, 100, 12, 200, "black"))
+          effects.push(new expandingStroke(160, 100, 10, 40, "white"))
+          this.start = Date.now() - 2000
+        }
+      } else {
+        ctx.fillStyle = "black";
+        ctx.fillRect(0, 0, 320, 200);
+
+        ctx.fillStyle = this.color1;
+        ctx.beginPath();
+        ctx.arc(160, 100, this.size + (this.size / 2), 0, 2 * Math.PI);
+        ctx.fill();
+
+
+        ctx.fillStyle = this.color2;
+        ctx.beginPath();
+        ctx.arc(160, 100, this.size + (this.size / 3), 0, 2 * Math.PI);
+        ctx.fill();
+
+        ctx.fillStyle = this.color1;
+        ctx.beginPath();
+        ctx.arc(160, 100, this.size, 0, 2 * Math.PI);
+        ctx.fill();
+
+        ctx.fillStyle = this.color2;
+        ctx.beginPath();
+        ctx.arc(160, 100, (this.size / 2), 0, 2 * Math.PI);
+        ctx.fill();
+
+        ctx.fillStyle = this.color1;
+        ctx.beginPath();
+        ctx.arc(160, 100, (this.size / 3) + 10, 0, 2 * Math.PI);
+        ctx.fill();
+        if (this.reverse) {
+          if (this.size - 5 > 0) {
+            this.size -= 5;
+          }
+        } else {
+          this.size += 5;
+        }
+      }
+    };
+  }
+
+  function hexToHSL(hex) {
+    var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+
+    var r = parseInt(result[1], 16);
+    var g = parseInt(result[2], 16);
+    var b = parseInt(result[3], 16);
+
+    (r /= 255), (g /= 255), (b /= 255);
+    var max = Math.max(r, g, b),
+      min = Math.min(r, g, b);
+    var h,
+      s,
+      l = (max + min) / 2;
+
+    if (max === min) {
+      h = s = 0; // achromatic
+    } else {
+      var d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      switch (max) {
+        case r:
+          h = (g - b) / d + (g < b ? 6 : 0);
+          break;
+        case g:
+          h = (b - r) / d + 2;
+          break;
+        case b:
+          h = (r - g) / d + 4;
+          break;
+      }
+      h /= 6;
+    }
+
+    s = s * 100;
+    s = Math.round(s);
+    l = l * 100;
+    l = Math.round(l);
+    h = Math.round(360 * h);
+
+    var colors = [];
+    colors['h'] = h;
+    colors['s'] = s;
+    colors['l'] = l;
+
+    return colors;
+  }
+  function SparkleEffect(hue, saturation, lightness, size) {
+    this.x = Math.random() * 320;
+    this.y = Math.random() * 200;
+    this.hue = hue;
+    this.saturation = saturation;
+    this.lightness = lightness;
+    this.lifetime = 40;
+    this.size = size;
+    this.draw = function () {
+      ctx.fillStyle = 'hsl(' + this.hue + ',' + this.saturation + '%,' + this.lightness + '%)';
+      ctx.fillRect(this.x, this.y, this.size, this.size);
+      this.lifetime--;
+    };
+  }
+  //#endregion
+
+
+  function Meter(count, callback) {
+    this.size = count;
+    this.value = 0;
+    this.diff = 0;
+    this.increased = false;
+    this.decreased = false;
+    var values = [];
+
+    this.setValue = function (updatedValue) {
+      // Add and shift.
+      values.push(updatedValue);
+      if (values.length > this.size) {
+        values.shift();
+      }
+
+      // Exit early if we've got a long-term match.
+      for (var i = 0; i < values.length - 1; i++) {
+        if (values[i] !== values[i + 1]) return;
+      }
+
+      // We got here, so we've got a matching value collection.
+      if (this.value !== values[0]) {
+        //var fromZero = this.value === 0;
+        //var toZero = values[0] === 0;
+        this.diff = Math.abs(this.value - values[0]);
+        this.increased = this.value < values[0];
+        this.decreased = this.value > values[0];
+        this.value = values[0];
+        callback();
+      }
+    };
+  }
+  function StateHandler() {
+    var stack = [];
+    var state = null;
+
+    var updateState = function () {
+      if (stack.length > 0) {
+        state = stack[stack.length - 1];
+      } else {
+        state = null;
+      }
+    };
+
+    this.Push = function (newState) {
+      stack.push(newState);
+      updateState();
+    };
+
+    this.Pop = function () {
+      stack.pop();
+      updateState();
+    };
+
+    this.Process = function () {
+      if (state != null) {
+        state.Process();
+      }
+    };
+  }
+
+  // ENGINE READY FUNCTION ---------------------------------------------------------------------------------------------
+  function onEngineReady() {
+    // Grab canvas and rendering context.
+    /** @type {HTMLCanvasElement} */
+    canvas = document.getElementById("exCanvas")
+    ctx = canvas.getContext("2d")
+    // Start updates *after* our engine is accessible and ready.
+    window.requestAnimationFrame(update)
+  }
+
+</script>

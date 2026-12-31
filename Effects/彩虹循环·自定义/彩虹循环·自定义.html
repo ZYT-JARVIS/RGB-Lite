@@ -1,0 +1,283 @@
+<head>
+    <title>彩虹循环·自定义</title>
+    <meta description="彩虹自定义，数量，速度，颜色，渐变效果，最多支持10种颜色">
+    <meta publisher="言之">
+    <meta
+    property="numColors"
+    label="颜色数量"
+    type="number"
+    min="2"
+    max="10"
+    default="10"
+  />
+<meta
+    property="SSdu"
+    label="速度"
+    type="number"
+    min="0"
+    max="20"
+    default="3"
+  />
+  <meta
+    property="color1"
+    label="颜色 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#ff0000"
+  />
+
+  <meta
+    property="color2"
+    label="颜色 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#ff9900"
+  />
+
+  <meta
+    property="color3"
+    label="颜色 3"
+    type="color"
+    min="0"
+    max="360"
+    default="#ccff00"
+  />
+
+  <meta
+    property="color4"
+    label="颜色 4"
+    type="color"
+    min="0"
+    max="360"
+    default="#33ff00"
+  />
+  <meta
+    property="color5"
+    label="颜色 5"
+    type="color"
+    min="0"
+    max="360"
+    default="#00ff66"
+  />
+  <meta
+    property="color6"
+    label="颜色 6"
+    type="color"
+    min="0"
+    max="360"
+    default="#15ffff"
+  />
+  <meta
+    property="color7"
+    label="颜色 7"
+    type="color"
+    min="0"
+    max="360"
+    default="#0066ff"
+  />
+  <meta
+    property="color8"
+    label="颜色 8"
+    type="color"
+    min="0"
+    max="360"
+    default="#3300ff"
+  />
+  <meta
+    property="color9"
+    label="颜色 9"
+    type="color"
+    min="0"
+    max="360"
+    default="#cc00ff"
+  />
+  <meta
+    property="color10"
+    label="颜色 10"
+    type="color"
+    min="0"
+    max="360"
+    default="#ff0099"
+  />
+
+
+
+</head>
+<body style="margin: 0; padding: 0;">
+    <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+                
+<script>
+    let c = document.getElementById("exCanvas");
+    let ctx = c.getContext("2d");
+    let prevTime = performance.now();
+
+    function rgbaToHex(r, g, b, a) {
+        return '#' + Math.round(r).toString(16).padStart(2, '0') + Math.round(g).toString(16).padStart(2, '0') + Math.round(b).toString(16).padStart(2, '0') + Math.round(a).toString(16).padStart(2, '0');
+    }
+    function getRandomInt(max) {
+        return Math.floor(Math.random() * max);
+    }
+    
+    function update() {
+        
+        ctx.fillStyle = 'black';
+        ctx.fillRect(0, 0, 320, 200);
+        let interpol = 0;
+        let Sd = 21-SSdu;
+
+        let Sdi = Sd*1000;
+
+        let elapsedTime = performance.now() - prevTime;
+        prevTime = performance.now();
+
+        ctx.save();
+    var grd = ctx.createLinearGradient(0, 0, 320, 0);
+    if(SSdu==0){
+    Sd=0;
+    } 
+
+    if (numColors === 2) {
+      grd.addColorStop(0, color1);
+      grd.addColorStop(0.5, color2);
+      grd.addColorStop(1, color1);
+    } else if (numColors === 3) {
+      grd.addColorStop(0, color1);
+      grd.addColorStop(0.33, color2);
+      grd.addColorStop(0.66, color3);
+      grd.addColorStop(1, color1);
+    } else if (numColors === 4) {
+      grd.addColorStop(0, color1);
+      grd.addColorStop(0.25, color2);
+      grd.addColorStop(0.5, color3);
+      grd.addColorStop(0.75, color4);
+      grd.addColorStop(1, color1);
+    }else if (numColors === 5) {
+      grd.addColorStop(0, color1);
+      grd.addColorStop(0.2, color2);
+      grd.addColorStop(0.4, color3);
+      grd.addColorStop(0.6, color4);
+      grd.addColorStop(0.8, color5);
+      grd.addColorStop(1, color1);
+    }else if (numColors === 6) {
+      grd.addColorStop(0, color1);
+      grd.addColorStop(0.16, color2);
+      grd.addColorStop(0.33, color3);
+      grd.addColorStop(0.49, color4);
+      grd.addColorStop(0.66, color5);
+      grd.addColorStop(0.83, color6);
+      grd.addColorStop(1, color1);
+    }else if (numColors === 7) {
+      grd.addColorStop(0, color1);
+      grd.addColorStop(0.14, color2);
+      grd.addColorStop(0.28, color3);
+      grd.addColorStop(0.42, color4);
+      grd.addColorStop(0.57, color5);
+      grd.addColorStop(0.71, color6);
+      grd.addColorStop(0.85, color7);
+      grd.addColorStop(1, color1);
+    }else if (numColors === 8) {
+      grd.addColorStop(0, color1);
+      grd.addColorStop(0.125, color2);
+      grd.addColorStop(0.25, color3);
+      grd.addColorStop(0.375, color4);
+      grd.addColorStop(0.5, color5);
+      grd.addColorStop(0.625, color6);
+      grd.addColorStop(0.75, color7);
+      grd.addColorStop(0.875, color8);
+      grd.addColorStop(1, color1);
+    }else if (numColors === 9) {
+      grd.addColorStop(0, color1);
+      grd.addColorStop(0.11, color2);
+      grd.addColorStop(0.22, color3);
+      grd.addColorStop(0.33, color4);
+      grd.addColorStop(0.44, color5);
+      grd.addColorStop(0.55, color6);
+      grd.addColorStop(0.66, color7);
+      grd.addColorStop(0.77, color8);
+      grd.addColorStop(0.88, color9);
+      grd.addColorStop(1, color1);
+    }else if (numColors === 10) {
+      grd.addColorStop(0, color1);
+      grd.addColorStop(0.1, color2);
+      grd.addColorStop(0.2, color3);
+      grd.addColorStop(0.3, color4);
+      grd.addColorStop(0.4, color5);
+      grd.addColorStop(0.5, color6);
+      grd.addColorStop(0.6, color7);
+      grd.addColorStop(0.7, color8);
+      grd.addColorStop(0.8, color9);
+      grd.addColorStop(0.9, color10);
+      grd.addColorStop(1, color1);
+    }
+
+
+        interpol = ((performance.now())%Sdi)/1000;
+        
+        if(0 <= interpol && interpol < Sd) {
+            ctx.translate((true+0)*(1-(interpol - 0)/Sd) + (true+320)*(interpol - 0)/Sd,(+0)*(1-(interpol - 0)/Sd) + (+0)*(interpol - 0)/Sd);
+      //     ctx.rotate((0)*(1-(interpol - 0)/3) + (0)*(interpol - 0)/3);
+    //      ctx.translate((0)*(1-(interpol - 0)/3) + (0)*(interpol - 0)/3,(0)*(1-(interpol - 0)/3) + (0)*(interpol - 0)/3);
+        }
+    
+        interpol = ((performance.now())%1000)/1000;
+    
+        if(0<=interpol && interpol<1) {
+            let startPoint = new DOMPoint(0*(1-(interpol - 0)/1) + 0*(interpol - 0)/1,0*(1-(interpol - 0)/1) + 0*(interpol - 0)/1);
+            let endPoint = new DOMPoint(320*(1-(interpol - 0)/1) + 320*(interpol - 0)/1,0*(1-(interpol - 0)/1) + 0*(interpol - 0)/1);
+            let rotationMat = new DOMMatrix([1,0,0,1,(0*(1-(interpol - 0)/1) + 0*(interpol - 0)/1),(0*(1-(interpol - 0)/1) + 0*(interpol - 0)/1)]);
+      //      rotationMat.rotateSelf(0*(1-(interpol - 0)/1) + 0*(interpol - 0)/1);
+       //     rotationMat.translateSelf(-(0*(1-(interpol - 0)/1) + 0*(interpol - 0)/1), - (0*(1-(interpol - 0)/1) + 0*(interpol - 0)/1));
+        //    startPoint = startPoint.matrixTransform(rotationMat);
+       //     endPoint = endPoint.matrixTransform(rotationMat);     
+
+           ctx.fillStyle = grd;
+
+        }
+    
+        interpol = ((performance.now())%Sdi)/1000;
+        
+        if(0<=interpol && interpol<1000) {
+            ctx.fillRect(0, 0,320,200);
+	    }
+        
+        ctx.restore();
+        
+        ctx.save();
+        interpol = ((performance.now())%Sdi)/1000;
+        
+        if(0 <= interpol && interpol < Sd) {
+            ctx.translate((true+-319)*(1-(interpol - 0)/Sd) + (true+1)*(interpol - 0)/Sd,(+0)*(1-(interpol - 0)/Sd) + (+0)*(interpol - 0)/Sd);
+     //       ctx.rotate((0)*(1-(interpol - 0)/3) + (0)*(interpol - 0)/3);
+      //      ctx.translate((0)*(1-(interpol - 0)/3) + (0)*(interpol - 0)/3,(0)*(1-(interpol - 0)/3) + (0)*(interpol - 0)/3);
+        }
+    
+        interpol = ((performance.now())%1000)/1000;
+    
+        if(0<=interpol && interpol<1) {
+            let startPoint = new DOMPoint(0*(1-(interpol - 0)/1) + 0*(interpol - 0)/1,0*(1-(interpol - 0)/1) + 0*(interpol - 0)/1);
+            let endPoint = new DOMPoint(320*(1-(interpol - 0)/1) + 320*(interpol - 0)/1,0*(1-(interpol - 0)/1) + 0*(interpol - 0)/1);
+            let rotationMat = new DOMMatrix([1,0,0,1,(0*(1-(interpol - 0)/1) + 0*(interpol - 0)/1),(0*(1-(interpol - 0)/1) + 0*(interpol - 0)/1)]);
+     //       rotationMat.rotateSelf(0*(1-(interpol - 0)/1) + 0*(interpol - 0)/1);
+      //      rotationMat.translateSelf(-(0*(1-(interpol - 0)/1) + 0*(interpol - 0)/1), - (0*(1-(interpol - 0)/1) + 0*(interpol - 0)/1));
+     //       startPoint = startPoint.matrixTransform(rotationMat);
+     //       endPoint = endPoint.matrixTransform(rotationMat);
+
+            ctx.fillStyle = grd;
+        }
+    
+        interpol = ((performance.now())%1000)/1000;
+        
+        if(0<=interpol && interpol<Sd) {
+            ctx.fillRect(0, 0,320,200);
+	    }
+        
+        ctx.restore();
+        
+        window.requestAnimationFrame(update);
+    }
+        
+    window.requestAnimationFrame(update);
+</script>

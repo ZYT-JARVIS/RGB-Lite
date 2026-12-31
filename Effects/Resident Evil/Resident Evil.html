@@ -1,0 +1,559 @@
+<head>
+  <title>Resident Evil</title>
+  <meta description="美丽RGB中的血溅." />
+  <meta publisher="SignalRGB" />
+
+  <meta property="scene" label="Scene selection" type="combobox" values="Chainsaw,Umbrella Corporation,Blood"
+    default="Umbrella Corporation" />
+  <meta property="animationSpeed" label="Animation Speed" type="number" default="10" min="0" max="100">
+  <meta property="Color1" label="Color 1" type="color" default="#000000" min="0" max="360" />
+  <meta property="Color2" label="Color 2" type="color" default="#ff1d1d" min="0" max="360" />
+  <meta property="Color3" label="Color 3" type="color" default="#efdecc" min="0" max="360" />
+  <meta property="umbrellaScale" label="Umbrella Scale" type="number" default="50" min="0" max="100">
+</head>
+
+<body style="margin: 0; padding: 0; background: #000;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var canvas, ctx;
+
+  let mainWorms = [];
+  let prevTotalWorms = 0;
+  let rotation = 0;
+  let chainSawScene = new ChainSawScene();
+  let theBlood = new bleeding()
+  let backgroundHsl = { h: 0, s: 0, l: 0 };
+
+  function onColor3Changed() {
+    backgroundHsl = hexToHSL(Color3);
+  }
+
+  function onsceneChanged(){
+    ctx.clearRect(0, 0, 320, 200)
+  }
+
+
+  function update() {
+
+    if (scene == "Blood") {
+      theBlood.draw()
+    } else if (scene == "Umbrella Corporation") {
+      drawRect(0, 0, 320, 200, Color1);
+      drawUmbrellaIcon(160, 100, 1.4, rotation);
+      rotation += 0.02 * (animationSpeed / 100);
+    } else if (scene == "Chainsaw") {
+      chainSawScene.draw();
+    }
+    // } else if (scene == "Worms") {
+    //   drawWormScene();
+    // }
+
+    window.requestAnimationFrame(update);
+  }
+
+  function DrawRect(x, y, width, height, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  };
+
+  function bleeding(){
+    this.effects = []
+    for(let i=0;i<10;i++){
+      this.effects.push(new bloodDrop(Math.random() * 320, Math.random() * 200, Math.random() * 10 + 2))
+    }
+    this.first = false;
+    this.draw = function(){
+      ctx.globalAlpha = .05
+      DrawRect(0, 0, 320, 200, Color1)
+      ctx.globalAlpha = 1
+      if(!this.first){
+        for(let i=0;i<5;i++){
+          this.effects.push(new bloodDrop(Math.random() * 320, -20, Math.random() * 10 + 2))
+        }
+        this.first = true;
+      }
+      this.effects.forEach((ele, i)=>{
+        ele.draw()
+        if(ele.lifetime <= 0) this.effects.splice(i, 1)
+      })
+      if(this.effects[this.effects.length - 1].y > 5){
+        for(let i=0;i<5;i++){
+          this.effects.push(new bloodDrop(Math.random() * 320, -20, Math.random() * 10 + 2))
+        }
+      }
+    }
+  }
+
+  function bloodDrop(x, y, radius){
+    this.x = x
+    this.y = y
+    this.oldY = y
+    this.mod = Math.random() * 5
+    this.radius = radius
+    this.lifetime = 10;
+    this.draw = function(){
+      DrawCircle(this.x, this.y, this.radius, Color2)
+      this.y+=animationSpeed/100*this.radius/2
+      if(this.y > this.oldY + this.mod) {
+        this.x+= (10 - Math.random() * 20)*animationSpeed/100*this.radius/8
+        this.oldY = this.y
+      }
+      if(this.y > 250) this.lifetime = 0;
+    }
+  }
+
+
+  function drawUmbrellaIcon(x, y, scale, rot) {
+
+    ctx.beginPath();
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(umbrellaScale / 25, umbrellaScale / 25)
+    ctx.rotate(rot);
+    let rotateAmount = (Math.PI * 2) / 8
+    for (let index = 1; index < 9; index++) {
+      ctx.beginPath();
+      ctx.rotate(rotateAmount);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(50 * scale, 22 * scale);
+      ctx.lineTo(50 * scale, -22 * scale);
+      ctx.lineTo(0, 0);
+      ctx.fillStyle = index % 2 == 0 ? Color2 : Color3;
+      ctx.fill();
+      ctx.strokeStyle = "black";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function ChainSawScene() {
+    this.chainSawX = 320;
+    this.chainSawScale = 1.5;
+    this.bloodSplatters = [];
+    this.stage = 0;
+    this.isStageFinished = true;
+    this.stageEffect = new horizontalCut(false, this.chainSawScale);
+
+    this.dir = true;
+    this.draw = function () {
+      drawRect(0, 0, 320, 200, Color1);
+      if (this.stageEffect.isStageFinished) {
+        this.stage = Math.floor(Math.random() * 4)
+        switch (this.stage) {
+          case 0:
+            this.stageEffect = new horizontalCut(false, this.chainSawScale);
+            break;
+          case 1:
+            this.stageEffect = new horizontalCut(true, this.chainSawScale);
+            break;
+          case 2:
+            this.stageEffect = new verticalCut(false, this.chainSawScale);
+            break;
+          case 3:
+            this.stageEffect = new verticalCut(true, this.chainSawScale);
+            break;
+
+
+          default:
+            break;
+        }
+      }
+
+      if (Math.random() > 0.3) {
+        let bloodInfo = this.stageEffect.getBloodInfo();
+        this.bloodSplatters.push(new bloodSplatter({ x: bloodInfo.x, y: bloodInfo.y }, bloodInfo.speed, Math.random() * 10, Color2));
+      }
+
+      this.stageEffect.draw();
+      drawRect(0, 130, 320, 100, Color3);
+      if (!this.stageEffect.getDir()) {
+        ctx.beginPath();
+        ctx.save();
+        ctx.translate(160, 100)
+        ctx.scale(-1, 1)
+        ctx.translate(-160, -100)
+      }
+
+
+      if (!this.stageEffect.getDir()) {
+        ctx.restore();
+      }
+      for (let index = 0; index < this.bloodSplatters.length; index++) {
+        this.bloodSplatters[index].draw();
+        if (this.bloodSplatters[index].pos.x < -100 || this.bloodSplatters[index].pos.y > 200) {
+          this.bloodSplatters.splice(index, 1);
+        }
+      }
+    }
+  }
+
+  function horizontalCut(dir, scale) {
+    this.dir = dir;
+    this.chainSawX = 340;
+    this.chainSawY = 100;
+    this.chainSawScale = scale;
+    this.chainPos = 5000;
+    this.chainSawRotation = -30;
+
+    this.isStageFinished = false;
+    this.draw = function () {
+      if (this.chainSawX < -330) {
+        this.isStageFinished = true;
+      }
+      this.chainPos+=animationSpeed/50;
+      this.chainSawX -= animationSpeed / 25;
+
+      if (!this.dir) {
+        ctx.beginPath();
+        ctx.save();
+        ctx.translate(160, 100)
+        ctx.scale(-1, 1)
+        ctx.translate(-160, -100)
+      }
+      drawChainSaw(this.chainSawX, this.chainSawY, this.chainSawScale, this.chainSawRotation, 10, "silver", "grey", this.chainPos);
+      if (!this.dir) {
+        ctx.restore();
+      }
+    }
+
+    this.getBloodInfo = function () {
+      if (this.dir) {
+        return { x: this.chainSawX + this.chainSawScale * 30, y: 130, speed: { x: 4 + (Math.random() - 0.5) * 5, y: -5 + (Math.random() - 0.5) * 3 } };
+      } else {
+        return { x: -this.chainSawX + 230 + this.chainSawScale * 30, y: 130, speed: { x: -4 + (Math.random() - 0.5) * 5, y: -5 + (Math.random() - 0.5) * 3 } };
+      }
+
+    }
+    this.getDir = function () {
+      return this.dir;
+    }
+  }
+
+  function verticalCut(dir, scale) {
+    this.dir = dir;
+    this.chainSawX = 160 + (this.dir ? 30 * scale : 0);
+
+    this.startY = this.dir ? 200 : -50;
+    this.chainSawY = this.startY;
+    this.chainSawScale = scale;
+    this.chainPos = 5000;
+    this.chainSawRotation = this.dir ? 90 : 270;
+    this.moveCounter = 0
+    this.start = Date.now()
+    this.moveDir = this.dir ? -1 : 1;
+    this.holdTimer = 0;
+    this.holdDuration = 2000 / SetRange((animationSpeed / 10), 0, 100);
+
+
+    this.draw = function () {
+
+      if (this.moveCounter < 1800 || this.holdTimer != 0 && Date.now() - this.holdTimer > this.holdDuration) {
+        this.moveCounter += animationSpeed / 10 * 15;
+      } else {
+        if (this.holdTimer == 0) {
+          this.holdTimer = Date.now();
+        }
+      }
+
+      if (this.moveCounter > 3500) {
+        this.isStageFinished = true;
+      }
+      this.chainPos-=animationSpeed/50;
+      this.chainSawY = this.startY + Math.sin(this.moveCounter / 1000) * (this.moveDir * 200);
+
+
+
+      drawChainSaw(this.chainSawX, this.chainSawY, this.chainSawScale, this.chainSawRotation, 10, "silver", "grey", this.chainPos);
+
+    }
+
+    this.getBloodInfo = function () {
+      if (this.moveCounter > 800 && this.moveCounter < 2400) {
+        if (this.dir) {
+          return { x: this.chainSawX - 40 * this.chainSawScale, y: 130, speed: { x: -2 + (Math.random() - 0.5) * 5, y: -8 + (Math.random() - 0.5) * 3 } };
+        } else {
+          return { x: this.chainSawX, y: 130, speed: { x: -2 + (Math.random() - 0.5) * 5, y: -8 + (Math.random() - 0.5) * 3 } };
+        }
+
+      } else {
+        return { x: -300, y: 130, speed: { x: 0, y: 0 } };
+      }
+
+    }
+    this.getDir = function () {
+      return this.dir;
+    }
+  }
+
+  function bloodSplatter(pos, speed, size, color) {
+    this.pos = pos;
+    this.speed = speed;
+    this.size = size;
+    this.color = color;
+    this.draw = function () {
+      DrawCircle(this.pos.x, this.pos.y, this.size, this.color);
+      this.pos.x += this.speed.x * animationSpeed / 200;
+      this.pos.y += this.speed.y * animationSpeed / 200;
+      this.speed.y += 0.2;
+    }
+  }
+
+
+
+  function drawChainSaw(x, y, scale, rot, chainSize, mainCol, chainCol, chainPos) {
+    ctx.beginPath();
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot * Math.PI / 180);
+    drawRect(0, 0, 100 * scale, 30 * scale, mainCol);
+    ctx.beginPath();
+    ctx.ellipse(0, 15 * scale, 20 * scale, 15 * scale, 0, 0, Math.PI * 2);
+    ctx.fillStyle = mainCol;
+    ctx.fill();
+
+    ctx.beginPath();
+    for (let index = 0; index < 10; index++) {
+      let pos = getXandYAtTotalChainPercentage((index * 10 + (100 * (Math.floor(chainPos / 10))) - chainPos) % 100, scale);
+      ctx.beginPath();
+      ctx.save();
+      ctx.translate(pos.x, pos.y);
+      ctx.rotate(pos.rot * Math.PI / 180);
+      ctx.translate(-pos.x, -pos.y);
+      drawRect(pos.x - 5 * scale, pos.y - 10 * scale, 10 * scale, 10 * scale, chainCol);
+      ctx.restore();
+    }
+    drawRect(100 * scale, -15 * scale, 60 * scale, 60 * scale, "orange");
+    ctx.restore();
+  }
+
+  function getXandYAtTotalChainPercentage(percentage, scale) {
+    if (percentage < 38) {
+      return { x: percentage * 2.631 * scale, y: 0, rot: 0 }
+    } else if (percentage < 50) {
+      return { x: 100 * scale, y: (percentage - 38) * 2.631 * scale, rot: 90 }
+    } else if (percentage < 88) {
+      return { x: 100 * scale - (percentage - 50) * 2.631 * scale, y: 30 * scale, rot: 180 }
+    } else {
+      let point = getCubicBezierXYatPercent({ x: 0 * scale, y: 30 * scale }, { x: -25 * scale, y: 25 * scale }, { x: -25 * scale, y: 5 * scale }, { x: 0 * scale, y: 0 }, (percentage - 88) / 12)
+      return { x: point.x, y: point.y, rot: 180 + (percentage - 88) / 12 * 180 }
+    }
+
+    return { x: 0, y: 0 }
+  }
+
+  function drawWormScene() {
+    if (Math.random() > 0.99 - SetRange((((animationSpeed / 10) - 1) * 0.01), 0, 10)) {
+      let direction = { x: Math.random() - 0.5, y: Math.random() - 0.5 };
+      let startPoint;
+      if (direction.x > 0) {
+        startPoint = { x: 0, y: 100 - direction.y * 100 };
+
+      } else {
+        startPoint = { x: 320, y: 100 - direction.y * 100 };
+
+      }
+      let points = [startPoint]
+      for (let index = 0; index < 3; index++) {
+        points.push({ x: points[index].x + direction.x * 200 + Math.random() * 50 - 25, y: points[index].y + direction.y * 50 + Math.random() * 100 - 50 });
+      }
+      mainWorms.push(new mainWorm(1 * animationSpeed / 10, points[0], points[1], points[2], points[3], Math.random() > 0.5 ? Color1 : Color2, true, 6000 * (1.001 - animationSpeed / 100)))
+    }
+
+
+    drawRect(0, 0, 320, 200, `hsla(${SetRange(backgroundHsl.h - prevTotalWorms / 5, 0, 360)}, ${backgroundHsl.s + SetRange(prevTotalWorms / 20, 0, 30)}%, 52%, 1)`);
+    prevTotalWorms = 0;
+    for (let index = 0; index < mainWorms.length; index++) {
+      mainWorms[index].draw();
+      prevTotalWorms += mainWorms[index].getTotalWorms();
+
+      if (mainWorms[index].lifeTime == 0) {
+        mainWorms.splice(index, 1);
+        index--;
+      }
+    }
+
+  }
+
+
+
+  function mainWorm(speed, startPoint, firstMidPoint, secondMidPoint, endPoint, color, fade = true, stayDuration = 2000, child = 0) {
+    this.speed = speed;
+    this.startPoint = startPoint;
+    this.firstMidPoint = firstMidPoint;
+    this.secondMidPoint = secondMidPoint;
+    this.endPoint = endPoint;
+    this.countAmount = 1;
+    this.color = color;
+    this.child = child;
+    this.children = [];
+    this.start = Date.now();
+    this.fade = fade;
+    this.stayDuration = stayDuration;
+    this.fadeCounter = 0;
+
+    this.draw = function () {
+      ctx.beginPath();
+      ctx.lineWidth = 4 - this.child;
+      ctx.strokeStyle = this.color;
+      if (Date.now() - this.start < this.stayDuration) {
+        ctx.moveTo(this.startPoint.x, this.startPoint.y);
+        if (this.countAmount < 100) {
+          for (let index = 0; index < this.countAmount; index++) {
+            var point = getCubicBezierXYatPercent(this.startPoint, this.firstMidPoint, this.secondMidPoint, this.endPoint, index / 100);
+            ctx.lineTo(point.x, point.y);
+            if (index == this.countAmount - 1 && Math.random() > ((0.96 + this.child / 100) - SetRange((((animationSpeed / 10) - 1) * 0.02), 0, 10)) && this.child < 3) {
+
+              let firstPoint = { x: point.x, y: point.y };
+              let points = [firstPoint]
+              for (let index = 0; index < 3; index++) {
+                points.push({ x: points[index].x + Math.random() * 100 - 50, y: points[index].y + Math.random() * 100 - 50 });
+              }
+              this.children.push(new mainWorm(this.speed, points[0], points[1], points[2], points[3], this.color, true, this.stayDuration, this.child + 1))
+            }
+          }
+        } else {
+          ctx.bezierCurveTo(this.firstMidPoint.x, this.firstMidPoint.y, this.secondMidPoint.x, this.secondMidPoint.y, this.endPoint.x, this.endPoint.y);
+        }
+        ctx.stroke();
+
+        this.countAmount += this.speed;
+        if (this.countAmount > 100) {
+          this.countAmount = 100;
+        }
+      } else {
+        if (this.fadeCounter < this.countAmount) {
+          ctx.moveTo(this.endPoint.x, this.endPoint.y);
+          for (let index = this.countAmount; index > this.fadeCounter; index--) {
+            var point = getCubicBezierXYatPercent(this.startPoint, this.firstMidPoint, this.secondMidPoint, this.endPoint, index / 100);
+            ctx.lineTo(point.x, point.y);
+          }
+          this.fadeCounter += this.speed;
+        } else {
+          if (this.children.length == 0)
+            this.lifeTime = 0;
+        }
+      }
+      ctx.stroke();
+
+      let canClear = true;
+      for (let index = 0; index < this.children.length; index++) {
+        this.children[index].draw();
+        if (this.children[index].lifeTime == 0) {
+          this.children.splice(index, 1);
+          index--;
+        }
+      }
+    }
+
+    this.getTotalWorms = function () {
+      let total = 1;
+      for (let index = 0; index < this.children.length; index++) {
+        total += this.children[index].getTotalWorms();
+      }
+      return total;
+    }
+  }
+
+
+  function getCubicBezierXYatPercent(startPt, controlPt1, controlPt2, endPt, percent) {
+    var x = CubicN(percent, startPt.x, controlPt1.x, controlPt2.x, endPt.x);
+    var y = CubicN(percent, startPt.y, controlPt1.y, controlPt2.y, endPt.y);
+
+    return ({ x: x, y: y });
+  }
+
+  function CubicN(pct, a, b, c, d) {
+    var t2 = pct * pct;
+    var t3 = t2 * pct;
+    return a + (-a * 3 + pct * (3 * a - a * pct)) * pct
+      + (3 * b + pct * (-6 * b + b * 3 * pct)) * pct
+      + (c * 3 - c * 3 * pct) * t2
+      + d * t3;
+  }
+
+  function SetRange(num, min, max) {
+    return Math.min(Math.max(num, min), max)
+  }
+
+
+  function hexToHSL(H) {
+    // Convert hex to RGB first
+    let r = 0, g = 0, b = 0;
+    if (H.length == 4) {
+      r = "0x" + H[1] + H[1];
+      g = "0x" + H[2] + H[2];
+      b = "0x" + H[3] + H[3];
+    } else if (H.length == 7) {
+      r = "0x" + H[1] + H[2];
+      g = "0x" + H[3] + H[4];
+      b = "0x" + H[5] + H[6];
+    }
+    // Then to HSL
+    r /= 255;
+    g /= 255;
+    b /= 255;
+    let cmin = Math.min(r, g, b),
+      cmax = Math.max(r, g, b),
+      delta = cmax - cmin,
+      h = 0,
+      s = 0,
+      l = 0;
+
+    if (delta == 0)
+      h = 0;
+    else if (cmax == r)
+      h = ((g - b) / delta) % 6;
+    else if (cmax == g)
+      h = (b - r) / delta + 2;
+    else
+      h = (r - g) / delta + 4;
+
+    h = Math.round(h * 60);
+
+    if (h < 0)
+      h += 360;
+
+    l = (cmax + cmin) / 2;
+    s = delta == 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+    s = +(s * 100).toFixed(1);
+    l = +(l * 100).toFixed(1);
+
+    return { h: h, s: s, l: l };
+  }
+
+
+
+
+
+  function onEngineReady() {
+    // Grab canvas and rendering context.
+    canvas = document.getElementById('exCanvas');
+    ctx = canvas.getContext('2d');
+
+    window.requestAnimationFrame(update);
+  }
+
+  function drawRect(x, y, width, height, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height)
+    ctx.fill();
+  }
+
+  function DrawCircle(x, y, radius, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.arc(x, y, radius, 0, 2 * Math.PI)
+    ctx.fill();
+  };
+
+
+  onEngineReady();
+
+</script>

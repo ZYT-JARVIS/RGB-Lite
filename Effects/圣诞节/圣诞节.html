@@ -1,0 +1,177 @@
+<head>
+  <title>圣诞节</title>
+  <meta description="红色和白色填充在绿色背景上的节日圣诞效果." />
+  <meta publisher="Jack Pendleton，言之" />
+  <meta
+    property="speedRaw"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="25"
+  />
+  <meta
+    property="color1"
+    label="颜色 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#008000"
+  />
+  <meta
+    property="color2"
+    label="颜色 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#bb0000"
+  />
+  <meta
+    property="color3"
+    label="颜色 3"
+    type="color"
+    min="0"
+    max="360"
+    default="#ffffff"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var color1 = "#008000";
+  var color2 = "#bb0000";
+  var color3 = "#ffffff";
+  var effects = [];
+  var colors = [color2, color3];
+
+  function update() {
+    colors = [color2, color3];
+
+    ctx.fillStyle = color1 + "66";
+    ctx.fillRect(0, 0, width, height);
+
+    if (effects.length < 200) {
+      effects.push(new FillDown());
+      effects.push(new FillUp());
+      effects.push(new FillLeft());
+      effects.push(new FillRight());
+    }
+
+    for (i = 0; i < effects.length; i++) {
+      effects[i].Draw();
+    }
+
+    for (j = 0; j < effects.length; j++) {
+      if (effects[j].IsFinished()) {
+        effects.splice(j, 1);
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  window.requestAnimationFrame(update);
+
+  function FillDown() {
+    this.x = Math.random() * 320;
+    this.y = Math.random() * -100;
+    this.rand = Math.random() * 2 + 0.5;
+    this.xSpeed = (Math.floor(Math.random() * 201) - 100) / 100;
+    this.size = Math.random() * 15 + 10;
+    this.color = colors[Math.floor(Math.random() * colors.length)];
+
+    this.Draw = function () {
+      ctx.fillStyle = this.color;
+      ctx.fillRect(this.x, this.y, this.size, this.size);
+      this.y += this.rand * (speedRaw / 50);
+      this.x += this.xSpeed * (speedRaw / 50);
+    };
+
+    this.IsFinished = function () {
+      if (this.y > 220) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  function FillUp() {
+    this.x = Math.random() * 320;
+    this.y = Math.random() * 50 + 200;
+    this.rand = Math.random() * 2 + 0.5;
+    this.xSpeed = (Math.floor(Math.random() * 201) - 100) / 100;
+    this.size = Math.random() * 15 + 10;
+    this.color = colors[Math.floor(Math.random() * colors.length)];
+
+    this.Draw = function () {
+      ctx.fillStyle = this.color;
+      ctx.fillRect(this.x, this.y, this.size, this.size);
+      this.y -= this.rand * (speedRaw / 50);
+      this.x += this.xSpeed * (speedRaw / 50);
+    };
+
+    this.IsFinished = function () {
+      if (this.y < -20) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  function FillLeft() {
+    this.x = Math.random() * 50 + 320;
+    this.y = Math.random() * 200;
+    this.rand = Math.random() * 2 + 0.5;
+    this.ySpeed = (Math.floor(Math.random() * 201) - 100) / 100;
+    this.size = Math.random() * 15 + 10;
+    this.color = colors[Math.floor(Math.random() * colors.length)];
+
+    this.Draw = function () {
+      ctx.fillStyle = this.color;
+      ctx.fillRect(this.x, this.y, this.size, this.size);
+      this.y += this.ySpeed * (speedRaw / 50);
+      this.x -= this.rand * (speedRaw / 50);
+    };
+
+    this.IsFinished = function () {
+      if (this.x < -20) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  function FillRight() {
+    this.x = Math.random() * 50 - 75;
+    this.y = Math.random() * 200;
+    this.rand = Math.random() * 2 + 0.5;
+    this.ySpeed = (Math.floor(Math.random() * 201) - 100) / 100;
+    this.size = Math.random() * 15 + 10;
+    this.color = colors[Math.floor(Math.random() * colors.length)];
+
+    this.Draw = function () {
+      ctx.fillStyle = this.color;
+      ctx.fillRect(this.x, this.y, this.size, this.size);
+      this.y += this.ySpeed * (speedRaw / 50);
+      this.x += this.rand * (speedRaw / 50);
+    };
+
+    this.IsFinished = function () {
+      if (this.x > 350) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+</script>

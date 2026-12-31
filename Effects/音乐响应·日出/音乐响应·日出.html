@@ -1,0 +1,317 @@
+<head>
+  <title>音乐响应·日出</title>
+  <meta description="基于自定义日出的音频可视化工具，聚焦于亮度调制。尝试漂移运动、彩虹颜色和平均跳动亮度，打造独特的享受!"/>
+  <meta publisher="Austin Powers，言之" />
+
+  <meta property="movementMode" label="运动模式" type="combobox" values="Static,Edge to Edge,Drift" default="Static" />
+  <meta property="movementLock" label="相对运动" type="boolean" default="1"/>
+  <meta property="brightnessMode" label="亮度模式" type="combobox" values="OFF,Beat,Average Beat,Volume,Stereo Width,Density" default="OFF" />
+  <meta property="threshold" label="跳动阈值" max="8" min="0"  type="number" default="3" tooltip = "This controls the level a beat has to be above the average beat to trigger. It goes in 10% increments." />
+  <meta
+  property="minBeatCooldown"
+  label="最小拍间距"
+  type="number"
+  min="0"
+  max="30"
+  default="10"
+/>
+  <meta property="ColorMode" label="颜色模式" type="combobox" values="Original,Rainbow,Rainbow Gradient" default="Original" />
+  <meta property="rainbowSpeed" label="彩虹速度" max="10" min="0"  type="number" default="0" />
+
+  <meta
+    property="xPos"
+    label="左右位置"
+    type="number"
+    min="0"
+    max="320"
+    default="120"
+  />
+  <meta
+    property="yPos"
+    label="上下位置"
+    type="number"
+    min="0"
+    max="200"
+    default="200"
+  />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="5"
+    default="3"
+  />
+
+  <meta
+    property="scale"
+    label="规模"
+    type="number"
+    min="1"
+    max="50"
+    default="25"
+  />
+  <meta
+    property="color1"
+    label="颜色 1"
+    type="color"
+    default="#FFFF00"
+    min="0"
+    max="360"
+  />
+  <meta
+    property="color2"
+    label="颜色 2"
+    type="color"
+    default="#00FF00"
+    min="0"
+    max="360"
+  />
+  <meta
+    property="color3"
+    label="颜色 3"
+    type="color"
+    default="#0000FF"
+    min="0"
+    max="360"
+  />
+</head>
+
+<body style="margin: 0; padding: 0;">
+<canvas id="exCanvas" width="320" height="200"></canvas>  
+</body>
+
+<script>    
+  var c;
+  var ctx;
+  var width = 320;
+  var height = 200;
+
+  var currentcolor = 1;
+  var timing = 0;
+  var hueTimer = 0;
+  var driftAngle = 0;
+  var rings = [];
+  var hue1;
+  var hue2;
+  var hue3;
+  var sat1;
+  var sat2;
+  var sat3;
+  const reducer = (accumulator, currentValue) => accumulator + currentValue;
+  var beatavg = 0;
+  var beatcooldown = 0;
+  function approxRollingAverage(avg, new_sample) {
+    avg -= avg / 10;
+    avg += new_sample / 10;
+
+    return avg;
+  }
+
+function onEngineReady()
+{      
+  // Grab canvas and rendering context.
+  canvas = document.getElementById( 'exCanvas' );
+  ctx = canvas.getContext( '2d' );            
+      posX = xPos;
+      posY = yPos;
+  // Start updates *after* our engine is accessible and ready.
+  window.requestAnimationFrame(update);      
+}
+
+
+function update()
+{            
+  ctx.fillStyle = color1;
+    ctx.fillRect(0, 0, 320, 200);
+
+    hueTimer = (hueTimer+rainbowSpeed)%360;
+
+    hue1 = hexToHSL(color1).h;
+    hue2 = hexToHSL(color2).h;
+    hue3 = hexToHSL(color3).h;
+    sat1 = hexToHSL(color1).s;
+    sat2 = hexToHSL(color2).s;
+    sat3 = hexToHSL(color3).s;
+
+    if(movementMode == "Edge to Edge"){
+      if(posX <= 320 && posY <= 0){
+        posX+=1;
+        posY=0;
+      }
+      else if(posX >=320 && posY <=200){
+        posY+=1;
+        posX=320;
+      }
+      else if(posY >= 200 && posX <=321 && posX > 0){
+        posX-=1;
+        posY=200; 
+      }
+      else if(posY <= 201 && posX<=0){
+        posY-=1; 
+        posX=0;
+      }
+      else{
+        posY=0; 
+        posX=0;
+      }
+    }else if(movementMode == "Drift"){
+
+      posX += Math.sin(driftAngle/180*Math.PI);
+      posY += Math.cos(driftAngle/180*Math.PI);
+      driftAngle = (driftAngle + (Math.random() * 10 - 5)+1)%360
+
+      if(posX > 320) posX = 320;
+      if(posY > 200) posY = 200;
+      if(posX < 0) posX = 0;
+      if(posY < 0) posY = 0;
+
+    }else{
+      posX = xPos;
+      posY = yPos;
+    }
+    
+    timing+=Math.round(speed / 4);
+    if(timing > scale){
+      currentcolor = (currentcolor++)%3 + 1;
+      timing = 0;
+    }
+    let freqs = new Int8Array(engine.audio.freq);
+
+    let beat = (freqs[0] + freqs[1] + freqs[2] + freqs[3]) / 4;
+    beatavg = approxRollingAverage(beatavg, beat);
+
+      if(engine.audio.level > -40) {
+        if(!(beatcooldown > 0) &&  beat > beatavg*(1 + .1 * threshold-1)){
+            currentcolor = (currentcolor++)%3 + 1;
+            beatcooldown += beatavg/2 + minBeatCooldown*2
+            hueTimer = (hueTimer + beatavg + 20)%360
+          }
+      }
+      if(beatcooldown > 0){
+        beatcooldown -= 1;
+      }
+
+      for (i = 0; i < rings.length; i++) {
+      rings[i].draw();
+    }
+
+    for (i = 0; i < rings.length; i++) {
+      if (rings[i].diameter > 400) {
+        rings.splice(i, 1);
+        rings.push(new Ring(beat));
+      }
+    }
+    if (rings.length < 400) {
+      rings.push(new Ring(beat));
+    }
+    delete freqs;
+  window.requestAnimationFrame(update);
+}
+
+function Ring(inputBeat) {
+    this.diameter = 1;
+    this.color = currentcolor;
+    this.x = posX;
+    this.y = posY;
+    this.hue = hueTimer;
+    if(brightnessMode == "Beat"){
+      this.brightness = Math.min(60,Math.max(5,inputBeat));
+    }else if(brightnessMode == "Average Beat"){
+      this.brightness = Math.min(60,Math.max(5,beatavg));
+    }else if(brightnessMode == "Density") {
+      this.brightness = 50 - engine.audio.density * 100
+    }
+
+    this.draw = function () {
+      ctx.beginPath();
+      ctx.lineWidth = 5;
+      //this is jank
+      let hue;
+      let sat;
+      if(ColorMode == "Rainbow") {
+        hue = this.hue;
+        sat = 100
+      }else if(ColorMode == "Rainbow Gradient"){
+        hue = ((this.hue + this.diameter) % 360);
+        sat = 100
+      } else {
+        if (this.color == 1) {
+            hue = hue1
+            sat = sat1
+          } else if (this.color == 2) {
+            hue = hue2
+            sat = sat2
+          } else {
+            hue = hue3
+            sat = sat3
+          }
+      }
+        let lit = 50;
+        if(brightnessMode == "Beat" || brightnessMode == "Average Beat" || brightnessMode == "Density"){
+          lit = this.brightness
+        }else if(brightnessMode == "Volume") {
+          lit = 0 - engine.audio.level/60*100
+        }else if(brightnessMode == "Stereo Width") {
+          lit = 50 - engine.audio.width * 80
+         }
+        ctx.strokeStyle = 'hsl(' + hue + ', '+ sat +'%, ' + lit + '%)';
+      
+      if(movementLock){
+        ctx.arc(posX,posY, this.diameter, 0, 2 * Math.PI);
+
+      }else{
+        ctx.arc(this.x,this.y, this.diameter, 0, 2 * Math.PI);
+      }
+      ctx.stroke();
+      this.diameter+=Math.round(speed / 2);
+    };
+  }  
+ //engine,zone.saturation
+  function hexToHSL(hex) {
+      var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+
+      var r = parseInt(result[1], 16);
+      var g = parseInt(result[2], 16);
+      var b = parseInt(result[3], 16);
+
+      (r /= 255), (g /= 255), (b /= 255);
+      var max = Math.max(r, g, b),
+        min = Math.min(r, g, b);
+      var h,
+        s,
+        l = (max + min) / 2;
+
+      if (max === min) {
+        h = s = 0; // achromatic
+      } else {
+        var d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        switch (max) {
+          case r:
+            h = (g - b) / d + (g < b ? 6 : 0);
+            break;
+          case g:
+            h = (b - r) / d + 2;
+            break;
+          case b:
+            h = (r - g) / d + 4;
+            break;
+        }
+        h /= 6;
+      }
+
+      s = s * 100;
+      s = Math.round(s);
+      l = l * 100;
+      l = Math.round(l);
+      h = Math.round(360 * h);
+
+      var colors = [];
+      colors['h'] = h;
+      colors['s'] = s;
+      colors['l'] = l;
+
+      return colors;
+    }
+</script>

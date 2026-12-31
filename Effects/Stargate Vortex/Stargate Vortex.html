@@ -1,0 +1,320 @@
+<head>
+    <title>Stargate Vortex</title>
+    <meta description="Travel to new galaxies through the wormholes of the Stargate Universe" />
+    <meta publisher="Mister Doctor" />
+    <!-- =========================================== Colors =========================================== -->
+    <meta property="DrawColorPallet" label="Draw Color Pallet" type="boolean" default="1" />
+    <meta property="BgColor" label="Background Color" type="color" default="#000000" min="0" max="360" />
+    <meta
+        property="ColorPallet"
+        label="Color Pallet"
+        type="combobox"
+        values="Custom,SG-1 Movie,SG-1 Season 8,SG Atlantis,SG Continuum,SG Universe,SGU Destiny,Rainbow,Watercolor,Aurora,Fire,Lagoon,Poison,Sakura"
+        default="Custom" />
+    <meta property="numColors" label="Number Of Custom Colors" type="number" min="2" max="6" default="6" />
+    <meta property="color1" label="Custom Color 1" type="color" default="#ddfeff" min="0" max="360" />
+    <meta property="color2" label="Custom Color 2" type="color" default="#90fdff" min="0" max="360" />
+    <meta property="color3" label="Custom Color 3" type="color" default="#206aff" min="0" max="360" />
+    <meta property="color4" label="Custom Color 4" type="color" default="#01008a" min="0" max="360" />
+    <meta property="color5" label="Custom Color 5" type="color" default="#070041" min="0" max="360" />
+    <meta property="color6" label="Custom Color 6" type="color" default="#00010e" min="0" max="360" />
+    <!-- =========================================== Display ========================================== -->
+    <meta property="farColorBlend" label="Far Color Blend" type="number" min="0" max="100" default="100" />
+    <meta property="farColor" label="Far Color" type="color" default="#000000" min="0" max="360" />
+    <meta property="nearColorBlend" label="Near Color Blend" type="number" min="0" max="100" default="0" />
+    <meta property="nearColor" label="Near Color" type="color" default="#000000" min="0" max="360" />
+    <meta property="travelSpeed" label="Travel Speed" type="number" min="1" max="100" default="50" />
+    <meta property="pathType" label="Path Type" type="combobox" values="Random,Lemniscate,Circle" default="Random" />
+    <meta property="curveRadius" label="Curve Radius" type="number" min="10" max="100" default="100" />
+    <meta property="curveLength" label="Curve Length" type="number" min="5" max="100" default="25" />
+    <meta property="bgOpacity" label="Background Opacity" type="number" min="0" max="100" default="10" />
+    <meta property="holeOpacity" label="Wormhole Opacity" type="number" min="10" max="100" default="40" />
+    <meta property="numParticles" label="Number Of Particles" type="number" min="0" max="120" default="60" />
+    <meta property="particleRadius" label="Particle Radius" type="number" min="10" max="100" default="80" />
+    <meta property="ringWidth" label="Ring Width" type="number" min="10" max="100" default="40" />
+    <meta property="ringDensity" label="Ring Density" type="number" min="0" max="50" default="20" />
+</head>
+<body style="margin: 0; padding: 0">
+    <canvas id="canvas" width="320" height="200"></canvas>
+</body>
+<script>
+    // ============================================== Constants ===============================================
+    // General
+    const width = 320;
+    const height = 200;
+    const c = document.getElementById("canvas");
+    const ctx = c.getContext("2d");
+    const diagonal = Math.sqrt(width ** 2 + height ** 2);
+    const pi = Math.PI;
+    const twoPi = 2 * pi;
+    // For wormhole logic
+    const minZ = 0;
+    const maxZ = 30;
+    const holeRadius = diagonal;
+    // For drawing
+    const nearZ = 2;
+    const farZ = 30;
+    const midZ = 6;
+    const colorPallets = {
+        // Stargate
+        "SG-1 Movie": ["#ddfeff", "#90fdff", "#206aff", "#01008a", "#070041", "#00010e"],
+        "SG-1 Season 8": ["#64fbff", "#008dcf", "#0a5bff", "#00288d", "#000e52", "#000222"],
+        "SG Atlantis": ["#8cffe4", "#00e3a8", "#007fa2", "#006142", "#0c1f2d", "#002210"],
+        "SG Continuum": ["#ffa262", "#ed008d", "#4200b2", "#2b0077", "#0c102d", "#100022"],
+        "SG Universe": ["#e9f4ff", "#3883e8", "#1e37bc", "#180064", "#00063c", "#02002b"],
+        "SGU Destiny": ["#804040", "#ffff00", "#408040", "#00ffff", "#404080", "#ff00ff"],
+        // Other
+        Rainbow: ["#ff0000", "#ffff00", "#00ff00", "#00ffff", "#0000ff", "#ff00ff"],
+        Watercolor: ["#804040", "#ffff00", "#408040", "#00ffff", "#404080", "#ff00ff"],
+        Aurora: ["#00ff9a", "#1c5bff", "#5e00da", "#006443", "#00243c", "#06002b"],
+        Fire: ["#f8ff54", "#ff9a1c", "#ff1700", "#da2300", "#450000", "#290000"],
+        Lagoon: ["#f0fff0", "#29ffa5", "#007bd8", "#004f7e", "#00142c", "#00021a"],
+        Poison: ["#46ff9b", "#00cf02", "#005153", "#00293d", "#001121", "#010004"],
+        Sakura: ["#ffccd6", "#f60069", "#c30068", "#37062c", "#10022b", "#01050e"],
+    };
+
+    // convert colors to rgb for faster lerp
+    for (const [key, value] of Object.entries(colorPallets)) {
+        colorPallets[key] = value.map((c) => hexToRgb(c));
+    }
+
+    // =========================================== Effect variables ===========================================
+    let particles = [];
+    let prevNumParticles = 0;
+    let particleDrawStartIndex = 0;
+    let curveX = 0;
+    let curveY = 0;
+    let curveSpeed = 1; // must not be >= 0
+    let curveT = 0;
+    let curveP0X = 0;
+    let curveP0Y = 0;
+    let curveP1X = 0;
+    let curveP1Y = 0;
+    let curveAngle = 0;
+    let minCurveAngleDelta = pi / 2;
+    let colors = [{ r: 0, g: 0, b: 0 }];
+
+    // Clear screen with black to prevent white flash
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(0, 0, width, height);
+
+    function onColorPalletChanged() {
+        switch (ColorPallet) {
+            case "Custom":
+                colors = [hexToRgb(color1), hexToRgb(color2), hexToRgb(color3), hexToRgb(color4), hexToRgb(color5), hexToRgb(color6)].slice(0, numColors);
+                break;
+            default:
+                let pallet = colorPallets[ColorPallet];
+                if (pallet !== undefined) {
+                    colors = pallet;
+                    break;
+                }
+                console.log(`Color pallet \'${ColorPallet}\' not implemented!`);
+                break;
+        }
+    }
+
+    function update() {
+        if (numParticles !== prevNumParticles) {
+            // Repopulate particles
+            particles = [];
+            for (let i = 0; i < numParticles; i++) {
+                let angle = Math.random() * twoPi;
+                particles.push({
+                    x: holeRadius * Math.cos(angle),
+                    y: holeRadius * Math.sin(angle),
+                    z: mapRange(i, numParticles, 0, minZ, maxZ),
+                    curveX: 0,
+                    curveY: 0,
+                    i: Math.floor(Math.random() * numParticles),
+                    isRing: Math.random() < ringDensity / 100,
+                });
+            }
+            prevNumParticles = numParticles;
+            particleDrawStartIndex = 0;
+        }
+
+        // Update Particles
+        for (let i = 0; i < numParticles; i++) {
+            particles[i].z -= travelSpeed / 100;
+            if (particles[i].z <= minZ) {
+                let angle = Math.random() * twoPi;
+                particles[i].x = holeRadius * Math.cos(angle);
+                particles[i].y = holeRadius * Math.sin(angle);
+                particles[i].z += maxZ - minZ;
+                particles[i].curveX = curveX;
+                particles[i].curveY = curveY;
+                particles[i].i = Math.floor(Math.random() * numParticles);
+                particles[i].isRing = Math.random() < ringDensity / 100;
+                particleDrawStartIndex = wrapIndex(particleDrawStartIndex - 1, numParticles);
+            }
+        }
+
+        // Update Curve
+        switch (pathType) {
+            case "Random":
+                curveX = serp(curveP1X, curveP0X, curveT);
+                curveY = serp(curveP1Y, curveP0Y, curveT);
+                curveT -= (curveSpeed * travelSpeed) / curveLength / 50;
+                if (curveT <= 0) {
+                    curveT = 1;
+                    curveP0X = curveP1X;
+                    curveP0Y = curveP1Y;
+                    curveAngle = curveAngle + minCurveAngleDelta + (twoPi - 2 * minCurveAngleDelta) * Math.random();
+                    curveP1X = 5 * Math.cos(curveAngle);
+                    curveP1Y = 4 * Math.sin(curveAngle);
+                    let dx = curveP1X - curveP0X;
+                    let dy = curveP1Y - curveP0Y;
+                    let targetDist = Math.sqrt(dx ** 2 + dy ** 2);
+                    curveSpeed = 1 / targetDist;
+                }
+                break;
+            case "Lemniscate":
+                let c = Math.cos(curveT * twoPi);
+                let s = Math.sin(curveT * twoPi);
+                curveX = (4 * c) / (1 + s * s);
+                curveY = ((5 * c) / (1 + s * s)) * s;
+                curveT -= travelSpeed / curveLength / 1000;
+                if (curveT <= 0) {
+                    curveT = 1;
+                }
+                break;
+            case "Circle":
+                curveX = 4 * Math.cos(curveT * twoPi);
+                curveY = 3 * Math.sin(curveT * twoPi);
+                curveT -= travelSpeed / curveLength / 1000;
+                if (curveT <= 0) {
+                    curveT = 1;
+                }
+                break;
+        }
+
+        let farColorRgb = hexToRgb(farColor);
+        let nearColorRgb = hexToRgb(nearColor);
+
+        // Draw Background
+        let bgAlpha = floatToHex((bgOpacity / 100) ** 2);
+        ctx.fillStyle = BgColor + bgAlpha;
+        ctx.fillRect(0, 0, width, height);
+
+        let holeAlpha = floatToHex((holeOpacity / 100) ** 2);
+        let curveMult = (1 / curveRadius) * 1000 * (curveRadius < 100);
+        ctx.fillStyle = farColor;
+
+        // Draw circle at maxZ
+        ctx.beginPath();
+        ctx.arc(width / 2 + curveX * curveMult, height / 2 + curveY * curveMult, holeRadius / maxZ, 0, twoPi);
+        ctx.fill();
+
+        // Draw Wormhole
+        for (let i = 0; i < numParticles; i++) {
+            let j = wrapIndex(i + particleDrawStartIndex, numParticles);
+            let p = particles[j];
+            let fadeColor;
+            let pastMidZ = p.z > midZ;
+            let fadeT = (mapRange(p.z, midZ, lerp(nearZ, farZ, pastMidZ)) * lerp(nearColorBlend, farColorBlend, pastMidZ)) / 100;
+            let color = rgbToHex(lerpRgb(colors[p.i % colors.length], lerpRgb(nearColorRgb, farColorRgb, pastMidZ), fadeT)) + holeAlpha;
+            let curveZMult = (p.z / maxZ) * curveMult;
+            let x = width / 2 + lerp(p.curveX, curveX, 0.25) * curveZMult + (p.x / p.z) * !p.isRing;
+            let y = height / 2 + lerp(p.curveY, curveY, 0.25) * curveZMult + (p.y / p.z) * !p.isRing;
+            ctx.fillStyle = color;
+            ctx.strokeStyle = color;
+            ctx.lineWidth = (ringWidth * 3) / p.z;
+            let r = lerp(particleRadius * 1.5, holeRadius, p.isRing) / p.z;
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, twoPi);
+            if (p.isRing) {
+                ctx.stroke();
+            } else {
+                ctx.fill();
+            }
+        }
+
+        // Draw color pallet
+        if (DrawColorPallet) {
+            let dx = 10;
+            for (let i = 0; i < colors.length; i++) {
+                ctx.fillStyle = rgbToHex(colors[i]);
+                ctx.fillRect(i * dx, 0, dx, 20);
+            }
+            ctx.fillStyle = BgColor;
+            ctx.fillRect(colors.length * dx, 0, dx, 20);
+        }
+
+        window.requestAnimationFrame(update);
+    }
+
+    // =========================================== Helper functions ===========================================
+
+    function lerp(a, b, t) {
+        // Linearly interpolate between a and b with the factor t
+        return a + (b - a) * t;
+    }
+
+    function serp(a, b, t) {
+        return a + (b - a) * (3 * t ** 2 - 2 * t ** 3);
+    }
+
+    // Map x in the range (minIn, maxIn) to the same relative position the range (minOut, maxOut)
+    function mapRange(x, minIn, maxIn, minOut = 0, maxOut = 1) {
+        return minOut + ((maxOut - minOut) / (maxIn - minIn)) * (x - minIn);
+    }
+
+    function wrap(x, min, max) {
+        return x - Math.floor((x - min) / (max - min)) * (max - min);
+    }
+
+    function wrapIndex(i, length) {
+        while (i < 0) {
+            i += length;
+        }
+        while (i >= length) {
+            i -= length;
+        }
+        return i;
+    }
+
+    function pong(value, min, max) {
+        let range = max - min;
+        value = wrap(value, min, max + range);
+        return value * (value <= max) + (2 * range - value) * (value > max);
+    }
+
+    function smoothstep(t) {
+        return 3 * t ** 2 - 2 * t ** 3;
+    }
+
+    function floatToHex(x) {
+        return Math.round(x * 255)
+            .toString(16)
+            .padStart(2, "0");
+    }
+
+    function hexToFloat(hex) {
+        return parseInt(hex, 16) / 255;
+    }
+
+    // ---------------------------------------- Color Helper Functions ----------------------------------------
+
+    function hexToRgb(hex) {
+        return {
+            r: hexToFloat(hex.slice(1, 3)),
+            g: hexToFloat(hex.slice(3, 5)),
+            b: hexToFloat(hex.slice(5, 7)),
+        };
+    }
+
+    function rgbToHex(rgb) {
+        return `#${floatToHex(rgb.r)}${floatToHex(rgb.g)}${floatToHex(rgb.b)}`;
+    }
+
+    function lerpRgb(rgb1, rgb2, t) {
+        return {
+            r: lerp(rgb1.r, rgb2.r, t),
+            g: lerp(rgb1.g, rgb2.g, t),
+            b: lerp(rgb1.b, rgb2.b, t),
+        };
+    }
+
+    window.requestAnimationFrame(update);
+</script>

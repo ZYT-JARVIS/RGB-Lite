@@ -1,0 +1,321 @@
+<head>
+  <title>Wormhole</title>
+  <meta description="穿越时空" />
+  <meta publisher="SignalRGB，言之" />
+
+    <meta property="drawMode" label="虫洞路径" type="combobox" values="Center,Circular,Square,Horizontal Line,Vertical Line,Lemniscate,Random"
+    default="Lemniscate"/>
+    <meta property="shapeMode" label="虫洞形状" type="combobox" values="Circular,Square,Triangle"
+    default="Circular"/>
+    <meta property="gSpeed" label="动画速度" type="number" default="30" min="0" max="100">
+    <meta property="colorMode" label="颜色模式" type="combobox" values="Custom,Gradient,Color Cycle"
+    default="Custom"/>
+    <meta property="lineColor1" label="Custom Color 1" type="color" default="#220076" min="0" max="360" />
+    <meta property="lineColor2" label="Custom Color 2" type="color" default="#ff1fc1" min="0" max="360" />
+    <meta property="lineColor3" label="Custom Color 3" type="color" default="#000000" min="0" max="360" />
+    <meta property="switchSpeed" label="自定义颜色切换速度" type="number" default="100" min="0" max="100">
+    <meta property="cycleSpeed" label="颜色循环速度" type="number" default="50" min="0" max="100">
+    <meta property="ringDelay" label="振铃延迟" type="number" default="15" min="0" max="100">
+    <meta property="strokeWeight" label="笔划厚度" type="number" default="20" min="0" max="100">
+    <meta property="starsOn" label="星星亮起" type="boolean" default="1" />
+    <meta property="starAmount" label="星形金额" type="number" default="50" min="0" max="100">
+    <meta property="starOp" label="星形不透明度" type="number" default="50" min="0" max="100">
+    <meta property="gOp" label="动画不透明度" type="number" default="5" min="0" max="100">
+</head>
+
+<body style="margin: 0; padding: 0; background: #000;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  //engine.
+  var canvas, ctx;
+  canvas = document.getElementById('exCanvas');
+  ctx = canvas.getContext('2d');
+  var width = 320;
+  var height = 200;
+  var effects = [];
+  var stars = []
+
+  let theSpawn = new spawnPoint()
+
+  var gCount = 0;
+  var gColorIndex = 0;
+  var gColorArr = []
+  var gColorGroup = []
+  var gColor = 0;
+  var gX = 160;
+  var gY = 100;
+  var frontCycle = 0;
+
+  var first = false;
+
+  function update() {
+    if(!first){
+      onlineColor1Changed()
+      onlineColor2Changed()
+      onlineColor3Changed()
+      first = true
+    }
+    DrawRect(0, 0, 320, 200, `hsla(${gColor}, ${gColorArr[1]}%, ${gColorArr[2]/5}%, ${gOp / 100})`)
+    if(colorMode == "Custom"){
+      gCount < 100 * (2 - switchSpeed / 50) ? gCount ++ : gCount = 0;
+      if(gCount == 0){
+        gColorIndex < 2 ? gColorIndex++ : gColorIndex = 0;
+        gColorArr = gColorGroup[gColorIndex]
+      }
+    } else gColorArr = proLine1
+
+
+    if(colorMode == "Color Cycle" || colorMode == "Gradient") frontCycle < 360 ? frontCycle += cycleSpeed / 50 : frontCycle = 0;
+    else frontCycle = 0;
+
+    if(starsOn){
+      for(let i = 0; i < starAmount / 25; i++){
+        stars.push(new spaceParticle())
+      }
+    }
+    stars.forEach((ele, i)=>{
+      ele.draw()
+      if(ele.lifetime <= 0) stars.splice(i, 1)
+    })
+
+    for (let i = 0; i < effects.length; i++) {
+      effects[i].draw();
+      if (effects[i].lifetime <= 0) {
+        effects.splice(i, 1);
+      }
+    };
+
+    theSpawn.draw()
+
+    window.requestAnimationFrame(update);
+  };
+
+  let proLine1 = []
+  function onlineColor1Changed(){
+    proLine1 = hexToHSL(lineColor1)
+    gColorGroup = [proLine1, proLine2, proLine3]
+  }
+
+  let proLine2 = []
+  function onlineColor2Changed(){
+    proLine2 = hexToHSL(lineColor2)
+    gColorGroup = [proLine1, proLine2, proLine3]
+  }
+
+  let proLine3 = []
+  function onlineColor3Changed(){
+    proLine3 = hexToHSL(lineColor3)
+    gColorGroup = [proLine1, proLine2, proLine3]
+  }
+
+  function spaceParticle(){
+    this.color = `hsla(0, 0%, ${Math.random() * 50 + 50}%, ${starOp / 100})`
+    this.x = Math.random() > .5 ? Math.random() * 140 : Math.random() * 140 + 180
+    this.y = Math.random() > .5 ? Math.random() * 90 : Math.random() * 90 + 110
+    this.vx = (this.x - 160) / 10
+    this.vy = (this.y - 100) / 10
+    this.radius = 1
+    this.lifetime = 10
+    this.draw = function(){
+      DrawCircle(this.x, this.y, this.radius, this.color)
+      this.x+=this.vx*gSpeed/50
+      this.y+=this.vy*gSpeed/50
+      if(this.x > 340 || this.x < -20 || this.y > 220 || this.y < -20) this.lifetime = 0
+      this.radius+=.5*gSpeed/50
+    }
+  }
+
+  function spawnPoint(){
+    this.square = 1;
+    this.count = 0;
+    this.draw = function(){
+      if(drawMode == "Circular"){
+        gX = Math.cos(Date.now() / 250) * 50 + 160
+        gY = Math.sin(Date.now() / 250) * 50 + 100
+      } else if (drawMode == "Square"){
+        if(this.square == 1){
+          gX < 210 ? gX +=5*gSpeed/50 : this.square = 2
+          gY = 50
+        } else if(this.square == 2){
+          gX = 210
+          gY < 150 ? gY +=5*gSpeed/50 : this.square = 3
+        } else if(this.square == 3){
+          gX > 110 ? gX-=5*gSpeed/50 : this.square = 4
+          gY = 150
+        } else if(this.square == 4){
+          gX = 110
+          gY > 50 ? gY-=5*gSpeed/50 : this.square = 1
+        }
+      } else if (drawMode == "Lemniscate"){
+        gX = 100 * Math.cos(Date.now() / 250*gSpeed/50) / (1 + Math.sin(Date.now() / 250*gSpeed/50) * Math.sin(Date.now() / 250*gSpeed/50)) + 160
+        gY = 100 * Math.cos(Date.now() / 250*gSpeed/50) * Math.sin(Date.now() / 250*gSpeed/50) / (1 + Math.sin(Date.now() / 250*gSpeed/50) * Math.sin(Date.now() / 250*gSpeed/50)) + 100
+      } else if (drawMode == "Horizontal Line"){
+        gY = 100
+        gX = Math.cos(Date.now() / 250*gSpeed/50) * 50 + 160
+      } else if (drawMode == "Vertical Line"){
+        gX = 160
+        gY = Math.cos(Date.now() / 250*gSpeed/50) * 50 + 100
+      } else if (drawMode == "Center"){
+        gX = 160
+        gY = 100
+      } else {
+        gX += (10 - Math.random() * 20)*gSpeed/50
+        gY += (10 - Math.random() * 20)*gSpeed/50
+        if(gX > 310) gX-=20
+        if(gX < 10) gX+=20
+        if(gY > 190) gY-=20
+        if(gY < 10) gY+=20
+      }
+      let temp = ringDelay / 100
+      let scaled = ringDelay * (temp * temp) / 100
+      this.count < (scaled * 100) ? this.count+=gSpeed/50 : this.count = 0;
+      if(this.count >= (scaled * 100)) {
+        effects.unshift(new wormRing(gX, gY))
+      }
+    }
+  }
+
+  function wormParticle(){
+    this.x = 160
+    this.vx = 5 - Math.random() * 10
+    this.vx+=this.vx/2
+    this.y = 100
+    this.vy = 5 - Math.random() * 10
+    this.vy+=this.vy/2
+    this.radius = 1
+    this.lifetime = 10;
+    this.draw = function(){
+      ctx.globalAlpha = 1
+      DrawCircle(this.x, this.y, this.radius+=.5, "yellow")
+      ctx.globalAlpha = 1
+      this.x+=this.vx*gSpeed/50
+      this.y+=this.vy*gSpeed/50
+      if(this.x > 350 || this.x < -30 || this.y > 230 || this.y < -30) this.lifetime = 0
+    }
+  }
+
+  function wormTriangle(x, y, rad, color, stroke){
+    ctx.beginPath()
+    ctx.moveTo(x, y - rad)
+    ctx.lineTo(x + rad, y + 5 * rad / 8)
+    ctx.lineTo(x - rad, y + 5 * rad / 8)
+    ctx.lineTo(x, y - rad)
+    ctx.lineTo(x + rad, y + 5 * rad / 8)
+    ctx.lineWidth = stroke
+    ctx.strokeStyle = color
+    ctx.stroke()
+  }
+
+  function wormRing(x, y){
+    this.x = x
+    this.stepX = (160 - x) / 100
+    this.y = y
+    this.stepY = (100 - y) / 100
+    this.count = 1
+    this.radius = 1
+    this.stroke = strokeWeight / 40 + .1
+    this.color = `hsl(${gColorArr[0] + frontCycle}, ${gColorArr[1]}%, ${gColorArr[2]}%)`
+    this.grad = 0;
+    this.lifetime = 10;
+    if(colorMode == "Gradient") this.grad = Date.now() / 5
+    else this.grad = 0;
+    this.draw = function(){
+      ctx.globalAlpha = gOp / 100
+      if(colorMode == "Gradient" || colorMode == "Color Cycle") this.color = `hsl(${gColorArr[0] + frontCycle + this.grad}, ${gColorArr[1]}%, ${gColorArr[2] * .25 + gColorArr[2] * .75 * this.count / 100}%)`
+      gColor = gColorArr[0] + frontCycle + this.grad
+      if(shapeMode == "Circular"){
+        DrawStroke(this.x + this.stepX * this.count, this.y + this.stepY * this.count, this.radius, this.color, this.stroke)
+        this.radius = 3 * this.count
+        this.stroke = this.count * strokeWeight / 40 + .1
+      } else if (shapeMode == "Square"){ 
+        StrokeRect(this.x - this.radius / 2 + this.stepX * this.count, this.y - this.radius / 2 + this.stepY * this.count, this.radius, this.radius, this.color, this.stroke)
+        this.radius = 4 * this.count
+        this.stroke = this.count * strokeWeight / 40 + .1
+      } else if (shapeMode == "Triangle"){ 
+        wormTriangle(this.x + this.stepX * this.count, this.y + this.stepY * this.count, this.radius, this.color, this.stroke)
+        this.radius = 6 * this.count
+        this.stroke = this.count * strokeWeight / 40 + .1
+      }
+      this.count < 100 ? this.count+=gSpeed/50 : this.lifetime = 0;
+      ctx.globalAlpha = 1
+    }
+  }
+
+  function DrawCircle(x, y, radius, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.arc(x, y, radius, 0, 2 * Math.PI)
+    ctx.fill();
+  };
+
+  function DrawStroke(x, y, radius, color, stroke) {
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = stroke;
+    ctx.arc(x, y, radius, 0, 2 * Math.PI)
+    ctx.stroke();
+  };
+
+  function DrawRect(x, y, width, height, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  };
+
+  function StrokeRect(x, y, width, height, color, stroke) {
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = stroke
+    ctx.rect(x, y, width, height)
+    ctx.stroke()
+  };
+
+  function hexToHSL(H) {
+  // Convert hex to RGB first
+  let r = 0, g = 0, b = 0;
+  if (H.length == 4) {
+    r = "0x" + H[1] + H[1];
+    g = "0x" + H[2] + H[2];
+    b = "0x" + H[3] + H[3];
+  } else if (H.length == 7) {
+    r = "0x" + H[1] + H[2];
+    g = "0x" + H[3] + H[4];
+    b = "0x" + H[5] + H[6];
+  }
+  // Then to HSL
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  let cmin = Math.min(r,g,b),
+      cmax = Math.max(r,g,b),
+      delta = cmax - cmin,
+      h = 0,
+      s = 0,
+      l = 0;
+
+  if (delta == 0)
+    h = 0;
+  else if (cmax == r)
+    h = ((g - b) / delta) % 6;
+  else if (cmax == g)
+    h = (b - r) / delta + 2;
+  else
+    h = (r - g) / delta + 4;
+
+  h = Math.round(h * 60);
+
+  if (h < 0)
+    h += 360;
+
+  l = (cmax + cmin) / 2;
+  s = delta == 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+  s = +(s * 100).toFixed(1);
+  l = +(l * 100).toFixed(1);
+
+  return [h, s, l];
+}
+
+  window.requestAnimationFrame(update);
+</script>

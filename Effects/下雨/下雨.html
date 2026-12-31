@@ -1,0 +1,148 @@
+<head>
+  <title>下雨</title>
+  <meta description="彩色水滴落在你所有的设备上." />
+  <meta
+    property="color"
+    label="颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#ff0066"
+  />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#000000"
+  />
+  <meta
+    property="colorMode"
+    label="雨滴模式"
+    type="combobox"
+    values="Single Color,Rainbow,Random"
+    default="Rainbow"
+  />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="50"
+  />
+  <meta
+    property="size"
+    label="雨滴大小"
+    type="number"
+    min="1"
+    max="20"
+    default="15"
+  />
+  <meta
+    property="trails"
+    label="雨滴踪迹"
+    type="boolean"
+    min="0"
+    max="1"
+    default="1"
+  />
+  <meta publisher="SignalRGB" />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var bgColor = "#000000";
+
+  var droplets = [];
+
+  function update() {
+    console.log(colorMode);
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, width, height);
+
+    if (droplets.length < 50) {
+      var rnd = Math.floor(Math.random() * 100);
+      var bAddNew = Math.floor(Math.random() * 4) === 3;
+      if (bAddNew) {
+        droplets.push(new Droplet());
+      }
+    }
+
+    for (i = 0; i < droplets.length; i++) {
+      droplets[i].Draw();
+    }
+
+    for (j = 0; j < droplets.length; j++) {
+      if (droplets[j].IsFinished()) {
+        droplets.splice(j, 1);
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  window.requestAnimationFrame(update);
+
+  function Droplet() {
+    this.x = Math.random() * width;
+    this.y = -10;
+    this.rnd = Math.random();
+    this.color = Math.random() * 360;
+    this.complete = false;
+    this.pos = [];
+    this.posLength = Math.random() * 20 + 15;
+
+    this.Draw = function () {
+      if (speed > 0) {
+        this.y += (speed / 10) * this.rnd + 0.3;
+      }
+
+      if (this.y > 200) {
+        this.complete = true;
+      }
+
+      if (trails) {
+        this.pos.push([this.x, this.y]);
+        if (this.pos.length > 15) {
+          this.pos.splice(0, 1);
+        }
+        for (let j = 0; j < this.pos.length; j++) {
+          var opacity = j / this.pos.length;
+          if (colorMode == "Random") {
+            ctx.fillStyle = "hsla(" + this.color + ",100%,50%," + opacity + ")";
+          } else if (colorMode == "Rainbow") {
+            var posColor = Math.round(this.x * 1.125);
+            ctx.fillStyle = "hsl(" + posColor + ",100%,50%," + opacity + ")";
+          } else {
+            ctx.fillStyle = color + Math.round(opacity * 255).toString(16);
+          }
+          const coords = this.pos[j];
+          ctx.fillRect(coords[0], coords[1], size, size);
+        }
+      } else {
+        if (colorMode == "Random") {
+          ctx.fillStyle = "hsl(" + this.color + ",100%,50%)";
+        } else if (colorMode == "Rainbow") {
+          var posColor = Math.round(this.x * 1.125);
+          ctx.fillStyle = "hsl(" + posColor + ",100%,50%)";
+        } else {
+          ctx.fillStyle = color;
+        }
+        ctx.fillRect(this.x, this.y, size, size);
+      }
+    };
+
+    this.IsFinished = function () {
+      return this.complete;
+    };
+  }
+</script>

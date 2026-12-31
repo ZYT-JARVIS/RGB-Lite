@@ -1,0 +1,212 @@
+<head>
+  <title>定制波浪</title>
+  <meta description="这种效果可以创建2到4种颜色的自定义波浪，速度和方向可调." />
+  <meta publisher="SignalRGB，言之" />
+  <meta
+    property="nColors"
+    label="波浪颜色数量"
+    type="number"
+    min="2"
+    max="4"
+    default="2"
+  />
+  <meta
+    property="color1"
+    label="颜色 1"
+    type="color"
+    min="1"
+    max="359"
+    default="#ff0000"
+  />
+  <meta
+    property="color2"
+    label="颜色 2"
+    type="color"
+    min="1"
+    max="359"
+    default="#0000ff"
+  />
+  <meta
+    property="color3"
+    label="颜色 3"
+    type="color"
+    min="1"
+    max="359"
+    default="#00ff00"
+  />
+  <meta
+    property="color4"
+    label="颜色 4"
+    type="color"
+    min="1"
+    max="359"
+    default="#ffff00"
+  />
+  <meta property="bVertical" label="垂直" type="boolean" default="0" />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="50"
+  />
+</head>
+
+<body style="margin: 0; padding: 0;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var hue = 1;
+  var i = 0;
+  var colors;
+
+
+  function update() {
+    colors = Math.round(nColors);
+    ctx.fillStyle = color1;
+    ctx.fillRect(0, 0, width, height);
+
+    i += speed / 20;
+    console.log(bVertical)
+    if (bVertical) {
+      drawVertical(i);
+      if (colors === 3) {
+        if (i > 150) {
+          i = 0;
+        }
+      } else {
+        if (i > 200) {
+          i = 0;
+        }
+      }
+      if (i > height) {
+        i = 0;
+      }
+    } else {
+      drawHorizontal(i);
+      if (colors === 4) {
+        if (i > 200) {
+          i = 0;
+        }
+      } else {
+        if (i > 300) {
+          i = 0;
+        }
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  function drawHorizontal(offset) {
+    if (colors === 2) {
+      ctx.fillStyle = color2;
+      ctx.fillRect(offset - 300, 0, 50, height);
+      ctx.fillRect(offset - 200, 0, 50, height);
+      ctx.fillRect(offset - 100, 0, 50, height);
+      ctx.fillRect(0 + offset, 0,   50, height);
+      ctx.fillRect(100 + offset, 0, 50, height);
+      ctx.fillRect(200 + offset, 0, 50, height);
+      ctx.fillRect(300 + offset, 0, 50, height);
+    } else if (colors === 3) {
+      ctx.fillStyle = color3;
+      ctx.fillRect(offset - 300, 0, 50, height);
+      ctx.fillStyle = color2;
+      ctx.fillRect(offset - 250, 0, 50, height);
+      ctx.fillStyle = color3;
+      ctx.fillRect(offset - 150, 0, 50, height);
+      ctx.fillStyle = color2;
+      ctx.fillRect(offset - 100, 0, 50, height);
+      ctx.fillStyle = color3;
+      ctx.fillRect(0 + offset, 0, 50, height);
+      ctx.fillStyle = color2;
+      ctx.fillRect(50 + offset, 0, 50, height);
+      ctx.fillStyle = color3;
+      ctx.fillRect(150 + offset, 0, 50, height);
+      ctx.fillStyle = color2;
+      ctx.fillRect(200 + offset, 0, 50, height);
+      ctx.fillStyle = color3;
+      ctx.fillRect(300 + offset, 0, 50, height);
+    } else if (colors === 4) {
+      ctx.fillStyle = color3;
+      ctx.fillRect(offset - 300, 0, 50, height);
+      ctx.fillStyle = color4;
+      ctx.fillRect(offset - 250, 0, 50, height);
+      ctx.fillStyle = color2;
+      ctx.fillRect(offset - 150, 0, 50, height);
+      ctx.fillStyle = color3;
+      ctx.fillRect(offset - 100, 0, 50, height);
+      ctx.fillStyle = color4;
+      ctx.fillRect(offset - 50, 0, 50, height);
+      ctx.fillStyle = color2;
+      ctx.fillRect(50 + offset, 0, 50, height);
+      ctx.fillStyle = color3;
+      ctx.fillRect(100 + offset, 0, 50, height);
+      ctx.fillStyle = color4;
+      ctx.fillRect(150 + offset, 0, 50, height);
+      ctx.fillStyle = color2;
+      ctx.fillRect(250 + offset, 0, 50, height);
+      ctx.fillStyle = color3;
+      ctx.fillRect(300 + offset, 0, 50, height);
+    }
+  }
+
+  function drawVertical(offset) {
+    if (colors === 2) {
+      ctx.fillStyle = color2;
+      ctx.fillRect(0, offset - 300,   width, 50);
+      ctx.fillRect(0, offset - 200,   width, 50);
+      ctx.fillRect(0, offset - 100,   width, 50);
+      ctx.fillRect(0, 0 + offset,     width, 50);
+      ctx.fillRect(0, 100 + offset,   width, 50);
+      ctx.fillRect(0, 200 + offset,   width, 50);
+      ctx.fillRect(0, 300 + offset,   width, 50);
+    } else if (colors === 3) {
+      ctx.fillStyle = color3;
+      ctx.fillRect(0, offset - 300 ,  width, 50);
+      ctx.fillStyle = color2;
+      ctx.fillRect(0, offset - 250 ,  width, 50);
+      ctx.fillStyle = color3;
+      ctx.fillRect(0, offset - 150 ,  width, 50);
+      ctx.fillStyle = color2;
+      ctx.fillRect(0, offset - 100 ,  width, 50);
+      ctx.fillStyle = color3;
+      ctx.fillRect(0, 0 + offset   ,  width, 50);
+      ctx.fillStyle = color2;
+      ctx.fillRect(0, 50 + offset,    width, 50);
+      ctx.fillStyle = color3;
+      ctx.fillRect(0, 150 + offset,   width, 50);
+      ctx.fillStyle = color2;
+      ctx.fillRect(0, 200 + offset,   width, 50);
+      ctx.fillStyle = color3;
+      ctx.fillRect(0, 300 + offset,   width, 50);
+    } else if (colors === 4) {
+      ctx.fillStyle = color3;
+      ctx.fillRect(0, offset - 300, width, 50);
+      ctx.fillStyle = color4;
+      ctx.fillRect(0, offset - 250, width, 50);
+      ctx.fillStyle = color2;
+      ctx.fillRect(0,offset - 150, width, 50);
+      ctx.fillStyle = color3;
+      ctx.fillRect(0, offset - 100, width, 50);
+      ctx.fillStyle = color4;
+      ctx.fillRect(0, offset - 50, width, 50);
+      ctx.fillStyle = color2;
+      ctx.fillRect(0, 50 + offset, width, 50);
+      ctx.fillStyle = color3;
+      ctx.fillRect(0, 100 + offset, width, 50);
+      ctx.fillStyle = color4;
+      ctx.fillRect(0, 150 + offset, width, 50);
+      ctx.fillStyle = color2;
+      ctx.fillRect(0, 250 + offset, width, 50);
+      ctx.fillStyle = color3;
+      ctx.fillRect(0, 300 + offset, width, 50);
+    }}
+    window.requestAnimationFrame(update);
+    </script>

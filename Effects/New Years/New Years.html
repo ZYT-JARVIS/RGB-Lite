@@ -1,0 +1,381 @@
+<head>
+  <title>New Years</title>
+  <meta description="新年快乐!" />
+  <meta publisher="SignalRGB，言之" />
+  <meta property="scenes" label="场景" type="combobox" values="FireWork,Champagne" default="FireWork" />
+  <meta property="amount" label="粒子数量" type="number" min="1" max="100" default="20" />
+  <meta property="enableMega" label="不可思议的巨型烟花" type="boolean" default="1" />
+  <meta property="enableRotating" label="不可抗拒的旋转烟花" type="boolean" default="1" />
+  <meta property="champagneColorMode" label="香槟色模式" type="combobox" values="Normal,Random"
+    default="Random" />
+</head>
+
+
+<body style="margin: 0; padding: 0; background: #000;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  //Declaring variables
+  var canvas, ctx;
+  var effects = [];
+  let megaFireWork = null;
+  this.fireWorkSpawner = new FireWorkSpawner();
+  this.bottle = new ChampagneBottle();
+
+  var bottleBack = 0;
+  var globalFireworkLit = 0;
+
+  function update() {
+
+    if(Math.random() > .025){
+      bottleBack < 360 ? bottleBack += .25 : bottleBack = bottleBack % 360;
+    } else bottleBack += 20
+
+    ctx.beginPath();
+    ctx.fillStyle = `hsla(250, 70%, ${globalFireworkLit}%, 0.1)`;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    globalFireworkLit > 0 ? globalFireworkLit -= 1 : globalFireworkLit = 0;
+
+    if (scenes == "FireWork") {
+      if (megaFireWork == null) {
+        fireWorkSpawner.draw();
+        if (Math.random() > 0.998 && enableMega) {
+          megaFireWork = new NormalFireWork(Math.random() * 200 + 60, Math.random() * 100 + 30, { h: Math.random() * 360, s: 100, l: 50 }, 40, "mega")
+        }
+      } else {
+        megaFireWork.draw();
+      }
+          //Effect handler ;
+          for (let i = 0; i < effects.length; i++) {
+            effects[i].draw();
+            if (effects[i].lifetime <= 0) {
+              effects.splice(i, 1);
+            }
+          }
+    } else if (scenes == "Champagne") {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      DrawRect(0, 0, 320, 200, `hsl(${bottleBack}, 100%, 10%)`)
+          //Effect handler ;
+          for (let i = 0; i < effects.length; i++) {
+            effects[i].draw();
+            if (effects[i].lifetime <= 0) {
+              effects.splice(i, 1);
+            }
+          }
+      bottle.draw();
+      if(Math.random() > .8) effects.push(new champagnePartyFlash())
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  function champagnePartyFlash(){
+    this.x = Math.random() * 320;
+    this.y = Math.random() * 200;
+    this.radius = 0;
+    this.rSpeed = Math.random() * 10;
+    this.color = `hsl(${Math.random() * 360}, 90%, 50%)`
+    this.alpha = 0;
+    this.done = false;
+    this.lifetime = 10;
+    this.draw = function(){
+      if(this.done) this.alpha >= .05 ? this.alpha -= .05 : this.lifetime = 0;
+      else this.alpha < .45 ? this.alpha += .05 : this.done = true;
+      ctx.globalAlpha = this.alpha;
+      DrawCircle(this.x, this.y, this.radius, this.color)
+      ctx.globalAlpha = 1
+      this.radius += this.rSpeed
+    }
+  }
+
+  function ChampagneBottle() {
+    this.x = 160;
+    this.y = 220;
+    this.startY = this.y;
+    this.startX = this.x;
+    this.size = 80;
+    this.shakeValue = 0;
+    this.start = Date.now();
+    this.champagne = [];
+    this.draw = function () {
+      this.shakeValue += 2;
+      this.moveVal = Math.sin((Date.now() - this.start) / 3000);
+      this.x = this.startX + -Math.sin(this.shakeValue / 10) * (-5 * (this.x / 160 - 1)) + this.moveVal * 160;
+      this.y = this.startY + Math.sin(this.shakeValue / 10) * 5;
+      ctx.beginPath();
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate((-45 * (this.x / 160 - 1)) * Math.PI / 180);
+      ctx.fillStyle = `hsl(110, 100%, 30%)`;
+      ctx.fillRect(0 - this.size / 2, 0 - this.size, this.size, this.size * 2);
+      ctx.moveTo(0 - this.size / 2, 0 - this.size)
+      ctx.bezierCurveTo(0, 0 - this.size * 1.5, 0 - this.size / 5, 0 - this.size * 2, 0 - this.size / 8, 0 - this.size * 2);
+      ctx.lineTo(0 + this.size / 8, 0 - this.size * 2)
+      ctx.bezierCurveTo(0 + this.size / 8, 0 - this.size * 2, 0 + this.size / 8, 0 - this.size * 1.5, 0 + this.size / 2, 0 - this.size);
+      ctx.fill();
+      ctx.fillStyle = `hsl(100, 100%, 90%)`;
+      ctx.fillRect(0 - this.size / 2, 0 - this.size, this.size, this.size * 2);
+      ctx.fillStyle = `hsl(60, 100%, 60%)`;
+      ctx.beginPath()
+      ctx.arc(0, 0 - this.size / 2, this.size / 3, 0, Math.PI * 2);
+      ctx.fill()
+      ctx.restore();
+      for (let i = 0; i < this.champagne.length; i++) {
+        this.champagne[i].draw();
+        if (this.champagne[i].y > 300) {
+          this.champagne.splice(i, 1);
+        }
+      }
+      if (Math.random() > 0.5) {
+        this.champagne.push(new champagneParticle(this.moveVal * 40 + 160, this.y - this.size * 2 + Math.abs(this.moveVal) * 40, { x: Math.random() * 7 * -this.moveVal, y: Math.random() * -7 }, Math.random() * 20 + 4, { h: champagneColorMode == "Normal" ? 44 : Math.random() * 360, s: 60, l: 50 }));
+      }
+
+    }
+  }
+
+  function champagneParticle(x, y, speed, size, color) {
+    this.x = x;
+    this.y = y;
+    this.speed = speed;
+    this.size = size;
+    this.color = color;
+    let hOffset = Math.random() * 20;
+    let sOffset = Math.random() * 20;
+    let lOffset = Math.random() * 20;
+    this.edge = Math.random() > .9
+    this.edgeSpeed = 0;
+    this.draw = function () {
+      ctx.beginPath();
+      ctx.fillStyle = `hsl(${this.color.h + hOffset}, ${this.color.s + sOffset}%, ${this.color.l + lOffset}%)`;
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.fill();
+      if(this.edge){
+        this.y += this.edgeSpeed;
+        this.edgeSpeed+=.1
+      } else {
+        this.y += this.speed.y;
+        this.x += this.speed.x;
+      }
+      this.speed.y += 0.06;
+    }
+  }
+
+  function FireWorkSpawner() {
+    this.start = Date.now();
+    this.counter = 0;
+    this.draw = function () {
+      let newCount = Math.floor((Date.now() - this.start) / ((100.1 - amount) * 30));
+      if (newCount != this.counter) {
+        effects.push(new NormalFireWork(Math.random() * 200 + 60, Math.random() * 100 + 30, { h: Math.random() * 360, s: 100, l: 50 }, 10, Math.random() < 0.7 || !enableRotating ? "normal" : "rotating"));
+        this.counter = newCount;
+      }
+    }
+  }
+
+
+  function NormalFireWork(x, y, color, size, type) {
+    this.x = x;
+    this.y = y;
+    this.moveX = 160;
+    this.moveY = 200;
+    let rot = Math.atan2(200 - y, x - 160);
+    this.amount = { x: Math.cos(rot) * 2, y: Math.sin(rot) * 2 };
+    this.color = color;
+    this.size = size;
+    this.done = false;
+    this.lifetime = 100;
+    this.draw = function () {
+      ctx.fillStyle = `hsl(${this.color.h}, ${this.color.s}%, ${this.color.l}%)`;
+      if (this.moveY < this.y) {
+        if(!this.done) {
+          globalFireworkLit = 25
+          this.done = true;
+        }
+        if (type == "normal") {
+          effects.push(new fireWorkExplosion({ x: this.x, y: this.y }, 30, 3, this.color, { h: 0, s: 20, l: 60 }, 10))
+          this.lifetime = 0;
+        } else if (type == "rotating") {
+          rotatingFireWorkExplosion({ x: this.x, y: this.y }, 5, this.color)
+          this.lifetime = 0;
+        } else if (type == "mega") {
+          effects.push(new fireWorkExplosion({ x: this.x, y: this.y }, 100, 15, this.color, { h: 0, s: 20, l: 60 }, 30))
+          this.lifetime = 0;
+          megaFireWork = null
+        }
+
+      } else {
+        ctx.fillRect(this.moveX, this.moveY, this.size, this.size);
+        this.moveX += this.amount.x;
+        this.moveY -= this.amount.y;
+      }
+    }
+  }
+
+  function fireWorkExplosion(pos, paticleAmount, spread, colorBase, randomCol, size) {
+    this.particles = [];
+    for (let index = 0; index < paticleAmount; index++) {
+      this.particles.push(new simpleParticle(pos.x, pos.y, size, { x: (Math.random() - 0.5) * spread, y: (Math.random() - 0.5) * spread }, `hsl(${colorBase.h + (Math.random() - 0.5) * randomCol.h},${colorBase.s + (Math.random() - 0.5) * randomCol.s}%,${colorBase.l + (Math.random() - 0.5) * randomCol.l}%)`));
+    }
+    this.draw = function () {
+      for (let i = 0; i < this.particles.length; i++) {
+        this.particles[i].draw();
+        if (this.particles[i].lifetime <= 0) {
+          this.particles.splice(i, 1);
+        }
+      }
+    }
+  }
+
+  function rotatingFireWorkExplosion(pos, amount, color, scale) {
+    let path = [];
+    let rot = Math.random() * 360;
+    for (let index = 0; index < 20; index++) {
+      path.push({ x: pos.x + index * 3 * Math.cos(rot + index), y: pos.y + index * 3 * Math.sin(rot + index) });
+    }
+    effects.push(new PathStreak(path, 2000, 50, 2, `hsl(${color.h},${color.s}%,${color.l}%)`, 15));
+  }
+
+  function SetRange(num, min, max) {
+    return Math.min(Math.max(num, min), max)
+  }
+
+  function simpleParticle(x, y, size, amount, color) {
+    this.x = x;
+    this.y = y;
+    this.size = size;
+    this.amount = amount;
+    this.color = color;
+    this.lifetime = 100;
+    this.alpha = 1;
+    this.draw = function () {
+      ctx.beginPath();
+      ctx.globalAlpha = this.alpha;
+      ctx.fillStyle = this.color;
+      ctx.rect(this.x, this.y, this.size, this.size);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      this.lifetime -= 1;
+      this.x += this.amount.x;
+      this.y += this.amount.y;
+      this.alpha -= 0.015;
+      this.alpha = SetRange(this.alpha, 0, 1)
+    }
+  }
+
+  function PathStreak(path, duration, quality, length, color, lineWidth) {
+    this.points = path;
+    this.start = Date.now();
+    let pointAmount = path.length
+    this.betweenPoint = 1 / pointAmount + 2
+    this.duration = duration;
+    this.quality = quality;
+    this.length = length;
+    this.totalDistance = 0;
+    this.color = color;
+    this.lineWidth = lineWidth;
+    this.draw = function () {
+      ctx.beginPath();
+      let value = (this.duration - (this.duration - (Date.now() - this.start))) / this.duration;
+      ctx.moveTo(this.points[0].x, this.points.y)
+      for (let index = 0; index < this.quality; index++) {
+        let pointVal = Math.floor((value * pointAmount) - (index * (this.length / this.quality)));
+        if (pointVal >= 1) {
+          if (pointVal < pointAmount) {
+            let movePoint = getXAndYForPathPoint(this.points[pointVal - 1], this.points[pointVal], (((value) * pointAmount) - (index * (this.length / this.quality))) - pointVal);
+            ctx.lineTo(movePoint.x, movePoint.y)
+          }
+        }
+      }
+      ctx.lineWidth = this.lineWidth;
+      ctx.strokeStyle = this.color;
+      ctx.stroke();
+      if (value > 1) {
+        this.lifetime = 0;
+      }
+    }
+  }
+
+  function getXAndYForPathPoint(point1, point2, percentage) {
+    let amount = { x: (point2.x - point1.x) * percentage, y: (point2.y - point1.y) * percentage }
+    return { x: point1.x + amount.x, y: point1.y + amount.y }
+  }
+
+
+  //helper functions
+  function GetTime() {
+    return new Date().getTime();
+  }
+
+  function DrawCircle(x, y, radius, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.arc(x, y, radius, 0, 2 * Math.PI)
+    ctx.fill();
+  };
+
+  function DrawRect(x, y, width, height, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  };
+
+  function hexToHSL(H) {
+    // Convert hex to RGB first
+    let r = 0, g = 0, b = 0;
+    if (H.length == 4) {
+      r = "0x" + H[1] + H[1];
+      g = "0x" + H[2] + H[2];
+      b = "0x" + H[3] + H[3];
+    } else if (H.length == 7) {
+      r = "0x" + H[1] + H[2];
+      g = "0x" + H[3] + H[4];
+      b = "0x" + H[5] + H[6];
+    }
+    // Then to HSL
+    r /= 255;
+    g /= 255;
+    b /= 255;
+    let cmin = Math.min(r,g,b),
+        cmax = Math.max(r,g,b),
+        delta = cmax - cmin,
+        h = 0,
+        s = 0,
+        l = 0;
+
+    if (delta == 0)
+      h = 0;
+    else if (cmax == r)
+      h = ((g - b) / delta) % 6;
+    else if (cmax == g)
+      h = (b - r) / delta + 2;
+    else
+      h = (r - g) / delta + 4;
+
+    h = Math.round(h * 60);
+
+    if (h < 0)
+      h += 360;
+
+    l = (cmax + cmin) / 2;
+    s = delta == 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+    s = +(s * 100).toFixed(1);
+    l = +(l * 100).toFixed(1);
+
+    return [h, s, l];
+  }
+
+
+
+  function onEngineReady() {
+    // Grab canvas and rendering context.
+    canvas = document.getElementById('exCanvas');
+    ctx = canvas.getContext('2d');
+    // Start updates *after* our engine is accessible and ready.
+    effects.push()
+    window.requestAnimationFrame(update);
+  }
+  onEngineReady()
+
+</script>

@@ -1,0 +1,181 @@
+<head>
+  <title>Psychedelic Dream</title>
+  <meta description="冷蓝色和紫色效果." />
+  <meta publisher="Alex Krastev，言之" />
+  <meta
+    property="bgColor1"
+    label="Background Color 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#24004b"
+  />
+  <meta
+    property="bgColor2"
+    label="Background Color 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#490049"
+  />
+  <meta
+    property="bgColor3"
+    label="Background Color 3"
+    type="color"
+    min="0"
+    max="360"
+    default="#0a0049"
+  />
+  <meta
+    property="bgColor4"
+    label="Background Color 4"
+    type="color"
+    min="0"
+    max="360"
+    default="#004141"
+  />
+  <meta
+    property="color1"
+    label="Color 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#ff00ff"
+  />
+  <meta
+    property="color2"
+    label="Color 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#00ffff"
+  />
+  <meta
+    property="color3"
+    label="Color 3"
+    type="color"
+    min="0"
+    max="360"
+    default="#8b00ff"
+  />
+  <meta
+    property="speed"
+    label="Speed"
+    type="number"
+    min="0"
+    max="100"
+    default="50"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var waves = [];
+  var stars = [];
+  var reverse = false;
+  var centerX = 160;
+  var centerY = 100;
+  var lineGap = 10;
+  var rainbow = false;
+  var time = 1;
+
+  function update() {
+    ctx.fillStyle = bgColor1;
+    ctx.fillRect(0, 0, width, height);
+
+    for (i = 0; i < stars.length; i++) {
+      stars[i].draw();
+      stars[i].update();
+    }
+
+    for (i = 0; i < stars.length; i++) {
+      if (stars[i].lifetime <= 0) {
+        stars.splice(i, 1);
+      }
+    }
+
+    if (stars.length < 50) {
+      stars.push(new Star());
+    }
+
+    ctx.lineWidth = 5;
+
+    time += 25 * (speed / 50);
+    drawSpiral(time, color1);
+    drawSpiral(time - 240, color2);
+    drawSpiral(time - 480, color3);
+    window.requestAnimationFrame(update);
+  }
+
+  function Star() {
+    this.x = Math.random() * 320;
+    this.y = Math.random() * 200;
+    this.rnd = Math.round(Math.random() * 3);
+
+    this.lifetime = 50;
+
+    this.draw = function () {
+      if (this.rnd == 1) {
+        ctx.fillStyle = bgColor2 + "CC";
+      } else if (this.rnd == 2) {
+        ctx.fillStyle = bgColor3 + "CC";
+      } else {
+        ctx.fillStyle = bgColor4 + "CC";
+      }
+      ctx.fillRect(this.x, this.y, 50, 50);
+    };
+
+    this.update = function () {
+      if (speed > 0) {
+        this.lifetime--;
+      }
+    };
+  }
+
+  function drawSpiral(time, color) {
+    var angOff, gap, steps, increment, theta, newX, newY;
+    // use time to get an angle offset
+    if (reverse) {
+      var spd = 200 + speed / 10;
+    } else {
+      var spd = -200 + speed / 10;
+    }
+    angOff = time / spd;
+    ctx.beginPath();
+    ctx.moveTo(centerX, centerY);
+    gap = lineGap;
+    steps = 60;
+    increment = (2 * Math.PI) / steps;
+    theta = increment;
+    while (theta < 20 * Math.PI) {
+      newX = centerX + theta * Math.cos(theta + angOff) * gap;
+      newY = centerY + theta * Math.sin(theta + angOff) * gap;
+      if (rainbow) {
+        ctx.strokeStyle =
+          "hsl(" + Math.round(angOff * (colorSpeed + 2)) + ",100%,50%)";
+      } else {
+        ctx.strokeStyle = color;
+      }
+
+      ctx.lineTo(newX, newY);
+      theta = theta + increment;
+    }
+    ctx.stroke();
+  }
+
+  window.requestAnimationFrame(update);
+
+  function cartesian2Polar(x, y) {
+    distance = Math.sqrt(x * x + y * y);
+    radians = Math.atan2(y, x); //This takes y first
+    polarCoor = { distance: distance, radians: radians };
+    return polarCoor;
+  }
+</script>

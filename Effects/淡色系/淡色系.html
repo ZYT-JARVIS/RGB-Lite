@@ -1,0 +1,123 @@
+<head>
+  <title>淡色系</title>
+  <meta description="柔和的粉彩调色板，易于眼睛欣赏." />
+  <meta publisher="Alex Krastev，言之" />
+  <meta
+    property="type"
+    label=" 效应类型"
+    type="combobox"
+    values="Wave,Spiral"
+    default="Wave"
+  />
+  <meta
+    property="sat"
+    label="饱和"
+    type="number"
+    min="1"
+    max="50"
+    default="30"
+  />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="50"
+  />
+  <meta property="vertical" label="垂直" type="boolean" default="0" />
+  <meta property="reverse" label="反向" type="boolean" default="0" />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  console.clear();
+
+  // Get the canvas element from the DOM
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var hue = 1;
+  var intensity = 50;
+  var phase = 0;
+  var pulse = false;
+
+  function drawVertical() {
+    for (var iIdx = 0; iIdx < height; iIdx++) {
+      var lhue = iIdx * 1;
+      ctx.fillStyle =
+        "hsl(" + ((lhue - hue) % 360) + ", " + sat + "%, " + intensity + "%)";
+      ctx.fillRect(0, iIdx, width, 1);
+    }
+  }
+
+  function drawHorizontal() {
+    for (var iIdx = 0; iIdx < width; iIdx++) {
+      ctx.fillStyle =
+        "hsl(" + ((iIdx - hue) % 360) + ", " + sat + "%, " + intensity + "%)";
+      ctx.fillRect(iIdx, 0, 1, height);
+    }
+  }
+
+  function drawSpiral() {
+    for (var i = 0; i < 360; i += 0.5) {
+      var radphase = i / 360;
+
+      var start = 2 * Math.PI * (i / 360);
+      var end = 2 * Math.PI * ((i + 1) / 360);
+      var offset = 2 * Math.PI * (phase / 360);
+
+      ctx.fillStyle = "hsl(" + i + ", " + sat + "%, 50%)";
+      ctx.beginPath();
+      ctx.lineWidth = 10;
+      ctx.arc(160, 100, 400, start + offset, end + offset);
+      ctx.lineTo(160, 100);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  function loop() {
+    if (type == "Wave") {
+      if (vertical) {
+        drawVertical();
+      } else {
+        drawHorizontal();
+      }
+
+      if (reverse) {
+        hue -= speed / 10;
+      } else {
+        hue += speed / 10;
+      }
+
+      intensity -= 5;
+      if (intensity < 50) {
+        intensity = 50;
+      }
+      if (hue > 360) {
+        hue %= 360;
+      }
+      if (hue < 0) {
+        hue = 360;
+      }
+    } else if (type == "Spiral") {
+      ctx.fillStyle = "hsl(0, 100%, 0%)";
+      ctx.fillRect(0, 0, 320, 200);
+
+      if (reverse) {
+        phase -= speed / 10;
+      } else {
+        phase += speed / 10;
+      }
+
+      drawSpiral();
+    }
+  }
+
+  setInterval(loop, 20);
+</script>

@@ -1,0 +1,422 @@
+<head>
+  <title>Waves</title>
+  <meta description="基于物理的液体模拟." />
+  <meta publisher="SignalRGB，言之" />
+  <meta property="reloadEffect" label="重新加载效果" type="boolean" default="1" />
+  <meta property="keypressEffect" label="按键效果-水滴" type="boolean" default="0" />
+  <meta property="gSpeed" label="波速" type="number" default="50" min="0" max="100">
+  <meta property="WaveIntensity" label="波强度" type="number" default="50" min="5" max="100">
+  <meta property="WaveOrigin1" label="波浪原点顶部" type="number" default="100" min="0" max="100" />
+  <meta property="waterHeight3" label="水面高度顶部" type="number" default="75" min="0" max="100">
+  <meta property="ColorModeWave3" label="颜色模式顶部" type="combobox"
+  values="Color Cycle,Custom,GradientWave"
+  default="Custom" />
+  <meta property="WaterColor3" label="水色上衣" type="color" min="0" max="360" default="#63d6ff" />
+  <meta property="WaveOrigin2" label="波浪起源中间" type="number" default="100" min="0" max="100" />
+  <meta property="waterHeight2" label="水高度中间" type="number" default="50" min="0" max="100">
+  <meta property="ColorModeWave2" label="颜色模式中间" type="combobox"
+  values="Color Cycle,Custom,GradientWave"
+  default="Custom" />
+  <meta property="WaterColor2" label="水色中间" type="color" min="0" max="360" default="#0ad6ff" />
+  <meta property="WaveOrigin3" label="波浪原点底部" type="number" default="100" min="0" max="100" />
+  <meta property="waterHeight1" label="水高度底部" type="number" default="25" min="0" max="100">
+  <meta property="ColorModeWave1" label="颜色模式底部" type="combobox"
+  values="Color Cycle,Custom,GradientWave"
+  default="Custom" />
+  <meta property="WaterColor1" label="水色底部" type="color" min="0" max="360" default="#005aae" />
+  <meta property="Direction" label="旋转" type="number" default="0" min="0" max="360" />
+
+  <meta property="BackgroundColor" label="背景颜色" type="color" min="0" max="360" default="#000000" />
+  <meta property="dropSize" label="雨滴大小" type="number" default="7" min="2" max="100">
+  <meta property="dropWeight" label="跌落重量" type="number" default="50" min="5" max="100">
+</head>
+
+<body style="margin: 0; padding: 0; background: #000;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  //engine.
+  var canvas, ctx;
+
+
+
+  let obstacles = [new obstacle(-10, 40, 160, 60), new obstacle(160, 160, 160, 60)];
+  let movingObstacles = [new MovingObstacle(115, 80, 90, 50)]
+  let watersHsl = [[200, 100, 50], [200, 100, 50], [200, 100, 50]];
+  
+
+
+  let Tension = 0.025;
+  let Dampening = 0.0025;
+  let Spread = 0.35;
+
+  let waterColliders = [];
+  let colorModeSelections = ["Custom","Custom","Custom"];
+
+  let waterGrad = "#0afffe";
+  let reversedHeight1;
+  let reversedHeight2;
+  let reversedHeight3;
+  let waterHeightValues = [];
+
+  let simulations = [
+  new fakeWaterPhysics(0.015, 0.002, 0.5,0),
+  new fakeWaterPhysics(0.015, 0.002, 0.5,1),
+  new fakeWaterPhysics(0.015, 0.002, 0.5,2),
+];
+  
+
+function onreloadEffectChanged() {
+  simulations = [
+  new fakeWaterPhysics(0.015, 0.002, 0.5,0),
+  new fakeWaterPhysics(0.015, 0.002, 0.5,1),
+  new fakeWaterPhysics(0.015, 0.002, 0.5,2),
+  ];
+}
+
+  function onWaterColor1Changed() {
+    watersHsl[2] = hexToHSL(WaterColor1);
+  }
+
+  function onColorModeWave1Changed(){
+    colorModeSelections[2] = ColorModeWave1;
+  }
+
+  function onWaterColor2Changed() {
+    watersHsl[1] = hexToHSL(WaterColor2);
+  }
+
+  function onColorModeWave2Changed(){
+    colorModeSelections[1] = ColorModeWave2;
+  }
+
+  function onWaterColor3Changed() {
+    watersHsl[0] = hexToHSL(WaterColor3);
+  }
+
+   function onColorModeWave3Changed() {
+    colorModeSelections[0] = ColorModeWave3;
+  }
+
+  
+  
+
+
+
+
+  function update() {
+    reversedHeight1 = 200 - waterHeight1 * 2;
+    reversedHeight2 = 200 - waterHeight2 * 2;
+    reversedHeight3 = 200 - waterHeight3 * 2;
+    waterHeightValues = [reversedHeight3,reversedHeight2,reversedHeight1 ];
+
+    if(gSpeed > 0){
+      ctx.beginPath();
+      ctx.fillStyle = BackgroundColor;
+      ctx.fillRect(0, 0, 320, 200);
+    }
+
+    ctx.save();
+    ctx.translate(160 -Math.sin(Direction * (Math.PI/180))*60, 100);
+    ctx.rotate(Direction * (Math.PI/180));
+    ctx.translate(-160, -100);
+    
+    if(gSpeed > 0){
+    if (simulations != undefined) {
+      simulations.forEach((simulation) => {
+        simulation.draw();
+      });
+    }
+
+    waterColliders.forEach(waterCollider => {
+      waterCollider.draw();
+      if (waterCollider.lifeTime <= 0) {
+        waterColliders.splice(waterColliders.indexOf(waterCollider), 1);
+      }
+    });
+  }
+    ctx.restore();
+    
+    setTimeout(()=>{
+      window.requestAnimationFrame(update);
+    }, 200 - gSpeed * 2)
+  }
+
+  //Rain drop
+  function fakeWaterCollider(x, y, speed, size, weight, layer) {
+    this.x = x;
+    this.y = y;
+    this.speed = speed;
+    this.size = size;
+    this.weight = weight;
+    this.layer = layer;
+
+    this.draw = function () {
+      ctx.beginPath();
+    ctx.fillStyle=`hsl(${watersHsl[this.layer][0]},${watersHsl[this.layer][1]}%,${watersHsl[this.layer][2]}%)`
+      ctx.arc(this.x, this.y, this.size, 0, 2 * Math.PI);
+      ctx.fill();
+      this.y += this.speed;
+      try {
+        
+        if (this.y >= simulations[this.layer].waterSprings[x].Height+ (waterHeightValues[this.layer] -100)) {
+          simulations[this.layer].waterSprings[x].Speed = this.weight;
+          this.lifeTime = 0;
+            waterColliders.push(new waterParticle(this.x, this.y, { x: (Math.random() - 0.5) * 5, y: -5 * Math.random() }, this.size / 4, `hsl(${watersHsl[this.layer][0]},${watersHsl[this.layer][1]}%,${watersHsl[this.layer][2]}%)`))
+        }
+      } catch (error) {
+      }
+      this.speed += 0.1
+    }
+  }
+
+  //Splash drops
+  function waterParticle(x, y, speed, size, color) {
+    this.x = x;
+    this.y = y;
+    this.speed = speed;
+    this.size = size;
+    this.color = color;
+    this.draw = function () {
+      ctx.beginPath();
+      ctx.fillStyle = this.color;
+      ctx.arc(this.x, this.y, this.size, 0, 2 * Math.PI);
+      ctx.fill();
+      this.y += this.speed.y;
+      this.x += this.speed.x;
+      this.speed.y += 0.2
+      if(this.y > 200){
+        waterColliders.splice(waterColliders.indexOf(this), 1);
+      }
+    }
+  }
+
+
+  function fakeWaterPhysics(tension, dampening, spread,index) {
+    this.velocity = 0;
+    this.waterSprings = [];
+    this.counter = 0;
+    this.tension = tension;
+    this.dampening = dampening;
+    this.spread = spread;
+    this.ColorCounter = 0;
+    this.index = index;
+
+
+
+
+    for (let index = 0; index < 345; index++) {
+      this.waterSprings.push(new spring());
+    }
+
+    this.draw = function () {
+
+      this.selectedWaveOrigin;
+    if (this.index === 0) {
+      this.selectedWaveOrigin = Math.floor(WaveOrigin1 * 3.2);
+    } else if (this.index === 1) {
+      this.selectedWaveOrigin = Math.floor(WaveOrigin2 * 3.2);
+    } else {
+      this.selectedWaveOrigin = Math.floor(WaveOrigin3 * 3.2); 
+    }
+
+      this.ColorCounter += 0.5;
+        this.counter++;
+        if (this.counter > 50) {
+        this.counter = 0;
+        this.waterSprings[this.selectedWaveOrigin].Speed = WaveIntensity;
+      }
+
+      
+
+      for (let i = 0; i < this.waterSprings.length; i++) {
+        this.waterSprings[i].draw(this.dampening, this.tension);
+      }
+
+
+      let lDeltas = [];
+      let rDeltas = [];
+
+      for (let j = 0; j < 8; j++) {
+        for (let i = 0; i < this.waterSprings.length; i++) {
+          if (i > 0) {
+
+            lDeltas[i] = this.spread * (this.waterSprings[i].Height - this.waterSprings[i - 1].Height);
+            this.waterSprings[i - 1].Speed += lDeltas[i];
+          }
+          if (i < this.waterSprings.length - 1) {
+            rDeltas[i] = this.spread * (this.waterSprings[i].Height - this.waterSprings[i + 1].Height);
+            this.waterSprings[i + 1].Speed += rDeltas[i];
+          }
+        }
+
+        for (let i = 0; i < this.waterSprings.length; i++) {
+          if (i > 0)
+            this.waterSprings[i - 1].Height += lDeltas[i];
+          if (i < this.waterSprings.length - 1)
+            this.waterSprings[i + 1].Height += rDeltas[i];
+        }
+      }
+        ctx.beginPath();
+        ctx.moveTo(0, waterHeightValues[this.index]);
+        for (let index = 0; index < this.waterSprings.length; index++) {
+          ctx.lineTo(index, this.waterSprings[index].Height+ (waterHeightValues[this.index]-100));
+        }
+        ctx.lineTo(320, 500);
+        ctx.lineTo(0, 500);
+        if (colorModeSelections[this.index] == "Custom"){
+          let gradient = ctx.createLinearGradient(0, 0, 0, 200);
+        gradient.addColorStop(0, `hsl(${watersHsl[this.index][0]}, ${watersHsl[this.index][1]}%, ${watersHsl[this.index][2]}%)`);
+        gradient.addColorStop(0.5, `hsl(${watersHsl[this.index][0] + 20}, ${watersHsl[this.index][1]}%, ${watersHsl[this.index][2]}%)`);
+        gradient.addColorStop(1, `hsl(${watersHsl[this.index][0] + 40}, ${watersHsl[this.index][1]}%, ${watersHsl[this.index][2]}%)`);
+        waterGrad = gradient;
+        ctx.fillStyle = gradient;
+        } else if (colorModeSelections[this.index] == "Color Cycle"){
+          let gradient = ctx.createLinearGradient(0, 0, 0, 200);
+        gradient.addColorStop(0, `hsl(${this.ColorCounter + this.index*50}, 100%, 50%)`);
+        gradient.addColorStop(0.5, `hsl(${this.ColorCounter + this.index*50}, 100%, 50%)`);
+        gradient.addColorStop(1, `hsl(${this.ColorCounter + this.index*50}, 100%, 50%)`);
+          ctx.fillStyle = gradient;
+        } else {
+          let gradWave = ctx.createLinearGradient(0, 0, 320, 0);
+          gradWave.addColorStop(0, `hsl(${watersHsl[this.index][0] + Math.sin(this.ColorCounter/10) *50}, ${watersHsl[this.index][1]}%, ${watersHsl[this.index][2]}%)`);
+          gradWave.addColorStop(0.5, `hsl(${watersHsl[this.index][0] + Math.sin(this.ColorCounter/10 + Math.PI/2) *50}, ${watersHsl[this.index][1]}%, ${watersHsl[this.index][2]}%)`);
+          gradWave.addColorStop(1, `hsl(${watersHsl[this.index][0] + Math.sin(this.ColorCounter/10 + Math.PI) *50}, ${watersHsl[this.index][1]}%, ${watersHsl[this.index][2]}%)`);
+          ctx.fillStyle = gradWave;
+        }
+
+        ctx.fill();
+      }
+    }
+  
+
+  // 1 water spring per x pixel
+  function spring() {
+    this.TargetHeight = 100;
+    this.Height = 100;
+    this.Speed = 0;
+
+    this.draw = function (dampening, tension) {
+      let x = this.TargetHeight - this.Height;
+      this.Speed += tension * x - this.Speed * dampening;
+      this.Height += this.Speed;
+      if(this.Height>500){
+        this.Height = 100;
+        this.Speed = 0;
+        this.TargetHeight = 100;
+      }
+    }
+  }
+
+
+  function obstacle(x, y, width, height) {
+    this.x = x;
+    this.y = y;
+    this.width = width;
+    this.height = height;
+
+    this.draw = function () {
+      DrawRect(this.x, this.y, this.width, this.height, ObstacleColor);
+    }
+  }
+
+  function MovingObstacle(x, y, width, height) {
+    this.x = x;
+    this.startX = x;
+    this.y = y;
+    this.width = width;
+    this.height = height;
+    this.counter = 0;
+
+    this.draw = function () {
+      this.counter += 0.1;
+      this.x = this.startX + Math.sin(this.counter / 3) * 50;
+      DrawRect(this.x, this.y, this.width, this.height, ObstacleColor);
+    }
+  }
+
+
+
+
+
+  function DrawRect(x, y, width, height, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  };
+
+  function onCanvasTapped(x, y) {
+    // Add a new ball.
+    if (keypressEffect){
+      let base = -reversedHeight1;
+      waterColliders.push(new fakeWaterCollider(x, base+reversedHeight3, 4, dropSize, dropWeight,0))
+      waterColliders.push(new fakeWaterCollider(x, base+ reversedHeight2, 4, dropSize, dropWeight,1))
+      waterColliders.push(new fakeWaterCollider(x, base+reversedHeight1, 4, dropSize, dropWeight,2))
+    }
+
+    
+  }
+
+
+
+  function hexToHSL(H) {
+    // Convert hex to RGB first
+    let r = 0, g = 0, b = 0;
+    if (H.length == 4) {
+      r = "0x" + H[1] + H[1];
+      g = "0x" + H[2] + H[2];
+      b = "0x" + H[3] + H[3];
+    } else if (H.length == 7) {
+      r = "0x" + H[1] + H[2];
+      g = "0x" + H[3] + H[4];
+      b = "0x" + H[5] + H[6];
+    }
+    // Then to HSL
+    r /= 255;
+    g /= 255;
+    b /= 255;
+    let cmin = Math.min(r, g, b),
+      cmax = Math.max(r, g, b),
+      delta = cmax - cmin,
+      h = 0,
+      s = 0,
+      l = 0;
+
+    if (delta == 0)
+      h = 0;
+    else if (cmax == r)
+      h = ((g - b) / delta) % 6;
+    else if (cmax == g)
+      h = (b - r) / delta + 2;
+    else
+      h = (r - g) / delta + 4;
+
+    h = Math.round(h * 60);
+
+    if (h < 0)
+      h += 360;
+
+    l = (cmax + cmin) / 2;
+    s = delta == 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+    s = +(s * 100).toFixed(1);
+    l = +(l * 100).toFixed(1);
+
+    return [h, s, l];
+  }
+
+
+
+  function onEngineReady() {
+    // Grab canvas and rendering context.
+    canvas = document.getElementById('exCanvas');
+    ctx = canvas.getContext('2d');
+
+    window.requestAnimationFrame(update);
+  }
+
+
+  onEngineReady();
+
+</script>
+

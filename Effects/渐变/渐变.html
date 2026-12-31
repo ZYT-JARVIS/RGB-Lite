@@ -1,0 +1,146 @@
+<head>
+  <title>渐变</title>
+  <meta description="渐变效果，最多支持4种颜色." />
+  <meta publisher="Whirlwind FX，言之" />
+  <meta
+    property="numColors"
+    label="颜色数量"
+    type="number"
+    min="2"
+    max="4"
+    default="4"
+  />
+  <meta
+    property="color1"
+    label="颜色 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#00efff"
+  />
+  <meta
+    property="color1pos"
+    label="颜色 1 位置"
+    type="number"
+    min="0"
+    max="320"
+    default="0"
+  />
+  <meta
+    property="color2"
+    label="颜色 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#ff00cf"
+  />
+  <meta
+    property="color2pos"
+    label="颜色 2 位置"
+    type="number"
+    min="0"
+    max="320"
+    default="121"
+  />
+  <meta
+    property="color3"
+    label="颜色 3"
+    type="color"
+    min="0"
+    max="360"
+    default="#ccff00"
+  />
+  <meta
+    property="color3pos"
+    label="颜色 3 位置"
+    type="number"
+    min="0"
+    max="320"
+    default="248"
+  />
+  <meta
+    property="color4"
+    label="颜色 4"
+    type="color"
+    min="0"
+    max="360"
+    default="#00ff5f"
+  />
+  <meta
+    property="color4pos"
+    label="颜色 4 位置"
+    type="number"
+    min="0"
+    max="320"
+    default="320"
+  />
+  <meta
+    property="startX"
+    label="开始X位置"
+    type="number"
+    min="0"
+    max="320"
+    default="0"
+  />
+  <meta
+    property="startY"
+    label="开始Y位置"
+    type="number"
+    min="0"
+    max="400"
+    default="0"
+  />
+  <meta
+    property="endX"
+    label="结束X位置"
+    type="number"
+    min="0"
+    max="320"
+    default="320"
+  />
+  <meta
+    property="endY"
+    label="结束Y位置"
+    type="number"
+    min="0"
+    max="400"
+    default="0"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var hue = 1;
+
+  function update() {
+    var grd = ctx.createLinearGradient(startX, startY, endX, endY);
+
+    if (numColors === 2) {
+      grd.addColorStop(color1pos / 320, color1);
+      grd.addColorStop(color2pos / 320, color2);
+    } else if (numColors === 3) {
+      grd.addColorStop(color1pos / 320, color1);
+      grd.addColorStop(color2pos / 320, color2);
+      grd.addColorStop(color3pos / 320, color3);
+    } else if (numColors === 4) {
+      grd.addColorStop(color1pos / 320, color1);
+      grd.addColorStop(color2pos / 320, color2);
+      grd.addColorStop(color3pos / 320, color3);
+      grd.addColorStop(color4pos / 320, color4);
+    }
+
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, width, height);
+
+    window.requestAnimationFrame(update);
+  }
+
+  window.requestAnimationFrame(update);
+</script>

@@ -1,0 +1,103 @@
+<head>
+  <title>Croocked Waves</title>
+  <meta description="倾斜的光束在屏幕上移动。这个尺寸、速度、颜色和数量由你决定."/>
+  <meta publisher="TheOmenX，言之" />
+  <meta property="color" label="Color" type="color" min="0" max="360" default="#0a00ff"/>
+  <meta property="randomColors" label="Random Color" type="boolean" default="0"/>
+  <meta property="speed" label="Visor Speed" type="number" min="1" max="10" default="3"/>
+  <meta property="barWidth" label="Bar Width" type="number" min="1" max="50" default="30"/>
+  <meta property="barAmount" label="Bar Amount" type="number" min="1" max="4" default="2"/>
+  <!--meta property="vertical" label="Vertical" type="boolean" default="1"/ -->
+  <meta property="bgColor" label="Background Color" type="color" min="0" max="360" default="#ffffff"/>
+
+  
+</head>
+
+<body style="margin: 0; padding: 0;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+var c = document.getElementById('exCanvas');
+var ctx = c.getContext('2d');
+var width = 320;
+var height = 200;
+var speed = 1;
+var bar = 1;
+var barLast = 0;
+var currentColor;
+var xV = [];
+var vertical = true;
+
+var vIsNegative;
+var hIsNegative;
+
+function update() {
+    if (vertical) {
+        drawVert();
+    } else {
+        drawHoriz();
+    }
+
+    if (!randomColors) {
+        currentColor = color;
+    }
+	bar = barAmount;
+	if(bar != barLast){
+		xV = [];
+		for (let i = 0; i < bar; i++) {
+			let dev = 400 / bar * i
+			xV.push(dev)
+		}
+	}
+	barLast = barAmount;
+    window.requestAnimationFrame(update);
+}
+
+
+//begin vertical code
+var startPosV = [320, 0];
+var endPosV = [0, 0];
+//amount to incriment visor by
+var dxV = -Math.round(speed);
+var yV = startPosV[1];
+
+function drawVert() {
+
+
+    if (vIsNegative) {
+        var dxV = -speed;
+    } else {
+        var dxV = speed;
+    }
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, width, height);
+	
+	for(let x = 0; x < xV.length; x++){
+		ctx.rotate(45 * Math.PI / 180);
+		ctx.fillStyle = currentColor;
+		ctx.fillRect(xV[x], yV-1000, barWidth, 10000);
+		ctx.setTransform(1, 0, 0, 1, 0, 0);
+		
+		xV[x] += dxV;
+		if (xV[x] >= (400 - barWidth)) {
+			xV[x] = -50;
+			//vIsNegative = true;
+
+			if (randomColors) {
+				currentColor = generateColor();
+			} else {
+				currentColor = color;
+			}
+
+		} 
+	}
+}
+//end vertical code
+
+window.requestAnimationFrame(update);
+
+function generateColor() {
+    return '#' + Math.floor(Math.random() * 16777215).toString(16);
+}
+</script>

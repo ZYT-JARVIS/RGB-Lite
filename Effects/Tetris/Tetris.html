@@ -1,0 +1,400 @@
+<head>
+  <title>Tetris</title>
+  <meta description="RGB块填充屏幕，然后消失." />
+  <meta publisher="SignalRGB，言之" />
+
+  <meta property="ColorMode" label="颜色模式" type="combobox" values="Beach,Color Cycle,Contemporary,Cottagecore,Custom,Kawaii,Mondrian,Ocean,Outrun,Rainbow,Rainbow Gradient,Retro,Space,Summer,Tetris,Vaporwave"
+  default="Tetris" />
+  <meta property="baseColor" label="基础件颜色" type="color" default="#0000FF" min="0" max="360" />
+  <meta property="baseVar" label="自定义模式颜色变化" type="number" default="10" min="0" max="100">
+  <meta property="cycleSpeed" label="颜色循环速度" type="number" default="50" min="0" max="100">
+  <meta property="tickRate" label="刻度速度" type="number" default="50" min="0" max="100">
+  <meta property="backColor" label="背景颜色" type="color" default="#111122" min="0" max="360" />
+</head>
+
+<body style="margin: 0; padding: 0; background: #000;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  //engine.
+  var canvas, ctx;
+  canvas = document.getElementById('exCanvas');
+  ctx = canvas.getContext('2d');
+  var width = 320;
+  var height = 200;
+  var square = [[1, 1], [1, 1]]
+  var flatLine = [[1, 1, 1, 1]]
+  var upLine = [[1], [1], [1], [1]]
+  var l1 = [[1, 0], [1, 0], [1, 1]]
+  var l2 = [[1, 1, 1], [1, 0, 0]]
+  var l3 = [[1, 1], [0, 1], [0, 1]]
+  var l4 = [[0, 0, 1], [1, 1, 1]]
+  var l5 = [[1, 1], [1, 0], [1, 0]]
+  var l6 = [[1, 1, 1], [0, 0, 1]]
+  var sShape = [[1, 0], [1, 1], [0, 1]]
+  var end = [[1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0]]
+  var effects = [new drawShape(0, -75, 125, l1)];
+
+
+
+  var instructions1 = [
+    [0, -75, 125, l1],
+    [224, -50, 150, square],
+    [96, -25, 175, flatLine],
+    [32, -75, 125, sShape],
+    [192, -50, 125, l2],
+    [96, -50, 125, l4],
+    [64, -50, 100, square],
+    [0, -50, 50, l1],
+    [128, -75, 100, l2],
+    [192, -75, 50, sShape],
+    [224, -75, 50, l3],
+    [64, -25, 75, flatLine],
+    [32, -75, 50, l2],
+    [128, -75, 25, square],
+    [0, -25, 25, flatLine],
+    [192, -50, 0, l4],
+    [0, -50, -25, square],
+    [64, -25, 0, flatLine],
+    [192, -50, -25, square],
+    [288, -200, 0, end, 1],
+  ]
+
+  var instructions2 = [
+    [64, -75, 150, square],
+    [96, -75, 125, l3],
+    [32, -75, 125, l5],
+    [160, -50, 150, square],
+    [128, -50, 75, sShape],
+    [192, -75, 125, l3],
+    [256, -50, 150, square],
+    [192, -50, 100, l6],
+    [288, -100, 50, upLine],
+    [256, -100, 25, l5],
+    [160, -50, 50, square],
+    [192, -100, 25, l3],
+    [32, -50, 75, l4],
+    [32, -50, 50, square],
+    [64, -75, 0, sShape],
+    [96, -75, 0, l3],
+    [160, -100, 0, l2],
+    [256, -75, -25, square],
+    [32, -150, -50, upLine],
+    [0, -200, 0, end, 1]
+  ]
+
+  instructions3 = [
+    [0, -50, 150, square],
+    [224, -75, 100, l1],
+    [64, -50, 150, l4],
+    [192, -50, 100, upLine],
+    [32, -75, 100, sShape],
+    [0, -75, 75, l5],
+    [64, -75, 100, l3],
+    [256, -50, 100, square],
+    [96, -75, 75, l3],
+    [32, -75, 25, sShape],
+    [192, -50, 50, square],
+    [0, -75, 0, l5],
+    [288, -100, 0, upLine],
+    [224, -75, 25, l3],
+    [96, -50, 25, square],
+    [64, -75, 0, l2],
+    [192, -75, 0, l2],
+    [160, -200, 0, end, 1]
+  ]
+
+  instructions4 = [
+    [0, -50, 150, square],
+    [64, -50, 150, l4],
+    [0, -50, 125, l6],
+    [128, -75, 125, l3],
+    [96, -75, 100, l5],
+    [128, -75, 50, sShape],
+    [0, -50, 75, l4],
+    [256, -50, 150, square],
+    [192, -25, 125, flatLine],
+    [192, -100, 25, upLine],
+    [224, -50, 75, l4],
+    [224, -25, 50, square],
+    [0, -50, 50, square],
+    [0, -50, 25, l6],
+    [96, -100, 0, upLine],
+    [224, -50, 25, l6],
+    [128, -75, 0, sShape],
+    [-32, -25, 0, flatLine],
+    [160, -25, 0, flatLine],
+    [288, -200, -175, end, 1]
+  ]
+
+
+
+  var beachColor = [[203, 68, 84], [186, 94, 44], [180, 81, 73], [45, 47, 44], [28, 67, 85], [151, 94, 75]];
+  var retroColor = [[349, 100, 46], [41, 100, 55], [58, 100, 30], [199, 36, 46], [221, 100, 19], [3, 100, 36]];
+  var rainbowColor = [[0, 100, 50], [35, 100, 50], [60, 100, 50], [120, 100, 50], [220, 100, 50], [270, 100, 50]];
+  var spaceColor = [[293, 84, 90], [271, 71, 36], [280, 81, 18], [269, 70, 26], [230, 42, 41], [218, 100, 47]];
+  var mondrianColor = [[60, 100, 50], [60, 100, 50], [270, 100, 100], [220, 100, 50], [0, 100, 50], [35, 100, 100]];
+  var vaporwaveColor = [[271, 89, 64], [242, 80, 75], [185, 41, 57], [298, 100, 71], [299, 93, 78], [49, 85, 65]]
+  var outrunColor = [[286, 46, 22], [340, 67, 59], [49, 78, 62], [30, 78, 56], [227, 51, 56], [224, 77, 70]];
+  var kawaiiColor = [[183, 100, 87], [171, 100, 94], [316, 100, 93], [203, 100, 85], [274, 100, 89], [0, 100, 100]];
+  var oceanColor = [[193, 44, 17], [195, 31, 52], [194, 42, 30], [197, 45, 45], [193, 40, 70], [190, 50, 90]];
+  var cottagecoreColor = [[276, 16, 37], [35, 54, 56], [61, 35, 37], [105, 11, 37],[28, 40, 49], [40, 92, 85]];
+  var summerColor = [[280, 16, 25], [10, 79, 64], [19, 84, 75], [60, 75, 68], [350, 38, 64], [265, 19, 44]];
+  var contemporaryColor = [[210, 76, 23], [43, 100, 50], [195, 57, 53], [9, 82, 57], [22, 81, 78], [178, 45, 53]]
+  var tetrisColor = [[218, 97, 35], [218, 97, 35], [97, 58, 51], [50, 100, 50], [33, 100, 55], [8, 100, 54]]
+
+
+  var globalStart = Date.now()
+  var globalGo = 0;
+  var globalHitTarget = 0;
+  var globalIndex = 0;
+  var globalFull = false;
+  var globalFullAlpha = 1;
+
+  var proPieceColor = [0, 0, 0]
+  var oldPieceColor;
+  var frontCycle = 0;
+
+  var oldColorMode = 0;
+  var oldPattern = 0;
+
+  var globalPattern = []
+  var globalCheck = 0;
+  var globalStart = false;
+
+  var oldCheck = 0;
+
+  function update() {
+    if(!globalStart){
+      globalCheck = Math.floor(Math.random() * 3.99)
+      if(globalCheck == oldCheck){
+        globalCheck = Math.floor(Math.random() * 3.99)
+        oldCheck = globalCheck
+      }
+      if(globalCheck == 0){
+        effects = [new drawShape(0, -75, 125, l1)];
+        globalPattern = instructions1
+      } else if (globalCheck == 1){
+        effects = [new drawShape(64, -75, 150, square)];
+        globalPattern = instructions2
+      } else if (globalCheck == 2){
+        effects = [new drawShape(192, -50, 150, square)];
+        globalPattern = instructions4
+      }else {
+        effects = [new drawShape(224, -50, 150, l4)];
+        globalPattern = instructions3
+      }
+      globalStart = true;
+    }
+
+
+    let tickElapsed = Date.now() - globalStart
+    if(tickRate > 0 && tickElapsed > 1000 - (tickRate * 10)){
+      globalStart = Date.now()
+      globalGo = 1
+    } else globalGo = 0;
+
+    if(oldPieceColor != baseColor){
+      oldPieceColor = baseColor;
+      proPieceColor = hexToHSL(baseColor)
+    }
+
+    if(ColorMode == "Color Cycle") frontCycle < 360 ? frontCycle += cycleSpeed / 50 : frontCycle = frontCycle % 360;
+    else frontCycle = 0;
+
+    if(oldColorMode != ColorMode){
+      oldColorMode = ColorMode
+      switch(ColorMode){
+        case "Tetris":
+          colors = tetrisColor
+          break;
+        case "Custom":
+          proPieceColor = hexToHSL(baseColor)
+          colors = [[proPieceColor[0], proPieceColor[1], proPieceColor[2]]]
+          break;
+        case "Color Cycle":
+          proPieceColor = hexToHSL(baseColor)
+          colors = [[proPieceColor[0], proPieceColor[1], proPieceColor[2]]]
+          break;
+        case "Rainbow Gradient":
+          proPieceColor = hexToHSL(baseColor)
+          colors = [[proPieceColor[0], proPieceColor[1], proPieceColor[2]]]
+          break;
+        case "Beach":
+          colors = beachColor
+          break;
+        case "Retro":
+          colors = retroColor
+          break;
+        case "Rainbow":
+          colors = rainbowColor
+          break;
+        case "Space":
+          colors = spaceColor
+          break;
+        case "Mondrian":
+          colors = mondrianColor
+          break;
+        case "Vaporwave":
+          colors = vaporwaveColor
+          break;
+        case "Outrun":
+          colors = outrunColor
+          break;
+        case "Kawaii":
+          colors = kawaiiColor
+          break;
+        case "Ocean":
+          colors = oceanColor
+          break;
+        case "Cottagecore":
+          colors = cottagecoreColor
+          break;
+        case "Summer":
+          colors = summerColor
+          break;
+        case "Contemporary":
+          colors = contemporaryColor
+          break;
+      }
+    }
+
+    DrawRect(0, 0, 320, 200, backColor)
+
+    if(globalHitTarget && !globalFull){
+      effects.push(new drawShape(...globalPattern[globalIndex]))
+      globalIndex < globalPattern.length - 1 ? globalIndex++ : globalFull = true;
+      globalHitTarget = false;
+    }
+
+    ctx.globalAlpha = globalFullAlpha;
+    for (let i = 0; i < effects.length; i++) {
+      effects[i].draw(globalGo);
+    };
+    ctx.globalAlpha = 1;
+
+    window.requestAnimationFrame(update);
+  };
+
+  function waveClear(){
+    this.start = Date.now()
+    this.alpha = 0;
+    this.draw = function(go){
+      this.alpha = Math.sin(Date.now() / 100) * .01 + .01
+      ctx.globalAlpha = this.alpha
+      DrawRect(0, 0, 320, 200, `hsla(0, 0%, 50%)`)
+      ctx.globalAlpha = 1
+      if(globalFullAlpha >= .01){
+        globalFullAlpha -= .01
+      } else {
+        globalFullAlpha = 1;
+        globalFull = false;
+        globalIndex = 0;
+        globalCheck = Math.floor(Math.random() * 3.99)
+        if(globalCheck == oldCheck){
+          globalCheck = Math.floor(Math.random() * 3.99)
+          oldCheck = globalCheck
+        }
+        if(globalCheck == 0){
+          effects = [new drawShape(0, -75, 125, l1)];
+          globalPattern = instructions1
+        } else if (globalCheck == 1){
+          effects = [new drawShape(64, -75, 150, square)];
+          globalPattern = instructions2
+        } else if (globalCheck == 2){
+          effects = [new drawShape(192, -50, 150, square)];
+          globalPattern = instructions4
+        }else {
+          effects = [new drawShape(224, -50, 150, l4)];
+          globalPattern = instructions3
+        }
+      }
+    }
+  }
+
+
+  function drawShape(x, y, endY, matrix, end){
+    this.x = x;
+    this.y = y;
+    this.endY = endY;
+    this.done = false;
+    this.matrix = matrix;
+    this.mod = Math.random() * 360
+    this.var = 0
+    this.index = Math.floor(Math.random() * 5.99)
+    this.color = "black";
+    this.end = end;
+    this.draw = function(go){
+      if(ColorMode == "Custom") this.color = `hsl(${proPieceColor[0] + this.var}, ${proPieceColor[1]}%, ${proPieceColor[2]}%)`
+      else if (ColorMode == "Color Cycle") this.color = `hsl(${proPieceColor[0] + this.var + frontCycle}, ${proPieceColor[1]}%, ${proPieceColor[2]}%)`
+      else if (ColorMode == "Rainbow Gradient") this.color = `hsl(${this.x + this.y}, ${proPieceColor[1]}%, ${proPieceColor[2]}%)`
+      else this.color = `hsl(${colors[this.index][0]}, ${colors[this.index][1]}%, ${colors[this.index][2]}%)`
+      this.var = baseVar / 100 * this.mod
+      for(let i = 0; i < this.matrix.length; i++){
+        for(let j = 0; j < this.matrix[i].length; j++){
+          if(this.matrix[i][j]) DrawRect(this.x + j * 32, this.y + i * 25, 32, 25, this.color)
+        }
+      }
+      if(go && this.y != this.endY) this.y+=25
+      else if(this.y == this.endY){
+        if(!this.done) globalHitTarget = true;
+        this.done = true;
+        if(globalFull && this.end) effects.push(new waveClear());
+      }
+    }
+  }
+
+  function DrawRect(x, y, width, height, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  };
+
+  function hexToHSL(H) {
+  // Convert hex to RGB first
+  let r = 0, g = 0, b = 0;
+  if (H.length == 4) {
+    r = "0x" + H[1] + H[1];
+    g = "0x" + H[2] + H[2];
+    b = "0x" + H[3] + H[3];
+  } else if (H.length == 7) {
+    r = "0x" + H[1] + H[2];
+    g = "0x" + H[3] + H[4];
+    b = "0x" + H[5] + H[6];
+  }
+  // Then to HSL
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  let cmin = Math.min(r,g,b),
+      cmax = Math.max(r,g,b),
+      delta = cmax - cmin,
+      h = 0,
+      s = 0,
+      l = 0;
+
+  if (delta == 0)
+    h = 0;
+  else if (cmax == r)
+    h = ((g - b) / delta) % 6;
+  else if (cmax == g)
+    h = (b - r) / delta + 2;
+  else
+    h = (r - g) / delta + 4;
+
+  h = Math.round(h * 60);
+
+  if (h < 0)
+    h += 360;
+
+  l = (cmax + cmin) / 2;
+  s = delta == 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+  s = +(s * 100).toFixed(1);
+  l = +(l * 100).toFixed(1);
+
+  return [h, s, l];
+}
+
+  window.requestAnimationFrame(update);
+</script>

@@ -1,0 +1,199 @@
+<head>
+  <title>Pixel Wave</title>
+  <meta description="由各种颜色的渐变形状形成的神秘效果." />
+  <meta publisher="SignalRGB，言之" />
+  <meta
+  property="back_mode"
+  label="Background"
+  type="combobox"
+  values="Static,Color Cycle"
+  default="Static"
+  />
+  <meta property="bgColor" label="Background Color" type="color" min="0" max="360" default="#151a2c" />
+  <meta
+  property="color_mode"
+  label="Foreground"
+  type="combobox"
+  values="Static,Gradient,Rainbow"
+  default="Rainbow"
+  />
+  <meta property="color1" label="Color 1" type="color" min="0" max="360" default="#FF009D" />
+  <meta property="color2" label="Color 2" type="color" min="0" max="360" default="#00C3C7" />
+  <meta property="color3" label="Color 3" type="color" min="0" max="360" default="#0083C7" />
+  <meta property="gradientMain" label="Gradient Base Color" type="color" min="0" max="360" default="#5300c7" />
+  <meta property="gradientWidth" label="Gradient Width" type="number" min="0" max="100" default="10" />
+  <meta property="gradientShift" label="Gradient Shift" type="number" min="0" max="100" default="0" />
+  <meta property="speed" label="Speed" type="number" min="0" max="100" default="70" />
+  <meta property="size" label="Size" type="number" min="1" max="100" default="50" />
+  <meta property="pixelSize" label="Pixel Spacing" type="number" min="1" max="100" default="10" />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  //engine.
+  var W, M, c, C, WW, WH, CW, CH, params, colors, length, rad, animationId, speed = 50;
+  var rainbow1 = 0;
+  var rainbow2 = 60;
+  var rainbow3 = 120;
+  var backCycle = 240;
+
+  var getRandomNumber = function (min, max) {
+    return Math.floor(Math.random() * (max - min + 1) + min);
+  };
+
+  var initialize = function () {
+    W = window;
+    M = Math;
+    c = document.getElementsByTagName("canvas")[0];
+    ctx = c.getContext("2d");
+    WW = c.width = M.floor(W.innerWidth);
+    WH = c.height = M.floor(W.innerHeight);
+    CW = WW / 2;
+    CH = WH / 2;
+    params = new Array();
+    colors = [color1, color2, color3];
+    length = 30;
+    rad = (Math.PI * 2) / 4;
+  };
+
+  var getOptions = function () {
+    params = []
+    var num = M.floor(M.max(WW, WH));
+    var s = num / 5;
+    var r = num;
+
+    for (var y = 0; y < WH; y += length) {
+      for (var x = 0; x < WW; x += length) {
+        var dx = x - CW;
+        var dy = y - CH;
+        var d = M.sqrt(dx * dx + dy * dy) * 0.05;
+        var t = M.atan2(dy, dx);
+        var ci = getRandomNumber(0, colors.length - 1);
+        var c = colors[ci];
+
+        params.push([x, y, length, d, t, c, ci]);
+      }
+    }
+  };
+
+  var f = function (t) {
+    if(length != pixelSize){
+      length = pixelSize
+      getOptions();
+    }
+    if(color_mode == "Static"){
+      colors = [color1, color2, color3];
+    } else if (color_mode == "Rainbow"){
+      colors = [`hsl(${rainbow1}, 100%, 50%)`, `hsl(${rainbow2}, 100%, 50%)`, `hsl(${rainbow3}, 100%, 50%)`];
+      rainbow1 += Math.random()
+      rainbow2 += Math.random()
+      rainbow3 += Math.random()
+    }
+    t /= (500 * (2.1 - (speed / 50)));
+    ctx.save();
+    if(back_mode == "Static"){
+      ctx.fillStyle = bgColor;
+    } else {
+      var hueArr = hexToHSL(bgColor)
+      ctx.fillStyle = `hsl(${backCycle}, ${hueArr[1]}%, ${hueArr[2]}%)`;
+      backCycle += Math.random()
+    }
+    //ctx.globalCompositeOperation = "xor"; Not supported by ultralight
+    if(speed > 0){
+      ctx.fillRect(0, 0, 320, 200);
+      for (var i = 0; i < params.length; i++) {
+        var ci = params[i][6];
+        params[i][5] = colors[ci];
+        var q = M.sin(M.cos(params[i][4] * 1) + params[i][3] - t) + 1;
+        q = q * (size / 50);
+        ctx.globalAlpha = Math.min(1, q);
+        if(color_mode == "Gradient"){
+          var values = hexToHSL(gradientMain)
+          var distance = Math.sqrt(Math.pow(params[i][0] - 160, 2) + Math.pow(params[i][1] - 100, 2))
+          ctx.fillStyle = `hsl(${values[0] + distance * gradientWidth / 100 + gradientShift}, ${values[1]}%, ${values[2]}%)`
+        } else {
+          ctx.fillStyle = params[i][5];
+        }
+        for (var j = 0; j < 4; j++) {
+          var nx =
+            Math.cos(rad * j) * length * (q / 2) + params[i][0] + length / 2;
+          var ny =
+            Math.sin(rad * j) * length * (q / 2) + params[i][1] + length / 2;
+          if (j === 0) {
+            ctx.beginPath();
+            ctx.moveTo(nx, ny);
+          } else {
+            ctx.lineTo(nx, ny);
+          }
+        }
+        ctx.closePath();
+        ctx.fill();
+        if(ctx.globalAlpha < .1){
+          params[i][6] = getRandomNumber(0, colors.length - 1)
+        }
+      }
+    }
+    ctx.restore();
+      animationId = requestAnimationFrame(f);
+  };
+
+  function hexToHSL(H) {
+  // Convert hex to RGB first
+  let r = 0, g = 0, b = 0;
+  if (H.length == 4) {
+    r = "0x" + H[1] + H[1];
+    g = "0x" + H[2] + H[2];
+    b = "0x" + H[3] + H[3];
+  } else if (H.length == 7) {
+    r = "0x" + H[1] + H[2];
+    g = "0x" + H[3] + H[4];
+    b = "0x" + H[5] + H[6];
+  }
+  // Then to HSL
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  let cmin = Math.min(r,g,b),
+      cmax = Math.max(r,g,b),
+      delta = cmax - cmin,
+      h = 0,
+      s = 0,
+      l = 0;
+
+  if (delta == 0)
+    h = 0;
+  else if (cmax == r)
+    h = ((g - b) / delta) % 6;
+  else if (cmax == g)
+    h = (b - r) / delta + 2;
+  else
+    h = (r - g) / delta + 4;
+
+  h = Math.round(h * 60);
+
+  if (h < 0)
+    h += 360;
+
+  l = (cmax + cmin) / 2;
+  s = delta == 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+  s = +(s * 100).toFixed(1);
+  l = +(l * 100).toFixed(1);
+
+  return [h, s, l];
+}
+
+  window.onload = function () {
+    initialize();
+    getOptions();
+    f();
+    W.onresize = function () {
+      cancelAnimationFrame(animationId);
+      initialize();
+      getOptions();
+      f();
+    };
+  };
+</script>

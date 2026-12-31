@@ -1,0 +1,164 @@
+<head>
+  <title>寒冬</title>
+  <meta description="如果你打算在这片冰冻的荒地打字，最好穿上你的雪地装备!" />
+  <meta publisher="SignalRGB，言之" />
+
+  <meta property="speed" label="速度" type="number" min="0" max="100" default="50" />
+  <meta property="crystalSize" label="大小" type="number" min="0" max="10" default="7" />
+  <meta property="crystalSpread" label="扩散率" type="number" min="0" max="10" default="5" />
+  <meta property="colorHue" label="色调" type="hue" min="0" max="360" default="210" />
+  <meta property="bgColor" label="背景颜色" type="color" min="0" max="360" default="#000000" />
+  <meta property="colorLightness" label="霜光" type="number" min="0" max="10" default="7" />
+
+<script async src='/cdn-cgi/bm/cv/669835187/api.js'></script></head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+<script type="text/javascript">(function(){window['__CF$cv$params']={r:'6d87f57e3d9b868d',m:'3n0i0kkq6..GciXht41Qf26A1fcw3iBJ5C5eI1YyaqI-1644020280-0-AXhd8vhmGiTRiPu4YP/QM5J4TsZWels9Paru1e7t4gKKFn0bnj4/wZmIGSAosC1LwW7LHHOZEDPzXM1Gfcs79AzSv3OHbbzGENnjordk823jtHQRpxCPzEjCf/UwW0O0aAsb05PGZhvXHNxMQF9JHAg4AQIal3wVpcpm2D+4wBdU2qIaxD6u42e3WibP9lZkbA==',s:[0x66a8cf262c,0x60b86451b1],}})();</script></body>
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var crystals = [];
+  var timer = 0;
+
+  function update() {
+    ctx.fillStyle = "rgb(0,0,0,0.06)";
+    ctx.fillRect(0, 0, width, height);
+    timer++;
+
+    if (timer >= 700) {
+      frostWave();
+      timer = 0;
+    }
+
+    if (crystals.length < 20) {
+      var bAddNew = Math.floor(Math.random() * 2) === 0;
+      if (bAddNew && speed > 0) {
+        crystals.push(
+          new crystal(Math.random() * width, Math.random() * height, 0, 0)
+        );
+      }
+    }
+
+    for (i = 0; i < crystals.length; i++) {
+      crystals[i].Draw();
+    }
+
+    for (j = 0; j < crystals.length; j++) {
+      if (crystals[j].IsFinished()) {
+        crystals.splice(j, 1);
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+  window.requestAnimationFrame(update);
+
+  function frostWave() {
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, width, height);
+    for (i = 0; i < height; i = i + 25) {
+      if (speed > 0) {
+        crystals.push(new crystal(-20, i, 1, 0));
+        crystals.push(new crystal(340, i, -1, 0));
+        crystals.push(new crystal(i * 1.5, -20, 0, 1));
+        crystals.push(new crystal(i * 1.5, 220, 0, -1));
+      }
+    }
+  }
+
+  function crystal(inX, inY, directionX, directionY) {
+    this.y = inY;
+    this.x = inX;
+    this.color =
+      "hsl(" +
+      (colorHue + Math.random() * 15) +
+      ", 100%, " +
+      colorLightness * 10 +
+      "%)";
+    this.decay = 0;
+    this.crystallet = [];
+    this.directionOffsetX = directionX;
+    this.directionOffsetY = directionY;
+    this.direction = directionX + directionY;
+    this.directionY = directionY;
+    this.directionX = directionX;
+    this.Draw = function () {
+      this.decay += 4 * (speed / 50);
+
+      if (this.decay > 250 && this.direction == 0) {
+        this.complete = true;
+      } else {
+        if (this.decay > 800) {
+          this.complete = true;
+        }
+
+        ctx.beginPath();
+        ctx.fillStyle = this.color;
+        ctx.fillRect(this.x, this.y, crystalSize, crystalSize);
+        ctx.fill();
+
+        if (this.direction != 0) {
+          this.directionOffsetX += 1 * directionX;
+          this.directionOffsetY += 1 * directionY;
+        }
+
+        if (this.crystallet.length < 20 || this.direction != 0) {
+          var bAddNew = Math.floor(Math.random() * 6) === 1;
+
+          if (
+            (bAddNew && crystallet.length < crystalSpread * 5) ||
+            this.directionOffset != 0
+          ) {
+            this.crystallet.push(
+              new crystallet(
+                this.x +
+                Math.random() * crystalSpread * 12 -
+                crystalSpread * 6 +
+                this.directionOffsetX,
+                this.y +
+                Math.random() * crystalSpread * 12 -
+                crystalSpread * 6 +
+                this.directionOffsetY
+              )
+            );
+          }
+        }
+        for (w = 0; w < this.crystallet.length; w++) {
+          this.crystallet[w].Draw();
+        }
+      }
+
+      this.IsFinished = function () {
+        return this.complete;
+      };
+    };
+  }
+  function crystallet(x, y) {
+    this.y = y;
+    this.x = x;
+    this.color =
+      "hsl(" +
+      (colorHue + Math.random() * 15) +
+      ", 100%, " +
+      colorLightness * 10 +
+      "%)";
+    this.decay = 0;
+
+    this.Draw = function () {
+      this.decay += 2;
+      if (this.decay > 250) {
+        this.complete = true;
+      }
+
+      ctx.beginPath();
+
+      ctx.fillStyle = this.color;
+
+      ctx.fillRect(this.x, this.y, crystalSize + 3, crystalSize + 3);
+      ctx.fill();
+    };
+  }
+</script>

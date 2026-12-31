@@ -1,0 +1,1657 @@
+<head>
+  <title>Browser Integration</title>
+  <meta
+    description="Dynamic RGB effects controlled via web browser actions. Requires SignalRGB Browser Extension."
+  />
+  <meta publisher="Jack Pendleton" />
+  <meta
+    property="keyScrenBrightness"
+    label="Ambiance brightness"
+    type="number"
+    min="0"
+    max="100"
+    default="100"
+  />
+  <meta
+    property="idleEffect"
+    label="Default Effect"
+    type="combobox"
+    values="Screen Ambience,Static Color,Rainbow Wave,Color Cycle"
+    default="Screen Ambience"
+  />
+  <meta
+    property="idleEffect_color"
+    label="Default color"
+    type="color"
+    default="#00a9ce"
+    min="0"
+    max="360"
+  />
+  <meta
+    property="tabCreated_effect"
+    label="Tab Created effect"
+    type="combobox"
+    values="Ripple,Sunrise,Wave,Fire,Matrix,Streaks,Supernova,Sonar,Rectangle,Rings,None"
+    default="Ripple"
+  />
+  <meta
+    property="tabCreated_rainbow"
+    label="Tab Created rainbow"
+    type="boolean"
+    default="0"
+  />
+  <meta
+    property="tabCreated_hue"
+    label="Tab Created hue"
+    type="hue"
+    default="130"
+    min="0"
+    max="360"
+  />
+  <meta
+    property="tabRemoved_effect"
+    label="Tab Removed effect"
+    type="combobox"
+    values="Ripple,Sunrise,Wave,Fire,Matrix,Streaks,Supernova,Sonar,Rectangle,Rings,None"
+    default="Ripple"
+  />
+  <meta
+    property="tabRemoved_rainbow"
+    label="Tab Removed rainbow"
+    type="boolean"
+    default="0"
+  />
+  <meta
+    property="tabRemoved_hue"
+    label="Tab Removed hue"
+    type="hue"
+    default="0"
+    min="0"
+    max="360"
+  />
+  <meta
+    property="downloadStarted_effect"
+    label="Download Started effect"
+    type="combobox"
+    values="Ripple,Sunrise,Wave,Fire,Matrix,Streaks,Supernova,Sonar,Rectangle,Rings,None"
+    default="Rectangle"
+  />
+  <meta
+    property="downloadStarted_rainbow"
+    label="Download Started rainbow"
+    type="boolean"
+    default="0"
+  />
+  <meta
+    property="downloadStarted_hue"
+    label="Download Started hue"
+    type="hue"
+    default="100"
+    min="0"
+    max="360"
+  />
+  <meta
+    property="downloadCreated_effect"
+    label="Download Completed effect"
+    type="combobox"
+    values="Ripple,Sunrise,Wave,Fire,Matrix,Streaks,Supernova,Sonar,Rectangle,Rings,None"
+    default="Streaks"
+  />
+  <meta
+    property="downloadCreated_rainbow"
+    label="Download Completed rainbow"
+    type="boolean"
+    default="0"
+  />
+  <meta
+    property="downloadCreated_hue"
+    label="Download Completed hue"
+    type="hue"
+    default="180"
+    min="0"
+    max="360"
+  />
+  <meta
+    property="downloadError_effect"
+    label="Download Error effect"
+    type="combobox"
+    values="Ripple,Sunrise,Wave,Fire,Matrix,Streaks,Supernova,Sonar,Rectangle,Rings,None"
+    default="Fire"
+  />
+  <meta
+    property="downloadError_rainbow"
+    label="Download Error rainbow"
+    type="boolean"
+    default="0"
+  />
+  <meta
+    property="downloadError_hue"
+    label="Download Error hue"
+    type="hue"
+    default="10"
+    min="0"
+    max="360"
+  />
+  <meta
+    property="bookmarkCreated_effect"
+    label="Bookmark Created effect"
+    type="combobox"
+    values="Ripple,Sunrise,Wave,Fire,Matrix,Streaks,Supernova,Sonar,Rectangle,Rings,None"
+    default="Ripple"
+  />
+  <meta
+    property="bookmarkCreated_rainbow"
+    label="Bookmark Created rainbow"
+    type="boolean"
+    default="0"
+  />
+  <meta
+    property="bookmarkCreated_hue"
+    label="Bookmark Created hue"
+    type="hue"
+    default="35"
+    min="0"
+    max="360"
+  />
+  <meta
+    property="bookmarkRemoved_effect"
+    label="Bookmark Removed effect"
+    type="combobox"
+    values="Ripple,Sunrise,Wave,Fire,Matrix,Streaks,Supernova,Sonar,Rectangle,Rings,None"
+    default="Ripple"
+  />
+  <meta
+    property="bookmarkRemoved_rainbow"
+    label="Bookmark Removed rainbow"
+    type="boolean"
+    default="0"
+  />
+  <meta
+    property="bookmarkRemoved_hue"
+    label="Bookmark Removed hue"
+    type="hue"
+    default="270"
+    min="0"
+    max="360"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var canvas, ctx;
+  var stateMgr = new StateHandler();
+  var keyScrenBrightness = 10;
+
+  function onEngineReady() {
+    // Grab canvas and rendering context.
+    canvas = document.getElementById("exCanvas");
+    ctx = canvas.getContext("2d");
+
+    stateMgr.Push(new IdleState());
+    // Start updates *after* our engine is accessible and ready.
+    window.requestAnimationFrame(update);
+  }
+
+  function onCanvasApiEvent(event) {
+    console.log(event["sender"] + "->" + event["event"]);
+    if (event["sender"] == "browser") {
+      if (event["event"] == "tabRemoved") {
+        tabRemoved();
+      } else if (event["event"] == "tabCreated") {
+        tabCreated();
+      } else if (event["event"] == "bookmarkRemoved") {
+        bookmarkRemoved();
+      } else if (event["event"] == "bookmarkCreated") {
+        bookmarkCreated();
+      } else if (event["event"] == "downloadCreated") {
+        downloadStarted();
+      } else if (event["event"] == "downloadComplete") {
+        stateMgr.Push(new IdleState());
+        downloadCreated();
+      } else if (event["event"] == "downloadInterrupted") {
+        stateMgr.Clear();
+        stateMgr.Push(new IdleState());
+        downloadInterrupted();
+      }
+      //  else if (event["event"].startsWith("downloadProgress-")) {
+      //   var pct = event["event"].replace("downloadProgress-", "");
+      //   if (pct < 100 && pct > 0 && downloadProgress_effect == "Progress Bar") {
+      //     stateMgr.Clear();
+      //     stateMgr.Push(new DownloadProgressState(pct));
+      //   } else {
+      //     stateMgr.Push(new IdleState());
+      //   }
+      // }
+    }
+  }
+
+  function update() {
+    stateMgr.Process();
+    window.requestAnimationFrame(update);
+  }
+
+  function downloadStarted() {
+    switch (downloadStarted_effect) {
+      case "Ripple":
+        stateMgr.Push(
+          new RippleState(downloadStarted_hue, downloadStarted_rainbow, false)
+        );
+        break;
+      case "Sunrise":
+        stateMgr.Push(
+          new SunriseState(downloadStarted_hue, downloadStarted_rainbow, false)
+        );
+        break;
+      case "Wave":
+        stateMgr.Push(
+          new WaveState(downloadStarted_hue, downloadStarted_rainbow, false)
+        );
+        break;
+      case "Fire":
+        stateMgr.Push(
+          new FireState(downloadStarted_hue, downloadStarted_rainbow, false)
+        );
+        break;
+      case "Matrix":
+        stateMgr.Push(
+          new MatrixState(downloadStarted_hue, downloadStarted_rainbow, false)
+        );
+        break;
+      case "Streaks":
+        stateMgr.Push(
+          new StreakState(downloadStarted_hue, downloadStarted_rainbow, false)
+        );
+        break;
+      case "Supernova":
+        stateMgr.Push(
+          new SupernovaState(
+            downloadStarted_hue,
+            downloadStarted_rainbow,
+            false
+          )
+        );
+        break;
+      case "Sonar":
+        stateMgr.Push(
+          new SonarState(downloadStarted_hue, downloadStarted_rainbow, false)
+        );
+        break;
+      case "Rectangle":
+        stateMgr.Push(
+          new RectangleState(
+            downloadStarted_hue,
+            downloadStarted_rainbow,
+            false
+          )
+        );
+        break;
+      case "Rings":
+        stateMgr.Push(
+          new RingsState(downloadStarted_hue, downloadStarted_rainbow, false)
+        );
+        break;
+    }
+  }
+
+  function tabCreated() {
+    switch (tabCreated_effect) {
+      case "Ripple":
+        stateMgr.Push(
+          new RippleState(tabCreated_hue, tabCreated_rainbow, false)
+        );
+        break;
+      case "Sunrise":
+        stateMgr.Push(
+          new SunriseState(tabCreated_hue, tabCreated_rainbow, false)
+        );
+        break;
+      case "Wave":
+        stateMgr.Push(new WaveState(tabCreated_hue, tabCreated_rainbow, false));
+        break;
+      case "Fire":
+        stateMgr.Push(new FireState(tabCreated_hue, tabCreated_rainbow, false));
+        break;
+      case "Matrix":
+        stateMgr.Push(
+          new MatrixState(tabCreated_hue, tabCreated_rainbow, false)
+        );
+        break;
+      case "Streaks":
+        stateMgr.Push(
+          new StreakState(tabCreated_hue, tabCreated_rainbow, false)
+        );
+        break;
+      case "Supernova":
+        stateMgr.Push(
+          new SupernovaState(tabCreated_hue, tabCreated_rainbow, false)
+        );
+        break;
+      case "Sonar":
+        stateMgr.Push(
+          new SonarState(tabCreated_hue, tabCreated_rainbow, false)
+        );
+        break;
+      case "Rectangle":
+        stateMgr.Push(
+          new RectangleState(tabCreated_hue, tabCreated_rainbow, false)
+        );
+        break;
+      case "Rings":
+        stateMgr.Push(
+          new RingsState(tabCreated_hue, tabCreated_rainbow, false)
+        );
+        break;
+    }
+  }
+
+  function tabRemoved() {
+    switch (tabRemoved_effect) {
+      case "Ripple":
+        stateMgr.Push(
+          new RippleState(tabRemoved_hue, tabRemoved_rainbow, true)
+        );
+        break;
+      case "Sunrise":
+        stateMgr.Push(
+          new SunriseState(tabRemoved_hue, tabRemoved_rainbow, true)
+        );
+        break;
+      case "Wave":
+        stateMgr.Push(new WaveState(tabRemoved_hue, tabRemoved_rainbow, true));
+        break;
+      case "Fire":
+        stateMgr.Push(new FireState(tabRemoved_hue, tabRemoved_rainbow, true));
+        break;
+      case "Matrix":
+        stateMgr.Push(
+          new MatrixState(tabRemoved_hue, tabRemoved_rainbow, true)
+        );
+        break;
+      case "Streaks":
+        stateMgr.Push(
+          new StreakState(tabRemoved_hue, tabRemoved_rainbow, true)
+        );
+        break;
+      case "Supernova":
+        stateMgr.Push(
+          new SupernovaState(tabRemoved_hue, tabRemoved_rainbow, true)
+        );
+        break;
+      case "Sonar":
+        stateMgr.Push(new SonarState(tabRemoved_hue, tabRemoved_rainbow, true));
+        break;
+      case "Rectangle":
+        stateMgr.Push(
+          new RectangleState(tabRemoved_hue, tabRemoved_rainbow, true)
+        );
+        break;
+      case "Rings":
+        stateMgr.Push(new RingsState(tabRemoved_hue, tabRemoved_rainbow, true));
+        break;
+    }
+  }
+
+  function bookmarkCreated() {
+    switch (bookmarkCreated_effect) {
+      case "Ripple":
+        stateMgr.Push(
+          new RippleState(bookmarkCreated_hue, bookmarkCreated_rainbow, false)
+        );
+        break;
+      case "Sunrise":
+        stateMgr.Push(
+          new SunriseState(bookmarkCreated_hue, bookmarkCreated_rainbow, false)
+        );
+        break;
+      case "Wave":
+        stateMgr.Push(
+          new WaveState(bookmarkCreated_hue, bookmarkCreated_rainbow, false)
+        );
+        break;
+      case "Fire":
+        stateMgr.Push(
+          new FireState(bookmarkCreated_hue, bookmarkCreated_rainbow, false)
+        );
+        break;
+      case "Matrix":
+        stateMgr.Push(
+          new MatrixState(bookmarkCreated_hue, bookmarkCreated_rainbow, false)
+        );
+        break;
+      case "Streaks":
+        stateMgr.Push(
+          new StreakState(bookmarkCreated_hue, bookmarkCreated_rainbow, false)
+        );
+        break;
+      case "Supernova":
+        stateMgr.Push(
+          new SupernovaState(
+            bookmarkCreated_hue,
+            bookmarkCreated_rainbow,
+            false
+          )
+        );
+        break;
+      case "Sonar":
+        stateMgr.Push(
+          new SonarState(bookmarkCreated_hue, bookmarkCreated_rainbow, false)
+        );
+        break;
+      case "Rectangle":
+        stateMgr.Push(
+          new RectangleState(
+            bookmarkCreated_hue,
+            bookmarkCreated_rainbow,
+            false
+          )
+        );
+        break;
+      case "Rings":
+        stateMgr.Push(
+          new RingsState(bookmarkCreated_hue, bookmarkCreated_rainbow, false)
+        );
+        break;
+    }
+  }
+
+  function bookmarkRemoved() {
+    switch (bookmarkRemoved_effect) {
+      case "Ripple":
+        stateMgr.Push(
+          new RippleState(bookmarkRemoved_hue, bookmarkRemoved_rainbow, true)
+        );
+        break;
+      case "Sunrise":
+        stateMgr.Push(
+          new SunriseState(bookmarkRemoved_hue, bookmarkRemoved_rainbow, true)
+        );
+        break;
+      case "Wave":
+        stateMgr.Push(
+          new WaveState(bookmarkRemoved_hue, bookmarkRemoved_rainbow, true)
+        );
+        break;
+      case "Fire":
+        stateMgr.Push(
+          new FireState(bookmarkRemoved_hue, bookmarkRemoved_rainbow, true)
+        );
+        break;
+      case "Matrix":
+        stateMgr.Push(
+          new MatrixState(bookmarkRemoved_hue, bookmarkRemoved_rainbow, true)
+        );
+        break;
+      case "Streaks":
+        stateMgr.Push(
+          new StreakState(bookmarkRemoved_hue, bookmarkRemoved_rainbow, true)
+        );
+        break;
+      case "Supernova":
+        stateMgr.Push(
+          new SupernovaState(bookmarkRemoved_hue, bookmarkRemoved_rainbow, true)
+        );
+        break;
+      case "Sonar":
+        stateMgr.Push(
+          new SonarState(bookmarkRemoved_hue, bookmarkRemoved_rainbow, true)
+        );
+        break;
+      case "Rectangle":
+        stateMgr.Push(
+          new RectangleState(bookmarkRemoved_hue, bookmarkRemoved_rainbow, true)
+        );
+        break;
+      case "Rings":
+        stateMgr.Push(
+          new RingsState(bookmarkRemoved_hue, bookmarkRemoved_rainbow, true)
+        );
+        break;
+    }
+  }
+
+  function downloadCreated() {
+    switch (downloadCreated_effect) {
+      case "Ripple":
+        stateMgr.Push(
+          new RippleState(downloadCreated_hue, downloadCreated_rainbow, false)
+        );
+        break;
+      case "Sunrise":
+        stateMgr.Push(
+          new SunriseState(downloadCreated_hue, downloadCreated_rainbow, false)
+        );
+        break;
+      case "Wave":
+        stateMgr.Push(
+          new WaveState(downloadCreated_hue, downloadCreated_rainbow, false)
+        );
+        break;
+      case "Fire":
+        stateMgr.Push(
+          new FireState(downloadCreated_hue, downloadCreated_rainbow, false)
+        );
+        break;
+      case "Matrix":
+        stateMgr.Push(
+          new MatrixState(downloadCreated_hue, downloadCreated_rainbow, false)
+        );
+        break;
+      case "Streaks":
+        stateMgr.Push(
+          new StreakState(downloadCreated_hue, downloadCreated_rainbow, false)
+        );
+        break;
+      case "Supernova":
+        stateMgr.Push(
+          new SupernovaState(
+            downloadCreated_hue,
+            downloadCreated_rainbow,
+            false
+          )
+        );
+        break;
+      case "Sonar":
+        stateMgr.Push(
+          new SonarState(downloadCreated_hue, downloadCreated_rainbow, false)
+        );
+        break;
+      case "Rectangle":
+        stateMgr.Push(
+          new RectangleState(
+            downloadCreated_hue,
+            downloadCreated_rainbow,
+            false
+          )
+        );
+        break;
+      case "Rings":
+        stateMgr.Push(
+          new RingsState(downloadCreated_hue, downloadCreated_rainbow, false)
+        );
+        break;
+    }
+  }
+
+  function downloadInterrupted() {
+    switch (downloadError_effect) {
+      case "Ripple":
+        stateMgr.Push(
+          new RippleState(downloadError_hue, downloadError_rainbow, true)
+        );
+        break;
+      case "Sunrise":
+        stateMgr.Push(
+          new SunriseState(downloadError_hue, downloadError_rainbow, true)
+        );
+        break;
+      case "Wave":
+        stateMgr.Push(
+          new WaveState(downloadError_hue, downloadError_rainbow, true)
+        );
+        break;
+      case "Fire":
+        stateMgr.Push(
+          new FireState(downloadError_hue, downloadError_rainbow, true)
+        );
+        break;
+      case "Matrix":
+        stateMgr.Push(
+          new MatrixState(downloadError_hue, downloadError_rainbow, true)
+        );
+        break;
+      case "Streaks":
+        stateMgr.Push(
+          new StreakState(downloadError_hue, downloadError_rainbow, true)
+        );
+        break;
+      case "Supernova":
+        stateMgr.Push(
+          new SupernovaState(downloadError_hue, downloadError_rainbow, true)
+        );
+        break;
+      case "Sonar":
+        stateMgr.Push(
+          new SonarState(downloadError_hue, downloadError_rainbow, true)
+        );
+        break;
+      case "Rectangle":
+        stateMgr.Push(
+          new RectangleState(downloadError_hue, downloadError_rainbow, true)
+        );
+        break;
+      case "Rings":
+        stateMgr.Push(
+          new RingsState(downloadError_hue, downloadError_rainbow, true)
+        );
+        break;
+    }
+  }
+
+  function RippleState(inColor, rainbow, reverse) {
+    this.start = new Date().getTime();
+    this.duration = 2000;
+    this.size = 1;
+    this.color = inColor;
+    this.isRainbow = rainbow;
+
+    if (reverse) {
+      this.size = 200;
+    }
+
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      if (reverse) {
+        if (this.size - 3 > 0) {
+          this.size -= 3;
+        } else {
+          this.size = 0;
+        }
+      } else {
+        this.size += 3;
+      }
+      this.Draw();
+    };
+
+    this.Draw = function () {
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, 320, 200);
+      if (this.isRainbow) {
+        ctx.strokeStyle = "hsl(" + this.size * 2.5 + ",100%,50%)";
+      } else {
+        ctx.strokeStyle = "hsl(" + this.color + ",100%,50%)";
+      }
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(160, 100, this.size, 0, 2 * Math.PI);
+      ctx.stroke();
+    };
+  }
+
+  function SunriseState(inColor, rainbow, reverse) {
+    this.start = new Date().getTime();
+    this.duration = 2000;
+    this.hue = 1;
+    this.color = inColor;
+    this.isRainbow = rainbow;
+    this.reverse = reverse;
+    this.elapsed = 0;
+
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      this.size += 3;
+      this.Draw();
+    };
+
+    this.Draw = function () {
+      var reverse = false;
+      var speed = 5;
+      var scale = 1;
+      var xPos = 160,
+        yPos = 200;
+
+      for (i = 0; i < 360; i++) {
+        ctx.beginPath();
+        if (this.isRainbow) {
+          var ringHue = this.hue + i / (scale + 0.1);
+          ctx.strokeStyle = "hsl(" + ringHue + ",100%, 50%)";
+        } else {
+          if (this.reverse) {
+            if (this.elapsed < 1000) {
+              var ringHue = this.hue + i / (scale + 0.1);
+              ctx.strokeStyle =
+                "hsl(" + inColor + "," + ringHue / 5 + "%, 50%)";
+            }
+          } else {
+            var ringHue = 1 - ((i / 360) * 100 + this.hue);
+            var ringHue2 = this.hue + i / 1;
+            ctx.strokeStyle =
+              "hsl(" + (inColor + ringHue2 / 6) + "," + ringHue + "%, 50%)";
+          }
+        }
+        ctx.arc(xPos, yPos, i, 0, 2 * Math.PI);
+        ctx.stroke();
+      }
+
+      if (this.reverse) {
+        this.hue += speed;
+      } else {
+        this.hue -= speed;
+      }
+
+      if (this.hue > 360) {
+        this.hue %= 360;
+      }
+    };
+  }
+
+  function WaveState(inColor, rainbow, reverse) {
+    this.start = new Date().getTime();
+    this.duration = 2750;
+    this.color = inColor;
+    this.isRainbow = rainbow;
+    this.reverse = reverse;
+    if (this.reverse) {
+      this.width = 320;
+    } else {
+      this.width = 1;
+    }
+
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      if (this.reverse) {
+        this.width -= 3;
+      } else {
+        this.width += 3;
+      }
+      this.Draw();
+    };
+
+    this.Draw = function () {
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, 320, 200);
+      if (this.isRainbow) {
+        ctx.fillStyle = "hsl(" + (this.width / 320) * 360 + ",100%, 50%)";
+      } else {
+        ctx.fillStyle = "hsl(" + inColor + ",100%, 50%)";
+      }
+      ctx.fillRect(this.width / 1, 0, this.width, 200);
+    };
+  }
+
+  function FireState(inColor, rainbow, reverse) {
+    this.start = new Date().getTime();
+    this.duration = 2000;
+    this.hue = 1;
+    this.color = inColor;
+    this.reverse = reverse;
+    this.started = false;
+    var global = { w: 0, h: 0 };
+    var scale = 4;
+    var dots = [];
+
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+        this.Draw(true);
+      }
+      this.Draw(false);
+    };
+
+    this.Start = function () {
+      global.w = Math.min(320, Math.round(window.innerWidth / scale));
+      global.h = Math.min(240, Math.round(window.innerHeight / scale));
+
+      // Init all dots array with zeros except first line
+      for (var x = 0; x < global.w; x++) {
+        for (var y = 0; y < global.h; y++) {
+          dots[y * global.w + x] = y == global.h - 1 ? 35 : 0;
+        }
+      }
+      this.Draw();
+    };
+
+    this.Draw = function () {
+      if (!this.started) {
+        this.started = true;
+        this.Start();
+      }
+
+      var rainDev = 3;
+
+      var cpalette = [
+        "hsl(" + this.color + ",100%,20%)",
+        "hsl(" + this.color + ",100%,22%)",
+        "hsl(" + this.color + ",100%,24%)",
+        "hsl(" + this.color + ",100%,26%)",
+        "hsl(" + this.color + ",100%,28%)",
+        "hsl(" + this.color + ",100%,30%)",
+        "hsl(" + this.color + ",100%,32%)",
+        "hsl(" + this.color + ",100%,34%)",
+        "hsl(" + this.color + ",100%,36%)",
+        "hsl(" + this.color + ",100%,38%)",
+        "hsl(" + this.color + ",100%,40%)",
+        "hsl(" + this.color + ",100%,41%)",
+        "hsl(" + this.color + ",100%,42%)",
+        "hsl(" + this.color + ",100%,43%)",
+        "hsl(" + this.color + ",100%,44%)",
+        "hsl(" + this.color + ",100%,45%)",
+        "hsl(" + this.color + ",100%,46%)",
+        "hsl(" + this.color + ",100%,47%)",
+        "hsl(" + this.color + ",100%,48%)",
+        "hsl(" + this.color + ",100%,49%)",
+        "hsl(" + this.color + ",100%,50%)",
+        "hsl(" + this.color + ",100%,51%)",
+        "hsl(" + this.color + ",100%,52%)",
+        "hsl(" + this.color + ",100%,53%)",
+        "hsl(" + this.color + ",100%,54%)",
+        "hsl(" + this.color + ",100%,55%)",
+        "hsl(" + this.color + ",100%,56%)",
+        "hsl(" + this.color + ",100%,58%)",
+        "hsl(" + this.color + ",100%,60%)",
+        "hsl(" + this.color + ",100%,62%)",
+        "hsl(" + this.color + ",100%,64%)",
+        "hsl(" + this.color + ",100%,66%)",
+        "hsl(" + this.color + ",100%,68%)",
+        "hsl(" + this.color + ",100%,70%)",
+        "hsl(" + this.color + ",100%,72%)",
+        "hsl(" + this.color + ",100%,74%)",
+      ];
+
+      if (ctx == null) return;
+
+      ctx.fillStyle = "rgba(0, 0, 0, 1)";
+      ctx.fillRect(0, 0, global.w * scale, global.h * scale);
+
+      var palette = [
+        "hsl(" + this.color + ",100%,20%)",
+        "hsl(" + (this.color + 1 * rainDev) + ",100%,22%)",
+        "hsl(" + (this.color + 2 * rainDev) + ",100%,24%)",
+        "hsl(" + (this.color + 3 * rainDev) + ",100%,26%)",
+        "hsl(" + (this.color + 4 * rainDev) + ",100%,28%)",
+        "hsl(" + (this.color + 5 * rainDev) + ",100%,30%)",
+        "hsl(" + (this.color + 6 * rainDev) + ",100%,32%)",
+        "hsl(" + (this.color + 7 * rainDev) + ",100%,34%)",
+        "hsl(" + (this.color + 8 * rainDev) + ",100%,36%)",
+        "hsl(" + (this.color + 9 * rainDev) + ",100%,38%)",
+        "hsl(" + (this.color + 10 * rainDev) + ",100%,40%)",
+        "hsl(" + (this.color + 11 * rainDev) + ",100%,41%)",
+        "hsl(" + (this.color + 12 * rainDev) + ",100%,42%)",
+        "hsl(" + (this.color + 13 * rainDev) + ",100%,43%)",
+        "hsl(" + (this.color + 14 * rainDev) + ",100%,44%)",
+        "hsl(" + (this.color + 15 * rainDev) + ",100%,45%)",
+        "hsl(" + (this.color + 16 * rainDev) + ",100%,46%)",
+        "hsl(" + (this.color + 17 * rainDev) + ",100%,47%)",
+        "hsl(" + (this.color + 18 * rainDev) + ",100%,48%)",
+        "hsl(" + (this.color + 19 * rainDev) + ",100%,49%)",
+        "hsl(" + (this.color + 20 * rainDev) + ",100%,50%)",
+        "hsl(" + (this.color + 21 * rainDev) + ",100%,51%)",
+        "hsl(" + (this.color + 22 * rainDev) + ",100%,52%)",
+        "hsl(" + (this.color + 23 * rainDev) + ",100%,53%)",
+        "hsl(" + (this.color + 24 * rainDev) + ",100%,54%)",
+        "hsl(" + (this.color + 25 * rainDev) + ",100%,55%)",
+        "hsl(" + (this.color + 26 * rainDev) + ",100%,56%)",
+        "hsl(" + (this.color + 27 * rainDev) + ",100%,58%)",
+        "hsl(" + (this.color + 28 * rainDev) + ",100%,60%)",
+        "hsl(" + (this.color + 29 * rainDev) + ",100%,62%)",
+        "hsl(" + (this.color + 30 * rainDev) + ",100%,64%)",
+        "hsl(" + (this.color + 31 * rainDev) + ",100%,66%)",
+        "hsl(" + (this.color + 32 * rainDev) + ",100%,68%)",
+        "hsl(" + (this.color + 33 * rainDev) + ",100%,70%)",
+        "hsl(" + (this.color + 34 * rainDev) + ",100%,72%)",
+        "hsl(" + (this.color + 35 * rainDev) + ",100%,74%)",
+      ];
+
+      if (rainbow) {
+        this.color += 5;
+      }
+
+      /* Move & draw */
+      for (var x = 0; x < global.w; x++) {
+        var xp = x * scale;
+        for (var y = 1; y < global.h; y++) {
+          var rand = Math.round(Math.random() * 3);
+          var from = y * global.w + x;
+          var to = from - global.w - rand + 1;
+          dots[to] = dots[from] - (rand & 2);
+
+          var index = Math.max(0, dots[from]);
+          if (index == 0) continue;
+          if (rainbow) {
+            ctx.fillStyle = palette[index];
+          } else {
+            ctx.fillStyle = cpalette[index];
+          }
+          ctx.fillRect(xp, y * scale, scale, scale);
+        }
+      }
+    };
+  }
+
+  function MatrixState(inColor, rainbow, reverse) {
+    this.start = new Date().getTime();
+    this.duration = 2500;
+    this.size = 1;
+    this.color = inColor;
+    var width = 320;
+    var height = 200;
+    var charArr = [
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+      "f",
+      "g",
+      "h",
+      "i",
+      "j",
+      "k",
+      "l",
+      "m",
+      "n",
+      "o",
+      "p",
+      "q",
+      "r",
+      "s",
+      "t",
+      "u",
+      "v",
+      "w",
+      "x",
+      "y",
+      "z",
+    ];
+    var maxCharCount = 300;
+    var fallingCharArr = [];
+    var currentColumns = 0;
+    var currentHue = 0;
+    canvas.width = width;
+    canvas.height = height;
+
+    if (reverse) {
+      this.size = 200;
+    }
+
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      if (reverse) {
+        if (this.size - 3 > 0) {
+          this.size -= 3;
+        } else {
+          this.size = 0;
+        }
+      } else {
+        this.size += 3;
+      }
+      this.Draw();
+    };
+
+    this.Draw = function () {
+      var maxColums = width / 8;
+
+      if (maxColums != currentColumns) {
+        fallingCharArr = [];
+        currentColumns = maxColums;
+      }
+
+      ctx.fillStyle = "rgba(0,0,0,0.15)";
+      ctx.fillRect(0, 0, width, height);
+
+      if (fallingCharArr.length == 0) {
+        for (var i = 0; i < maxColums; i++) {
+          fallingCharArr.push(new Point(i * 8, randomFloat(-500, 0)));
+        }
+      }
+
+      var i = fallingCharArr.length;
+
+      while (i--) {
+        fallingCharArr[i].draw(ctx);
+      }
+    };
+
+    function Point(x, y) {
+      this.x = x;
+      this.y = y;
+    }
+
+    Point.prototype.draw = function (ctx) {
+      this.value = charArr[randomInt(0, charArr.length - 1)].toUpperCase();
+      this.speed = randomFloat(4, 8);
+
+      if (rainbow) {
+        ctx.fillStyle = randomColor();
+      } else {
+        ctx.fillStyle = "hsl(" + inColor + ",100%,50%)";
+      }
+      ctx.font = "8px san-serif";
+      ctx.fillText(this.value, this.x, this.y);
+
+      this.y += this.speed;
+      if (this.y > height) {
+        this.y = randomFloat(-100, 0);
+        this.speed = randomFloat(2, 5);
+      }
+    };
+  }
+
+  function StreakState(inColor, rainbow, reverse) {
+    this.start = new Date().getTime();
+    this.duration = 2000;
+    this.color = inColor;
+    this.isRainbow = rainbow;
+    var effects = [];
+
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      this.Draw();
+    };
+
+    this.Draw = function () {
+      ctx.fillStyle = "rgba(0,0,0,0.15)";
+      ctx.fillRect(0, 0, 320, 200);
+
+      if (effects.length < 10) {
+        effects.push(new Square());
+      }
+      for (i = 0; i < effects.length; i++) {
+        effects[i].Draw();
+      }
+
+      for (j = 0; j < effects.length; j++) {
+        if (effects[j].IsFinished()) {
+          effects.splice(j, 1);
+        }
+      }
+
+      function Square() {
+        if (reverse) {
+          this.x = Math.random() * 150 + 320;
+        } else {
+          this.x = Math.random() * -150;
+        }
+        this.y = Math.random() * 200;
+        this.sizeX = randomInt(25, 50);
+        this.sizeY = randomInt(25, 50);
+        if (rainbow) {
+          this.color = randomColor();
+        } else {
+          this.color =
+            "hsl(" +
+            inColor +
+            "," +
+            randomInt(60, 100) +
+            "%," +
+            randomInt(30, 60) +
+            "%)";
+        }
+
+        this.Draw = function () {
+          ctx.fillStyle = this.color;
+          ctx.fillRect(this.x, this.y, this.sizeX, this.sizeY);
+          if (reverse) {
+            this.x -= 10;
+          } else {
+            this.x += 10;
+          }
+        };
+
+        this.IsFinished = function () {
+          if (reverse) {
+            if (this.x < 0) {
+              return true;
+            } else {
+              return false;
+            }
+          } else {
+            if (this.x > 250) {
+              return true;
+            } else {
+              return false;
+            }
+          }
+        };
+      }
+    };
+  }
+
+  function SupernovaState(inColor, rainbow, reverse) {
+    this.start = new Date().getTime();
+    this.duration = 2000;
+    this.size = 1;
+    this.color = inColor;
+    this.isRainbow = rainbow;
+    var effects = [];
+
+    if (reverse) {
+      this.size = 200;
+    }
+
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      if (reverse) {
+        if (this.size - 3 > 0) {
+          this.size -= 3;
+        } else {
+          this.size = 0;
+        }
+      } else {
+        this.size += 3;
+      }
+      this.Draw();
+    };
+
+    this.Draw = function () {
+      ctx.fillStyle = "rgba(0,0,0,0.15)";
+      ctx.fillRect(0, 0, 320, 200);
+
+      if (effects.length < 10) {
+        effects.push(new Square());
+      }
+      for (i = 0; i < effects.length; i++) {
+        effects[i].Draw();
+      }
+
+      for (j = 0; j < effects.length; j++) {
+        if (effects[j].IsFinished()) {
+          effects.splice(j, 1);
+        }
+      }
+
+      function Square() {
+        if (reverse) {
+          this.size = 320;
+        } else {
+          this.size = 0;
+        }
+        if (rainbow) {
+          this.color = randomColor();
+        } else {
+          this.color =
+            "hsl(" +
+            inColor +
+            "," +
+            randomInt(60, 100) +
+            "%," +
+            randomInt(30, 60) +
+            "%)";
+        }
+
+        this.Draw = function () {
+          ctx.fillStyle = this.color;
+          ctx.beginPath();
+          ctx.arc(160, 100, this.size, 0, 2 * Math.PI);
+          ctx.fill();
+          if (reverse) {
+            if (this.size - 5 > 0) {
+              this.size -= 5;
+            } else {
+              this.size = 0;
+            }
+          } else {
+            this.size += 5;
+          }
+        };
+
+        this.IsFinished = function () {
+          if (reverse) {
+            if (this.x < 0) {
+              return true;
+            } else {
+              return false;
+            }
+          } else {
+            if (this.x > 250) {
+              return true;
+            } else {
+              return false;
+            }
+          }
+        };
+      }
+    };
+  }
+
+  function SonarState(inColor, rainbow, reverse) {
+    this.start = new Date().getTime();
+    this.duration = 2500;
+    this.theta = 360;
+    this.color = inColor;
+    this.isRainbow = rainbow;
+
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      if (this.theta > 0) {
+        this.theta -= 5;
+      } else {
+        this.theta = 360;
+      }
+      this.Draw();
+    };
+
+    this.Draw = function () {
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, 320, 200);
+      if (this.isRainbow) {
+        ctx.strokeStyle = "hsl(" + this.theta + ",100%,50%)";
+      } else {
+        ctx.strokeStyle = "hsl(" + this.color + ",100%,50%)";
+      }
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(160, 100);
+      var radians = degrees_to_radians(this.theta);
+      ctx.lineTo(
+        getPointX(160, 100, 200, radians),
+        getPointY(160, 100, 200, radians)
+      );
+      ctx.stroke();
+    };
+  }
+
+  function RectangleState(inColor, rainbow, reverse) {
+    this.start = new Date().getTime();
+    this.duration = 2500;
+    if (reverse) {
+      this.size = 250;
+    } else {
+      this.size = 0;
+    }
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      if (reverse) {
+        if (this.size > 3) {
+          this.size -= 3;
+        } else {
+          this.size = 0;
+        }
+      } else {
+        this.size += 3;
+      }
+      this.Draw();
+    };
+
+    this.Draw = function () {
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, 320, 200);
+
+      if (rainbow) {
+        ctx.fillStyle = "hsl(" + this.size + ",100%,50%)";
+      } else {
+        ctx.fillStyle = "hsl(" + inColor + ",100%,50%)";
+      }
+
+      ctx.fillRect(
+        160 - this.size,
+        100 - this.size * 0.5,
+        this.size * 2,
+        this.size
+      );
+    };
+  }
+
+  function RingsState(inColor, rainbow, reverse) {
+    this.start = new Date().getTime();
+    this.duration = 2500;
+    var effects = [];
+
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+
+      this.Draw();
+    };
+
+    this.Draw = function () {
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, 320, 200);
+
+      if (effects.length < 10) {
+        setTimeout(() => {
+          effects.push(new Ring());
+        }, Math.random() * randomInt(150, 2000));
+      }
+      for (i = 0; i < effects.length; i++) {
+        effects[i].Draw();
+      }
+
+      for (j = 0; j < effects.length; j++) {
+        if (effects[j].IsFinished()) {
+          effects.splice(j, 1);
+        }
+      }
+
+      function Ring() {
+        if (reverse) {
+          this.size = 160;
+        } else {
+          this.size = 1;
+        }
+        if (rainbow) {
+          this.color = randomColor();
+        } else {
+          this.color =
+            "hsl(" +
+            inColor +
+            "," +
+            randomInt(60, 100) +
+            "%," +
+            randomInt(30, 60) +
+            "%)";
+        }
+
+        this.Draw = function () {
+          ctx.strokeStyle = this.color;
+          ctx.lineWidth = 10;
+          ctx.beginPath();
+          try {
+            ctx.arc(160, 100, this.size, 0, 2 * Math.PI);
+          } catch {}
+          ctx.stroke();
+          if (reverse) {
+            this.size -= 3;
+          } else {
+            this.size += 3;
+          }
+          // if (this.size > 20 && this.size < 25) {
+          //   effects.push(new Ring());
+          // }
+        };
+
+        this.IsFinished = function () {
+          if (reverse) {
+            if (this.size < 0) {
+              return true;
+            } else {
+              return false;
+            }
+          } else {
+            if (this.size > 350) {
+              return true;
+            } else {
+              return false;
+            }
+          }
+        };
+      }
+    };
+  }
+
+  function DownloadProgressState(w) {
+    this.start = new Date().getTime();
+    this.duration = 100;
+    this.width = w;
+
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      this.Draw();
+    };
+
+    this.Draw = function () {
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, 320, 200);
+      if (downloadProgress_rainbow) {
+        var grad = ctx.createLinearGradient(0, 0, 320, 1);
+        grad.addColorStop(0, "hsl(0,100%,50%)");
+        grad.addColorStop(0.1, "hsl(36,100%,50%)");
+        grad.addColorStop(0.2, "hsl(72,100%,50%)");
+        grad.addColorStop(0.3, "hsl(108,100%,50%)");
+        grad.addColorStop(0.4, "hsl(144,100%,50%)");
+        grad.addColorStop(0.5, "hsl(180,100%,50%)");
+        grad.addColorStop(0.6, "hsl(216,100%,50%)");
+        grad.addColorStop(0.7, "hsl(252,100%,50%)");
+        grad.addColorStop(0.8, "hsl(288,100%,50%)");
+        grad.addColorStop(0.9, "hsl(324,100%,50%)");
+        grad.addColorStop(1, "hsl(360,100%,50%)");
+        ctx.fillStyle = grad;
+      } else {
+        ctx.fillStyle = "hsl(" + downloadProgress_hue + ",100%,50%)";
+      }
+      ctx.fillRect(0, 0, 320 * this.width, 200);
+    };
+  }
+
+  function DownloadInturruptedState() {
+    this.start = new Date().getTime();
+    this.duration = 2000;
+    this.y = 0;
+
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      if (this.y < 200) {
+        this.y += 2;
+      }
+      this.Draw();
+    };
+
+    this.Draw = function () {
+      ctx.fillStyle = "red";
+      ctx.fillRect(0, 0, 320, 200);
+    };
+  }
+
+  function DownloadCompleteState() {
+    this.start = new Date().getTime();
+    this.duration = 2000;
+
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      this.Draw();
+    };
+
+    this.Draw = function () {
+      ctx.fillStyle = "green";
+      ctx.fillRect(0, 0, 320, 200);
+    };
+  }
+
+  function DownloadCreatedState() {
+    this.start = new Date().getTime();
+    this.duration = 2000;
+    this.y = 0;
+
+    this.Process = function () {
+      this.elapsed = new Date().getTime() - this.start;
+      if (this.elapsed > this.duration) {
+        stateMgr.Pop();
+      }
+      if (this.y < 200) {
+        this.y += 2;
+      }
+      this.Draw();
+    };
+
+    this.Draw = function () {
+      ctx.fillStyle = "blue";
+      ctx.fillRect(0, 0, 320, 200);
+    };
+  }
+
+  var iHue;
+
+  function IdleState() {
+    this.Process = function () {
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, 320, 200);
+
+      if (idleEffect == "Screen Ambience") {
+        let lightness = new Int8Array(engine.zone.lightness);
+        let sat = new Int8Array(engine.zone.saturation);
+        let hue = new Int16Array(engine.zone.hue);
+
+        for (var iZone = 0; iZone < 560; iZone++) {
+          ctx.fillStyle =
+            "hsla(" +
+            hue[iZone] +
+            "," +
+            sat[iZone] +
+            "%," +
+            lightness[iZone] +
+            "%, " +
+            keyScrenBrightness / 100 +
+            ")";
+
+          var iRow = Math.floor(iZone / 28);
+          var iCol = iZone % 28;
+          var iWidth = 320 / 28;
+          var iHeight = 200 / 20;
+          var iZx = iCol * iWidth;
+          var iZy = iRow * iHeight;
+
+          ctx.fillRect(iZx, iZy, iWidth, iHeight);
+        }
+      } else if (idleEffect == "Static Color") {
+        ctx.fillStyle = idleEffect_color;
+        ctx.fillRect(0, 0, 320, 200);
+      } else if (idleEffect == "Color Cycle") {
+        if (iHue < 360) {
+          iHue++;
+        } else {
+          iHue = 0;
+        }
+        ctx.fillStyle = "hsl(" + iHue + ",100%,50%)";
+        ctx.fillRect(0, 0, 320, 200);
+      } else if (idleEffect == "Rainbow Wave") {
+        if (iHue < 360) {
+          iHue++;
+        } else {
+          iHue = 0;
+        }
+        for (var iIdx = 0; iIdx < 320; iIdx++) {
+          ctx.fillStyle = "hsl(" + ((iIdx - iHue) % 360) + ", 100%, 50%)";
+          ctx.fillRect(iIdx, 0, 1, 200);
+        }
+      }
+    };
+  }
+
+  function StateHandler() {
+    var stack = [];
+    var state = null;
+
+    var updateState = function () {
+      if (stack.length > 0) {
+        state = stack[stack.length - 1];
+      } else {
+        state = null;
+      }
+    };
+
+    this.Clear = function () {
+      stack = [];
+    };
+
+    this.Push = function (newState) {
+      stack.push(newState);
+      updateState();
+    };
+
+    this.Pop = function () {
+      stack.pop();
+      updateState();
+    };
+
+    this.Process = function () {
+      if (state != null) {
+        state.Process();
+      }
+    };
+  }
+
+  function Meter(count, callback) {
+    this.size = count;
+    this.value = 0;
+    this.diff = 0;
+    this.increased = false;
+    this.decreased = false;
+    var values = [];
+
+    this.setValue = function (updatedValue) {
+      // Add and shift.
+      values.push(updatedValue);
+      if (values.length > this.size) {
+        values.shift();
+      }
+
+      // Exit early if we've got a long-term match.
+      for (var i = 0; i < values.length - 1; i++) {
+        if (values[i] !== values[i + 1]) return;
+      }
+
+      // We got here, so we've got a matching value collection.
+      if (this.value !== values[0]) {
+        //var fromZero = this.value === 0;
+        //var toZero = values[0] === 0;
+        this.diff = Math.abs(this.value - values[0]);
+        this.increased = this.value < values[0];
+        this.decreased = this.value > values[0];
+        this.value = values[0];
+        callback();
+      }
+    };
+  }
+
+  function randomInt(min, max) {
+    return Math.floor(Math.random() * (max - min) + min);
+  }
+
+  function randomFloat(min, max) {
+    return Math.random() * (max - min) + min;
+  }
+
+  function randomColor() {
+    colors = [
+      "#ff0000",
+      "#ffaa00",
+      "#f6ff00",
+      "#00ff00",
+      "#00f2ff",
+      "#0088ff",
+      "#2b00ff",
+      "#bf00ff",
+      "#ff00aa",
+      "#ff006a",
+    ];
+    return colors[Math.floor(Math.random() * colors.length)];
+  }
+  function getPointX(c1, c2, radius, angle) {
+    return c1 + Math.cos(angle) * radius;
+  }
+
+  function getPointY(c1, c2, radius, angle) {
+    return c2 + Math.sin(angle) * radius;
+  }
+
+  function degrees_to_radians(degrees) {
+    var pi = Math.PI;
+    return degrees * (pi / 180);
+  }
+
+  function radians_to_degrees(radians) {
+    var pi = Math.PI;
+    return radians * (180 / pi);
+  }
+  function pol2rect(r, θ) {
+    return [r * Math.cos(θ), r * Math.sin(θ)];
+  }
+</script>

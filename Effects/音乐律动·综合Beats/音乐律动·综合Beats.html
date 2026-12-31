@@ -1,0 +1,717 @@
+<head>
+    <!-- Version 4.0 -->
+    <title>音乐律动·综合Beats</title>
+  
+    <meta description="音频可视化工具，具有多个区域以适应不同的设备.">
+    <meta publisher="Julian Lang，言之">
+    
+    <meta property="totalVolumeBoost" label="强度" type="number" default="50" min="0" max="100"/>
+    <meta property="backgroundCol" label="背景颜色" type="color" default="#000000" min="0" max="360"/>
+    <meta property="staticCol1" label="纯色 1" type="color" default="#00ffff" min="0" max="360"/>
+    <meta property="staticCol2" label="纯色 2" type="color" default="#00ffff" min="0" max="360"/>
+    <meta property="huespeed" label="色调循环速度" type="number" default="20" min="1" max="100"/>
+    <meta property="colorStyle" label="颜色模式" type="combobox" values="Static,HueCycle,HueWave,HueWaveVert,RandomBeat,RandomVolume" default="HueCycle"/> 
+    <meta property="displayStyle" label="频谱风格" type="combobox" values="Bars,ThinBars,ChonkerBars,Smooth,SmoothSimple,Pixel" default="Bars"/>
+    <meta property="freqDisplaySize" label="频率显示的大小" type="number" default="170" min="100" max="199"/>
+    <meta property="volumeBarSmoothing" label="音量条（左）衰减速度" type="number" default="40" min="1" max="100"/>
+    <meta property="volumeRectSmoothing" label="体积矩形（右上）衰减速度" type="number" default="25" min="1" max="100"/>
+    <meta property="baseSensitivity" label="灵敏度" type="number" default="15" min="1" max="45"/>
+    <meta property="baseBarSmoothing" label="音量条（左上）衰减速度" type="number" default="50" min="1" max="100"/>
+    <meta property="baseRectSmoothing" label="基本矩形（左上）衰减速度" type="number" default="40" min="1" max="100"/>
+    <meta property="volumeScaleCenter" label="按音量缩放频率" type="boolean" default="1"/>
+    <meta property="displayLayoutHelper" label="布局助手（按键=暂停）" type="boolean" default="0"/>
+  
+  </head>
+  
+  <body style="margin: 0; padding: 0;">
+    <canvas id="exCanvas" width="320" height="200">
+    </canvas>
+  </body>
+  
+  <script>
+    console.clear();
+  
+    // Get the canvas element from the DOM
+    var c = document.getElementById("exCanvas");
+    var ctx = c.getContext("2d");
+    const width = 320;
+    const height = 200;
+
+    ctx.fillStyle = 'black';
+    ctx.fillRect(0, 0, width, height);
+
+    // ------------------------------------------------------- Helper functions ------------------------------------------------------------------------
+
+    function getRandomInt(max) {
+      return Math.floor(Math.random() * max);
+    }
+  
+    function HexToRgb(hex) {  
+        var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);  
+        var colors = [];  
+        colors[0] = parseInt(result[1], 16);  
+        colors[1] = parseInt(result[2], 16);  
+        colors[2] = parseInt(result[3], 16);
+
+        return colors;
+    }
+
+    /**
+     * Converts an HSL color value to RGB. Conversion formula
+     * adapted from http://en.wikipedia.org/wiki/HSL_color_space.
+     * Assumes h, s, and l are contained in the set [0, 1] and
+     * returns r, g, and b in the set [0, 255].
+     *
+     * @param   Number  h       The hue
+     * @param   Number  s       The saturation
+     * @param   Number  l       The lightness
+     * @return  Array           The RGB representation
+     */
+        
+    function hslToRgb(h, s, l){
+        let r, g, b;
+
+        if(s == 0){
+            r = g = b = l; // achromatic
+        }else{
+            function hue2rgb(p, q, t){
+                if(t < 0) t += 1;
+                if(t > 1) t -= 1;
+                if(t < 1/6) return p + (q - p) * 6 * t;
+                if(t < 1/2) return q;
+                if(t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+                return p;
+            }
+
+            let q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+            let p = 2 * l - q;
+            r = hue2rgb(p, q, h + 1/3);
+            g = hue2rgb(p, q, h);
+            b = hue2rgb(p, q, h - 1/3);
+        }
+
+        return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+    }
+
+    function RGBToHSL(r,g,b) {
+        // Make r, g, and b fractions of 1
+        r /= 255;
+        g /= 255;
+        b /= 255;
+
+        let cmin = Math.min(r,g,b),
+        cmax = Math.max(r,g,b),
+        delta = cmax - cmin,
+        h = 0,
+        s = 0,
+        l = 0;
+
+        if (delta == 0)
+            h = 0;
+        else if (cmax == r)
+            h = ((g - b) / delta) % 6;
+        else if (cmax == g)
+            h = (b - r) / delta + 2;
+        else
+            h = (r - g) / delta + 4;
+
+        h = Math.round(h * 60);
+
+        if (h < 0)
+            h += 360;
+            
+        l = (cmax + cmin) / 2;
+        s = delta == 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+
+        s = +(s * 100).toFixed(1);
+        l = +(l * 100).toFixed(1);
+
+        return [h,s,l];
+    }
+  
+    function rgbToHex(rgb) {
+        return '#' + rgb[0].toString(16).padStart(2, '0') + rgb[1].toString(16).padStart(2, '0') + rgb[2].toString(16).padStart(2, '0');
+    }
+  
+    function blendColors(colorA, colorB, amount) {
+        let rgbA = HexToRgb(colorA);
+        let rgbB = HexToRgb(colorB);
+        const r = Math.round(rgbA[0] + (rgbB[0] - rgbA[0]) * amount);
+        const g = Math.round(rgbA[1] + (rgbB[1] - rgbA[1]) * amount);
+        const b = Math.round(rgbA[2] + (rgbB[2] - rgbA[2]) * amount);
+        return rgbToHex([r,g,b]);
+    }
+
+    // -------------------------------------------------- Necessary Variables -------------------------------------------------------
+    var audioLevel = 0;
+    var audioLevelRect = 0;
+    var baseVolume = 0;
+    var baseVolumeRect = 0;
+    const numbPastBaseVolumes = 10;
+    var pastBaseVolumes = Array(numbPastBaseVolumes).fill(0); // this save the last numbPastBaseVolumes base volumes
+    var prevTimer = performance.now();
+    var displayInterpol = 0;
+    var displayHelperRunning = true;
+
+    // define a rainbow gradient only once here
+    var grad = ctx.createLinearGradient(0, 0, 2*width, 0);
+    for(let i = 0; i < 11; i++) // also add your color stops now since they cannot be changed
+        grad.addColorStop(i/10, rgbToHex(hslToRgb(((2 * i/10 * 360)%360)/360, 1, 0.5)));
+
+    var gradStatic = undefined; // needs access to staticCol1 and 2 so it only can be initialized in update() call
+
+    // ------------------------------------------------- Actual Start of Code --------------------------------------------------------
+
+    function onCanvasTapped(x,y) {
+        displayHelperRunning = !displayHelperRunning;
+    }
+
+    // x should go from 0 to 1
+    // will return a value between 0 and 1
+    function layoutHelperFreqsShape(x) {
+        return Math.exp(-4*x) + x * Math.exp(-8*Math.abs(x-0.6));
+    }
+
+    // Transforms canvas in such a way that gradient is within gradientLimits
+    // automatically performs hue wave too if hue is set
+    // gradientLimits = Array([x1, y1, x2, y2]) Gradient will go from point 1 to point 2
+    function getGradientTransform(gradientLimits, currentHue=0) {
+        const shift = (currentHue*360*4)%360/360;
+        let offset = shift*width;
+
+        //calculate parameters of new transformation matrix
+        let m11 = (gradientLimits[2] - gradientLimits[0])/width;
+        let m21 = (gradientLimits[3] - gradientLimits[1])/width;
+        // m22 = m11, m12 = -m21
+
+        let offset_x = gradientLimits[0] - offset*m11;
+        let offset_y = gradientLimits[1] - offset*m21;
+
+        return new DOMMatrix([m11, m21, -m21, m11, offset_x, offset_y]);
+    }
+
+    // apply the inverse transform to the point (x,y)
+    function inverseTransform(x, y, matrix) {
+        let det = matrix.m11*matrix.m22 - matrix.m12*matrix.m21;
+        return [((x - matrix.e)*matrix.m22 + (y - matrix.f)*matrix.m12)/det, // This is wrong! because Ultralight is wrong .... so yeah .. fuck Ultralight
+            ((x - matrix.e)*matrix.m21 + (y - matrix.f)*matrix.m11)/det];
+    }
+
+    // brightness: from 0 to 1. 0 = background color, 1 = full saturation
+    // rectLimits = Array([x, y, w, h])
+    // gradientLimits = Array([x1, y1, x2, y2]) Gradient will go from point 1 to point 2
+    const StaticSplitMode = {
+    Horizontal: "1",
+    Vertical: "2",
+    Static1: "3",
+    Static2: "4",
+    Gradient: "5",
+    Undef: "0"
+    };
+    function drawRect(hue, rectLimits, gradientLimits, brightness = 1, staticSplitMode = StaticSplitMode.Horizontal) {
+        
+        switch (colorStyle) {
+            case "Static":
+                switch (staticSplitMode)
+                {
+                    case StaticSplitMode.Horizontal:
+                        ctx.fillStyle = blendColors(backgroundCol, staticCol1, brightness);
+                        ctx.fillRect(rectLimits[0], rectLimits[1], rectLimits[2]/2, rectLimits[3]);
+                        ctx.fillStyle = blendColors(backgroundCol, staticCol2, brightness);
+                        ctx.fillRect(rectLimits[0] + rectLimits[2]/2, rectLimits[1], rectLimits[2]/2, rectLimits[3]);
+                        break;
+                    case StaticSplitMode.Vertical:
+                        ctx.fillStyle = blendColors(backgroundCol, staticCol1, brightness);
+                        ctx.fillRect(rectLimits[0], rectLimits[1], rectLimits[2], rectLimits[3]/2);
+                        ctx.fillStyle = blendColors(backgroundCol, staticCol2, brightness);
+                        ctx.fillRect(rectLimits[0], rectLimits[1] + rectLimits[3]/2, rectLimits[2], rectLimits[3]/2);
+                        break;
+                    case StaticSplitMode.Static1:
+                        ctx.fillStyle = blendColors(backgroundCol, staticCol1, brightness);
+                        ctx.fillRect(rectLimits[0], rectLimits[1], rectLimits[2], rectLimits[3]);
+                        break;
+                    case StaticSplitMode.Static2:
+                        ctx.fillStyle = blendColors(backgroundCol, staticCol2, brightness);
+                        ctx.fillRect(rectLimits[0], rectLimits[1], rectLimits[2], rectLimits[3]);
+                        break;
+                    case StaticSplitMode.Gradient:
+                        {
+                            let prevTrans = ctx.getTransform();
+                            let gradMat = getGradientTransform(gradientLimits, hue);
+                            ctx.setTransform(gradMat);
+
+                            // apply inverse transformation to preserve Rectangle x,y,w,h
+                            let transformed_rect = [inverseTransform(rectLimits[0], rectLimits[1],                                 gradMat),
+                                                    inverseTransform(rectLimits[0] + rectLimits[2], rectLimits[1],                 gradMat),
+                                                    inverseTransform(rectLimits[0] + rectLimits[2], rectLimits[1] + rectLimits[3], gradMat),
+                                                    inverseTransform(rectLimits[0],                 rectLimits[1] + rectLimits[3], gradMat)];
+                            
+                            // avoid the crash that happens when drawing too small shapes in linear gradient
+                            if((transformed_rect[0][0] - transformed_rect[1][0])**2 + (transformed_rect[0][1] - transformed_rect[1][1])**2 < 1) {
+                                ctx.setTransform(prevTrans);
+                                break;
+                            }
+                            if((transformed_rect[0][0] - transformed_rect[3][0])**2 + (transformed_rect[0][1] - transformed_rect[3][1])**2 < 1) {
+                                ctx.setTransform(prevTrans);
+                                break;
+                            }
+
+                            ctx.fillStyle = gradStatic;
+                            ctx.globalAlpha = brightness;
+                            // draw rect manually to make rotated gradients possible
+                            ctx.beginPath();
+                            ctx.moveTo(transformed_rect[0][0], transformed_rect[0][1]);
+                            ctx.lineTo(transformed_rect[1][0], transformed_rect[1][1]);
+                            ctx.lineTo(transformed_rect[2][0], transformed_rect[2][1]);
+                            ctx.lineTo(transformed_rect[3][0], transformed_rect[3][1]);
+                            ctx.closePath();
+                            ctx.fill();
+
+                            //revert settings
+                            ctx.setTransform(prevTrans);
+                            ctx.globalAlpha = 1;
+                        }
+                        break;
+                } // switch mode
+
+                break; // "Static"
+            
+            case "HueCycle":
+                ctx.fillStyle = blendColors(backgroundCol, rgbToHex(hslToRgb(hue, 1, 0.5)), brightness);
+                ctx.fillRect(rectLimits[0], rectLimits[1], rectLimits[2], rectLimits[3]);
+                break;
+            
+            case "HueWave":
+            case "HueWaveVert":
+                {
+                    let prevTrans = ctx.getTransform();
+                    let gradMat = getGradientTransform(gradientLimits, hue);
+
+                    // apply inverse transformation to preserve Rectangle x,y,w,h
+                    let transformed_rect = [inverseTransform(rectLimits[0],                 rectLimits[1],                 gradMat),
+                                            inverseTransform(rectLimits[0] + rectLimits[2], rectLimits[1],                 gradMat),
+                                            inverseTransform(rectLimits[0] + rectLimits[2], rectLimits[1] + rectLimits[3], gradMat),
+                                            inverseTransform(rectLimits[0],                 rectLimits[1] + rectLimits[3], gradMat)];
+                    
+                    // avoid the crash that happens when drawing too small shapes in linear gradient
+                    if((transformed_rect[0][0] - transformed_rect[1][0])**2 + (transformed_rect[0][1] - transformed_rect[1][1])**2 < 1) {
+                        break;
+                    }
+                    if((transformed_rect[0][0] - transformed_rect[3][0])**2 + (transformed_rect[0][1] - transformed_rect[3][1])**2 < 1) {
+                        break;
+                    }
+
+                    ctx.setTransform(gradMat);
+
+                    ctx.fillStyle = grad;
+                    ctx.globalAlpha = brightness;
+                    // draw rect manually to make rotated gradients possible
+                    ctx.beginPath();
+                    ctx.moveTo(transformed_rect[0][0], transformed_rect[0][1]);
+                    ctx.lineTo(transformed_rect[1][0], transformed_rect[1][1]);
+                    ctx.lineTo(transformed_rect[2][0], transformed_rect[2][1]);
+                    ctx.lineTo(transformed_rect[3][0], transformed_rect[3][1]);
+                    ctx.closePath();
+                    ctx.fill();
+                    
+                    //revert settings
+                    ctx.setTransform(prevTrans);
+                    ctx.globalAlpha = 1;
+                }
+                break;
+            
+            case "RandomBeat":
+            case "RandomVolume":
+                
+                if (typeof drawRect.updateRandom == 'undefined')
+                    drawRect.updateRandom = 2; // 2 = needs update, 1 = waiting for volume to go below threshold, 0 = volume went below threshold
+
+                if (typeof drawRect.colorRandom == 'undefined')
+                    drawRect.colorRandom = getRandomInt(360)/360;
+                
+                if ((colorStyle == "RandomBeat" && 0.6 > baseVolume) ||
+                    (colorStyle == "RandomVolume" && 0.5 > audioLevel)) {
+                    
+                    if (drawRect.updateRandom === 1)
+                        drawRect.updateRandom = 0;
+                }
+                
+                if ((colorStyle == "RandomBeat" && 0.85 < baseVolume) ||
+                    (colorStyle == "RandomVolume" && 0.65 < audioLevel)) {
+                    
+                    if (drawRect.updateRandom === 0)
+                        drawRect.updateRandom = 2;
+                }
+
+                if (drawRect.updateRandom === 2) {
+                    let newCol = drawRect.colorRandom;
+                    while(Math.abs(newCol - drawRect.colorRandom) < 0.1)
+                        newCol = getRandomInt(360)/360;
+                    drawRect.colorRandom = newCol;
+                    drawRect.updateRandom = 1;
+                }
+
+                ctx.fillStyle = blendColors(backgroundCol, rgbToHex(hslToRgb(drawRect.colorRandom, 1, 0.5)), brightness);
+                ctx.fillRect(rectLimits[0], rectLimits[1], rectLimits[2], rectLimits[3]);
+                break;
+            
+            default:
+                console.log("Non valid colorStyle input: " + colorStyle);
+        }
+    }
+
+    function getDecay(elapsedT, smoothing) {
+        return Math.exp(-elapsedT*smoothing/30);
+    }
+
+    // ------------------------------------------------------------------ Main Loop ---------------------------------------------------------------
+
+    function update(){
+
+        // initiate/update staticGradient here
+        if(gradStatic == undefined || update.staticCol1Old !== staticCol1 || update.staticCol2Old !== staticCol2)
+        {
+            update.staticCol1Old = staticCol1;
+            update.staticCol2Old = staticCol2;
+
+            gradStatic = ctx.createLinearGradient(0, 0, 2*width, 0);
+            gradStatic.addColorStop(0, staticCol1);
+            gradStatic.addColorStop(0.25, staticCol2);
+            gradStatic.addColorStop(0.5, staticCol1);
+            gradStatic.addColorStop(0.75, staticCol2);
+            gradStatic.addColorStop(1, staticCol1);
+        }
+
+        var elapsedTime = (performance.now() - prevTimer)/1000; // in seconds
+        prevTimer = performance.now();
+        
+        // get current frequency layout in audio
+        let freqs = engine.audio.freq;
+        if(freqs == 'undefined' || freqs == null || !freqs || freqs.byteLength != 200) {
+            console.log("freqs: " + freqs);
+            window.requestAnimationFrame(update);
+            return;
+        }
+        let freqView = new DataView(freqs);
+  
+        // set up center view variables
+        var usedFreqSector = 50; // frequencies from engine.audio.freq seem to go up to 10k Hz. Which is awesome for music but the higher modes are washing out the visuals so we stick to base frequencies.
+        let selectedFreqs = Array(usedFreqSector);
+
+        // set up Base detection variabgles
+        const baseFreqThreshold = 2;
+        const baseMaximumMin = baseSensitivity/100; // for improving base detection
+        const baseMinimumMax = 1-baseMaximumMin; // for improving base detection
+        
+        // ----------------------------------- calculate Current Audio and Base Levels --------------------------------------------
+
+        // exponential decay of volume dispalys
+        audioLevel *= getDecay(elapsedTime, volumeBarSmoothing);
+        audioLevelRect *= getDecay(elapsedTime, volumeRectSmoothing);
+        baseVolume *= getDecay(elapsedTime*2, baseBarSmoothing);
+        baseVolumeRect *= getDecay(elapsedTime*2, baseRectSmoothing);
+        
+        if(!engine.audio.level || engine.audio.Level == 'undefined') {
+            console.log("engine auido" + engine.audio.level);
+            window.requestAnimationFrame(update);
+            return;
+        }
+
+        // general Volume Boost applied to everything volume related
+        var generalBoost = Math.pow(6, totalVolumeBoost/20 - 2.5);
+
+        // revert calculation from deziBell to linear scale for better visual. *3 as most values returned are between 0.01 and 0.3
+        let currentAudioLevel = 4/5*3*Math.pow(10, engine.audio.level/10)*generalBoost;
+        if(currentAudioLevel > audioLevel) {
+            audioLevel = currentAudioLevel;
+        }
+        if(currentAudioLevel > audioLevelRect) {
+            audioLevelRect = currentAudioLevel;
+        }
+  
+        // sanity checks
+        if (audioLevel > 1) {
+            audioLevel = 1;
+        }
+        if (audioLevelRect > 1) {
+            audioLevelRect = 1;
+        }
+  
+        const freqFilter = 6;
+        let currentBaseVolume = 0;
+        // only use the frequencies up to usedFreqSector
+        for(let i = 0; i < usedFreqSector; i++) {
+
+            if(i < baseFreqThreshold) {
+                currentBaseVolume += (1 - Math.exp(-freqFilter*freqView.getUint8(i)/255))/baseFreqThreshold; // add all the base freqs up, normalised to 0-1
+            }
+  
+            // simple exponential noise filter applied
+            selectedFreqs[i] = (1 - Math.exp(-freqFilter*freqView.getUint8(i)/255)); // returns value between 0 and 1 for default boost.
+
+            if(volumeScaleCenter) {
+               selectedFreqs[i] *= audioLevel; //already implicitly contains generalVolumeBoost
+            }
+  
+            if(selectedFreqs[i] > 1) {
+                selectedFreqs[i] = 1;
+            }
+
+            // remove the weird 0 audio noise
+            if(currentAudioLevel*height < 0.005) {
+                selectedFreqs[i] = 0;
+                currentBaseVolume = 0;
+            }
+        }
+
+        // rescale currentBaseVolume to account for changes in minimum and maximum loudness
+        pastBaseVolumes.shift();
+        pastBaseVolumes[numbPastBaseVolumes-1] = currentBaseVolume;
+
+        let baseMin = Math.min(...pastBaseVolumes);
+        if (baseMin > baseMaximumMin) {
+            baseMin = baseMaximumMin;
+        }
+        let baseMax = Math.max(...pastBaseVolumes);
+        if (baseMax < baseMinimumMax) {
+            baseMax = baseMinimumMax;
+        }
+        currentBaseVolume = (currentBaseVolume - baseMin)/(baseMax - baseMin);
+
+        if (currentBaseVolume > baseVolume)
+            baseVolume = currentBaseVolume;
+        
+        if (currentBaseVolume > baseVolumeRect)
+            baseVolumeRect = currentBaseVolume;
+
+        // ------------------------------ layout definitions --------------------------------------
+  
+        const leftBarThickness = 320 - freqDisplaySize/200*320; // in pixels
+        const topBarThickness = 200 - freqDisplaySize;
+        const wraithPrismSection = 30;
+        const fanDisplaySize = topBarThickness;
+        const volumeRect = 40;
+        const baseRectSection = 40;
+        const remainingSpace = width - leftBarThickness - wraithPrismSection - fanDisplaySize - volumeRect - baseRectSection;
+  
+        ctx.fillStyle = backgroundCol;
+        ctx.fillRect(0, 0, width, height);
+  
+        // -----------------------------------------------------  draw everything  ---------------------------------------------------------------------
+        
+        var hueshift = ((performance.now()*huespeed/200)%1000)/1000;
+        
+        // ------------------------------------- layout Helper ------------------------------------
+        if(displayLayoutHelper) {
+            if (displayHelperRunning)
+                displayInterpol += elapsedTime/10;
+            if (displayInterpol > 1)
+                displayInterpol = ((displayInterpol*1000)%1000)/1000;
+            
+            let effectSize1 = Math.abs(2*displayInterpol - 1);
+            let effectSize2 = 1 - effectSize1;
+
+            audioLevel = effectSize1;
+            audioLevelRect = effectSize1;
+            baseVolume = effectSize2;
+            baseVolumeRect = effectSize2;
+
+            for (let i = 0; i < usedFreqSector; i++) {
+                selectedFreqs[i] = effectSize1*layoutHelperFreqsShape(i/(usedFreqSector-1));
+            }
+        }
+
+        // ---------------------------------------------------------- draw center bars  --------------------------------------------------------------
+        
+        const freqCenter = [(width + leftBarThickness)/2, (topBarThickness + height)/2]; 
+        const freqDims = [width - leftBarThickness, height - topBarThickness];
+
+        var limitsL = [leftBarThickness, 0, freqCenter[0], 0];
+        var limitsR = [width, 0, freqCenter[0], 0];
+        if (colorStyle === "HueWaveVert")
+            limitsL = limitsR = [0, topBarThickness, 0, height];
+        
+        let smoothMat = new DOMMatrix([1,0,0,1,0,0]); // only used if smooth is used
+        var smoothPath = null; // only used if smooth is used
+        if (displayStyle === "Smooth" || displayStyle === "SmoothSimple")
+        {
+            if (colorStyle === "HueWaveVert") {
+                smoothMat = getGradientTransform([0, topBarThickness, 0, freqCenter[1]], hueshift);
+                ctx.setTransform(smoothMat);
+            }
+            else if (colorStyle === "HueWave" || colorStyle === "Static") {
+                smoothMat = getGradientTransform([width, 0, freqCenter[0], 0], hueshift);
+                ctx.setTransform(smoothMat);
+            }
+        }
+        const barWidth = 0.5*freqDims[0]/usedFreqSector;
+        for(let i = 0; i < usedFreqSector; i++) {
+  
+            if (displayStyle === "Bars" || displayStyle === "ThinBars" || displayStyle === "ChonkerBars") {
+                let thickness = 1;
+                if (displayStyle === "Bars")
+                    thickness = 2;
+                if (displayStyle === "ChonkerBars")
+                    thickness = 5;
+
+                drawRect(hueshift,
+                    [freqCenter[0] + barWidth * (i-1), freqCenter[1] - selectedFreqs[i]*freqDims[1]/2, barWidth*thickness, selectedFreqs[i]*freqDims[1]],
+                    limitsR, 1, StaticSplitMode.Gradient);
+                
+                drawRect(hueshift,
+                    [freqCenter[0] - barWidth * (i+1), freqCenter[1] - selectedFreqs[i]*freqDims[1]/2, barWidth*thickness, selectedFreqs[i]*freqDims[1]],
+                    limitsL, 1, StaticSplitMode.Gradient);
+            
+            } else if (displayStyle === "Pixel") {
+                let lineHeight = 3;
+
+                drawRect(hueshift,
+                    [freqCenter[0] + barWidth * (i-1), freqCenter[1] - selectedFreqs[i]*freqDims[1]/2, barWidth*1.5, lineHeight],
+                    limitsR, 1, StaticSplitMode.Gradient);
+                drawRect(hueshift,
+                    [freqCenter[0] + barWidth * (i-1), freqCenter[1] + selectedFreqs[i]*freqDims[1]/2, barWidth*1.5, lineHeight],
+                    limitsR, 1, StaticSplitMode.Gradient);
+                
+                drawRect(hueshift,
+                    [freqCenter[0] - barWidth * (i+1), freqCenter[1] - selectedFreqs[i]*freqDims[1]/2, barWidth*1.5, lineHeight],
+                    limitsL, 1, StaticSplitMode.Gradient);
+                drawRect(hueshift,
+                    [freqCenter[0] - barWidth * (i+1), freqCenter[1] + selectedFreqs[i]*freqDims[1]/2, barWidth*1.5, lineHeight],
+                    limitsL, 1, StaticSplitMode.Gradient);
+
+            } else if (displayStyle === "Smooth" || displayStyle === "SmoothSimple") {
+                const blendFixOffset = 0.5;
+                if (i === 0) {
+                    smoothPath = new Path2D();
+                    let pos = inverseTransform(freqCenter[0] - blendFixOffset, freqCenter[1] - selectedFreqs[0]*freqDims[1]/2, smoothMat);
+                    smoothPath.moveTo(pos[0], pos[1]);
+                    pos = inverseTransform(freqCenter[0] + barWidth, freqCenter[1] - selectedFreqs[1]*freqDims[1]/2, smoothMat);
+                    smoothPath.lineTo(pos[0], pos[1]);
+                    
+                } else if(i === usedFreqSector - 1) {
+                    let pos = inverseTransform(width, freqCenter[1] + blendFixOffset, smoothMat);
+                    smoothPath.lineTo(pos[0], pos[1]);
+                    pos = inverseTransform(freqCenter[0] - blendFixOffset, freqCenter[1] + blendFixOffset, smoothMat);
+                    smoothPath.lineTo(pos[0], pos[1]);
+                    smoothPath.closePath();
+                    
+                } else {
+                    if(displayStyle === "Smooth" || i%3 === 0) {
+                        let pos = inverseTransform(freqCenter[0] + (i+1)*barWidth, freqCenter[1] - selectedFreqs[i+1]*freqDims[1]/2, smoothMat);
+                        smoothPath.lineTo(pos[0], pos[1]);
+                    }
+                }
+            }
+        }
+        
+        if (displayStyle === "Smooth" || displayStyle === "SmoothSimple") {
+            ctx.lineJoin = "round";
+            if(colorStyle === "HueWave" || colorStyle === "HueWaveVert")
+                ctx.fillStyle = grad;
+            else if(colorStyle === "Static")
+                ctx.fillStyle = gradStatic;
+            else
+                drawRect(hueshift, [0,0,0,0], [0,0,0,0], 1);
+            ctx.fill(smoothPath);
+            
+            ctx.setTransform(1,0,0,1,0,0);
+            ctx.scale(1,-1);
+            ctx.translate(0, -height - topBarThickness);
+            ctx.transform(smoothMat.a, smoothMat.b, smoothMat.c, smoothMat.d, smoothMat.e, smoothMat.f);
+            ctx.fill(smoothPath);
+            
+            ctx.setTransform(1,0,0,1,0,0);
+            ctx.scale(-1,1);
+            ctx.translate(-width - leftBarThickness, 0);
+            ctx.transform(smoothMat.a, smoothMat.b, smoothMat.c, smoothMat.d, smoothMat.e, smoothMat.f);
+            ctx.fill(smoothPath);
+
+            ctx.setTransform(1,0,0,1,0,0);
+            ctx.scale(-1,-1);
+            ctx.translate(-width - leftBarThickness, -height - topBarThickness);
+            ctx.transform(smoothMat.a, smoothMat.b, smoothMat.c, smoothMat.d, smoothMat.e, smoothMat.f);
+            ctx.fill(smoothPath);
+
+            ctx.setTransform(1,0,0,1,0,0);
+            ctx.lineJoin = "miter";
+        }
+        
+        // ------------------------------------------------------- draw fan circular display ------------------------------------------------
+
+        if(colorStyle === "HueWave" || colorStyle === "HueWaveVert" || colorStyle === "Static")
+        {
+            if(colorStyle === "Static")
+                ctx.fillStyle = gradStatic;
+            else
+                ctx.fillStyle = grad;
+            
+            ctx.save();
+            
+            const gradRes = 50;
+            for(let i = 0; i/gradRes < ((audioLevel < 1/gradRes) ? 0 : audioLevel); i++)
+            {
+                const centerX = width - wraithPrismSection - fanDisplaySize/2;
+                const centerY = fanDisplaySize/2;
+                const rotX = Math.sin(-Math.PI*2*i/gradRes);
+                const rotY = Math.cos(-Math.PI*2*i/gradRes);
+
+                const offset = Math.PI*i/gradRes*fanDisplaySize + hueshift*Math.PI*fanDisplaySize;
+
+                let fanMat = getGradientTransform([centerX - offset*rotX, centerY - offset*rotY, centerX + (Math.PI*fanDisplaySize - offset)*rotX, centerY + (Math.PI*fanDisplaySize - offset)*rotY]);
+                ctx.setTransform(fanMat);
+
+                let pos = inverseTransform(centerX, centerY, fanMat);
+
+                let fanPath = new Path2D();
+                fanPath.moveTo(pos[0], pos[1]);
+
+                let fanRadius = inverseTransform(width - wraithPrismSection - 1, fanDisplaySize/2, fanMat);
+                let rad = Math.sqrt((fanRadius[0] - pos[0])**2 + (fanRadius[1] - pos[1])**2);
+
+                fanPath.ellipse(pos[0], pos[1], rad, rad, 0, -0.05, Math.PI*2/gradRes + 0.05);
+                ctx.fill(fanPath);
+                
+            }
+            ctx.restore();
+        }
+        else
+        {
+            drawRect(hueshift, [0,0,0,0], [0,0,0,0], 1);
+        
+            let circVol = new Path2D();
+            circVol.moveTo(width - wraithPrismSection - fanDisplaySize/2, fanDisplaySize/2);
+            circVol.ellipse(width - wraithPrismSection - fanDisplaySize/2, fanDisplaySize/2, fanDisplaySize/2, fanDisplaySize/2, 0, Math.PI/2, Math.PI/2 + 2*Math.PI*audioLevel);
+            ctx.fill(circVol);
+        }
+        
+
+        // -------------------------- border elements ----------------------------------------------
+
+        // left volume display
+        drawRect(hueshift, [0, (1 - audioLevel)*height, leftBarThickness, audioLevel*height], [0, 0, 0, height]);
+        
+        // top and bottom of wraith prism part (only ring should feel the beat^^)
+        drawRect(hueshift, [width-wraithPrismSection, 0, wraithPrismSection, topBarThickness/3], [width, 0, width-wraithPrismSection, 0]);
+        drawRect(hueshift, [width-wraithPrismSection, 2*topBarThickness/3, wraithPrismSection, topBarThickness/3], [width, 0, width-wraithPrismSection, 0]);
+        
+        // print base detection bar
+        if(topBarThickness < remainingSpace) {
+            drawRect(hueshift, [leftBarThickness, 0, remainingSpace*baseVolume, topBarThickness], [leftBarThickness + remainingSpace, 0, leftBarThickness, 0], 1, StaticSplitMode.Vertical);
+        } else {
+            drawRect(hueshift, [leftBarThickness, topBarThickness*(1-baseVolume), remainingSpace, baseVolume*topBarThickness], [0, topBarThickness, 0, 0]);
+        }
+          
+        // display volumeRect
+        drawRect(hueshift, [width-wraithPrismSection-fanDisplaySize-volumeRect, 0, volumeRect, topBarThickness], [width-wraithPrismSection-fanDisplaySize, 0, width-wraithPrismSection-fanDisplaySize-volumeRect, 0], audioLevelRect);
+        
+        // base rect
+        drawRect(hueshift, [leftBarThickness + remainingSpace, 0, baseRectSection, topBarThickness], [leftBarThickness + remainingSpace + baseRectSection, 0, leftBarThickness + remainingSpace, 0], baseVolumeRect);
+
+        // middle part of wraith prism section for the ring; use same smoothing as on volume base rect to have more contrast
+        drawRect(hueshift, [width-wraithPrismSection, topBarThickness/3, wraithPrismSection, topBarThickness/3], [width, 0, width - wraithPrismSection, 0], baseVolumeRect);
+        
+        window.requestAnimationFrame(update);
+    }
+  
+    window.requestAnimationFrame(update);
+  </script>

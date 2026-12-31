@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+	<title>Patrolling</title>
+	<meta description="Patrolling is a dynamic and immersive lighting effect that mimics the movement of a sentinel scanning its territory. The lights flow smoothly across your setup, creating a sense of motion and vigilance, as if a guardian is constantly on the move.">
+	<meta publisher="I'm Not MentaL">
+	<meta property="bg_color" label="Background Color" type="color" default="#000000" min="0" max="360" />
+	<meta property="fg_color" label="Patrol Color" type="color" default="#FF0000" min="0" max="360" />
+	<meta property="speed" label="Speed" type="number" default="1" min="1" max="10" />
+	<meta property="light_width" label="Width" type="number" default="50" min="10" max="160" />
+	<meta property="intensity" label="Strobe Intensity" type="number" default="1" min="10" max="150" />
+	<meta property="enable_flash" label="Flash" type="boolean" default="0" />
+
+	<script src="https://code.jquery.com/jquery-3.7.1.min.js"
+		integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+</head>
+
+<body style="margin: 0; padding: 0;">
+	<canvas id="canvas" class="moving-objects" width="320" height="200"></canvas>
+</body>
+
+<script type="text/javascript">
+	var ctx = $('#canvas')[0].getContext('2d'), x = 0, size = 200, dir = 1, last = performance.now(), flash = false;
+	var width = 320, height = 200;
+
+	function update(timestamp) {
+		bounce();
+
+		ctx.clearRect(0, 0, width, height);
+		ctx.fillStyle = bg_color;
+		ctx.rect(0, 0, width, height);
+		ctx.fill();
+
+		if (flash && enable_flash) {
+			ctx.fillStyle = fg_color;
+			ctx.rect(0, 0, width, height);
+			ctx.fill();
+		}
+
+		ctx.beginPath();
+		let noww = (performance.now() / (intensity - 152));
+		if (parseInt(noww) % 2 === 0) {ctx.fillStyle = fg_color;} else {ctx.fillStyle = bg_color;}
+
+		ctx.rect(x, height / 2 - size / 2, light_width, size);
+		ctx.fill();
+
+		x += dir * (timestamp - last) / (speed - 11);
+		last = timestamp;
+		window.requestAnimationFrame(update);
+	}
+
+	function bounce() {
+		if (x + light_width > width) { // if right edge passes the widtth of the canvas, change the dir
+			dir *= -1;;
+			x = width - light_width; // move the box outside of the wall (boundary)
+		} else if (x < 0) {
+			dir *= -1;
+			x = 0;
+		}
+
+		flash = x + light_width >= (width - 10) || x <= 10;	
+	}
+
+	window.requestAnimationFrame(update);
+</script>
+
+</html>

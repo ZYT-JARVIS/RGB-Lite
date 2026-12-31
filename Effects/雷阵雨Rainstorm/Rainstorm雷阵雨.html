@@ -1,0 +1,428 @@
+<head>
+  <title>Rainstorm</title>
+  <meta
+    description="The storm is coming. This effect features a field of raindrops interspersed with lightning bolts."
+  />
+  <meta publisher="SignalRGB" />
+  <meta
+    property="bgColor"
+    label="Background Color"
+    type="color"
+    min="0"
+    max="360"
+    default="#002435"
+  />
+  <meta property="rainColorMode" label="Rain Color Mode" tooltip="Changes color pattern" type="combobox" values="Beach,Contemporary,Cottagecore,Custom,Kawaii,Mondrian,Ocean,Outrun,Rainbow,Retro,Space,Summer,Vaporwave" default="Custom" />
+  <meta
+    property="enableCycle"
+    label="Rain Color Cycle"
+    type="boolean"
+    default="0"
+  />
+  <meta
+    property="cycleSpeed"
+    label="Color Cycle Speed"
+    type="number"
+    default="50"
+    min="0"
+    max="100"
+  />
+  <meta
+    property="rainColor1"
+    label="Raindrop Color 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#00fbff"
+  />
+  <meta
+    property="rainColor2"
+    label="Raindrop Color 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#008cff"
+  />
+  <meta
+    property="speed"
+    label="Drop Speed"
+    type="number"
+    default="50"
+    min="0"
+    max="100"
+  />
+  <meta
+    property="accel"
+    label="Drop Acceleration"
+    type="number"
+    default="25"
+    min="0"
+    max="100"
+  />
+  <meta
+  property="enableLightning"
+  label="Enable lightning"
+  type="boolean"
+  default="1"
+  />
+  <meta
+    property="lightColor"
+    label="Lightning Color"
+    type="color"
+    min="0"
+    max="360"
+    default="#FFFF00"
+  />
+  <meta
+    property="enableThunder"
+    label="Enable Flash"
+    type="boolean"
+    default="1"
+  />
+  <meta property="lightningFrequency" label="Lightning frequency" type="number" default="15" min="1" max="100" />
+
+  <meta
+    property="lightningThickness"
+    label="Lightning bolt width"
+    type="number"
+    default="10"
+    min="1"
+    max="20"
+  />
+  <meta
+    property="rainSize"
+    label="Raindrop Size"
+    type="number"
+    default="10"
+    min="1"
+    max="40"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  //engine·zone
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+
+  var width = 320;
+  var height = 200;
+
+  var i = 1;
+  var lightningThickness;
+  var enableThunder;
+
+  var thunderCounter = 1;
+
+  var drops = [];
+
+  var bolts = [];
+
+  var flashes = [];
+
+  var beachColor = [[203, 68, 84], [186, 94, 44], [180, 81, 73], [45, 47, 44], [28, 67, 85], [151, 94, 75]];
+  var retroColor = [[349, 100, 46], [41, 100, 55], [58, 100, 30], [199, 36, 46], [221, 100, 19], [3, 100, 36]];
+  var rainbowColor = [[0, 100, 50], [35, 100, 50], [60, 100, 50], [120, 100, 50], [220, 100, 50], [270, 100, 50]];
+  var spaceColor = [[293, 84, 90], [271, 71, 36], [280, 81, 18], [269, 70, 26], [230, 42, 41], [218, 100, 47]];
+  var mondrianColor = [[60, 100, 50], [60, 100, 50], [270, 100, 100], [220, 100, 50], [0, 100, 50], [35, 100, 100]];
+  var vaporwaveColor = [[271, 89, 64], [242, 80, 75], [185, 41, 57], [298, 100, 71], [299, 93, 78], [49, 85, 65]]
+  var outrunColor = [[286, 46, 22], [340, 67, 59], [49, 78, 62], [30, 78, 56], [227, 51, 56], [224, 77, 70]];
+  var kawaiiColor = [[183, 100, 87], [171, 100, 94], [316, 100, 93], [203, 100, 85], [274, 100, 89], [0, 100, 100]];
+  var oceanColor = [[193, 44, 17], [195, 31, 52], [194, 42, 30], [197, 45, 45], [193, 40, 70], [190, 50, 90]];
+  var cottagecoreColor = [[276, 16, 37], [35, 54, 56], [61, 35, 37], [105, 11, 37],[28, 40, 49], [40, 92, 85]];
+  var summerColor = [[280, 16, 25], [10, 79, 64], [19, 84, 75], [60, 75, 68], [350, 38, 64], [265, 19, 44]];
+  var contemporaryColor = [[210, 76, 23], [43, 100, 50], [195, 57, 53], [9, 82, 57], [22, 81, 78], [178, 45, 53]];
+
+  var globalColorArr = beachColor;
+  var globalCycle = 0;
+
+  //Color Pallete
+  var bgColor;
+
+  function dropColor1(a) {
+    var rgbResult = hexToRgb(rainColor1);
+    return (
+      "rgba(" +
+      rgbResult.r + globalCycle +
+      ", " +
+      rgbResult.g +
+      ", " +
+      rgbResult.b +
+      "," +
+      a +
+      ")"
+    );
+  }
+
+  function dropColor2(a) {
+    var rgbResult = hexToRgb(rainColor2);
+    return (
+      "rgba(" +
+      rgbResult.r + globalCycle +
+      ", " +
+      rgbResult.g +
+      ", " +
+      rgbResult.b +
+      "," +
+      a +
+      ")"
+    );
+  }
+
+  //End Color Pallete
+
+  if (!enableThunder) {
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  function update() {
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, width, height);
+
+    if(enableCycle){
+      globalCycle < 360 ? globalCycle += cycleSpeed / 50 : globalCycle = 0;
+    } else {
+      globalCycle = 0;
+    }
+
+    switch(rainColorMode){
+        case "Custom":
+          globalColorArr = []
+          break;
+        case "Beach":
+          globalColorArr = beachColor
+          break;
+        case "Retro":
+          globalColorArr = retroColor
+          break;
+        case "Rainbow":
+          globalColorArr = rainbowColor
+          break;
+        case "Space":
+          globalColorArr = spaceColor
+          break;
+        case "Mondrian":
+          globalColorArr = mondrianColor
+          break;
+        case "Vaporwave":
+          globalColorArr = vaporwaveColor
+          break;
+        case "Outrun":
+          globalColorArr = outrunColor
+          break;
+        case "Kawaii":
+          globalColorArr = kawaiiColor
+          break;
+        case "Ocean":
+          globalColorArr = oceanColor
+          break;
+        case "Cottagecore":
+          globalColorArr = cottagecoreColor
+          break;
+        case "Summer":
+          globalColorArr = summerColor
+          break;
+        case "Contemporary":
+          globalColorArr = contemporaryColor
+          break;
+        }
+
+    if (drops.length < 200) {
+      var rnd = Math.floor(Math.random() * 100);
+      var bAddNew = Math.floor(Math.random() * 4) === 3;
+      if (bAddNew) {
+        drops.push(new Raindrop());
+      }
+    }
+
+    for (i = 0; i < drops.length; i++) {
+      drops[i].Draw();
+    }
+
+    for (j = 0; j < drops.length; j++) {
+      if (drops[j].IsFinished()) {
+        drops.splice(j, 1);
+      }
+    }
+
+    if (enableLightning) {
+      if (bolts.length < 2) {
+        if (Math.random() > 0.9+((100-lightningFrequency)/1000)) {
+          bolts.push(new lightning(3));
+          if (flashes.length < 1) {
+            flashes.push(new lightFlash());
+          }
+        }
+      }
+
+      for (i = 0; i < bolts.length; i++) {
+        bolts[i].draw();
+      }
+
+      for (k = 0; k < bolts.length; k++) {
+        if (bolts[k].elapsed >200) {
+          bolts.splice(k, 1);
+        }
+      }
+    }
+
+    if (enableThunder) {
+
+      for (i = 0; i < flashes.length; i++) {
+        flashes[i].draw();
+      }
+
+      for (l = 0; l < flashes.length; l++) {
+        if (flashes[l].lifetime <=0) {
+          flashes.splice(l, 1);
+        }
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  function hexToRgb(hex) {
+    var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    return result
+      ? {
+          r: parseInt(result[1], 16),
+          g: parseInt(result[2], 16),
+          b: parseInt(result[3], 16),
+        }
+      : null;
+  }
+
+  window.requestAnimationFrame(update);
+
+  function Raindrop() {
+    this.x = Math.random() * width;
+    this.y = -10;
+    this.start = new Date().getTime();
+    this.mod = Math.floor(Math.random() * 5.99)
+    this.speed = 0.5 + Math.random() * 2;
+    this.color1 = dropColor1();
+    this.color2 = dropColor2();
+    this.complete = false;
+    this.pos = [[this.x, this.y]];
+
+    this.Draw = function () {
+      this.y += this.speed * (speed / 50);
+      this.speed+=accel / 100;
+
+      if (this.y > 400) {
+        this.complete = true;
+      }
+
+      this.elapsed = new Date().getTime() - this.start;
+      if(rainColorMode == "Custom"){
+        if (this.start % 2 === 0) {
+          ctx.fillStyle = this.color1;
+        } else {
+          ctx.fillStyle = this.color2;
+        }
+      } else {
+          ctx.fillStyle = `hsl(${globalColorArr[this.mod][0]}, ${globalColorArr[this.mod][1]}%, ${globalColorArr[this.mod][2]}%)`
+      }
+      ctx.fillRect(this.x, this.y, rainSize, rainSize);
+
+      this.pos.push([this.x, this.y]);
+      if (this.pos.length > 15) {
+        this.pos.splice(0, 1);
+      }
+      for (let j = 0; j < this.pos.length; j++) {
+        var opacity = j / 15;
+        if(rainColorMode == "Custom"){
+          if (this.start % 2 === 0) {
+            ctx.fillStyle = dropColor1(0.1);
+            ctx.fillStyle = dropColor1(opacity);
+          } else {
+            ctx.fillStyle = dropColor2(0.1);
+            ctx.fillStyle = dropColor2(opacity);
+          }
+        } else {
+          ctx.fillStyle = `hsla(${globalColorArr[this.mod][0] + globalCycle}, ${globalColorArr[this.mod][1]}%, ${globalColorArr[this.mod][2]}%, ${opacity})`
+        }
+       
+        const coords = this.pos[j];
+        ctx.fillRect(coords[0], coords[1], rainSize, rainSize);
+      }
+    };
+
+    this.IsFinished = function () {
+      return this.complete;
+    };
+  }
+
+  function lightning(size) {
+      this.points = [];
+      this.start = Date.now();
+      while (this.points.length <= size) {
+        this.points.push([Math.random()*450 * Math.random() + 60, this.points.length * (250 / size) - 25])
+      }
+      this.elapsed = 0;
+      this.draw = function () {
+        this.elapsed = Date.now() - this.start;
+        drawLightning(this.points, lightColor, lightningThickness)
+        drawLightning(this.points, "white", lightningThickness - lightningThickness/4)
+        this.points.forEach((ele, i) => {
+          var mod = Math.sin(Date.now() / (100000 * Math.random()))
+          switch (i) {
+            case 0:
+              this.points[i][0] < 0 ? this.points[i][0] += 2 :
+                this.points[i][0] > 320 ? this.points[i][0] -= 2 :
+                  this.points[i][0] += mod * 10;
+              break;
+            case this.points.length - 1:
+              this.points[i - 1][0] - this.points[i][0] < -30 ? this.points[i][0] -= 5 :
+                this.points[i - 1][0] - this.points[i][0] > 30 ? this.points[i][0] += 5 :
+                  this.points[i][0] += mod * 10;
+              break;
+            default:
+              this.points[i - 1][0] - this.points[i][0] < -30 ? this.points[i][0] -= 5 :
+                this.points[i - 1][0] - this.points[i][0] > 30 ? this.points[i][0] += 5 :
+                  this.points[i][0] += mod * 10;
+              this.points[i][1] < i * (200 / this.points.length) ? this.points[i][1] += 5 :
+                this.points[i][1] > i * (200 / this.points.length) + (200 / this.points.length) ? this.points[i][1] -= 5 :
+                  this.points[i][1] += mod * 10;
+              break;
+          }
+        })
+      }
+    }
+
+    function drawLightning(array, color, width) {
+      ctx.beginPath()
+      ctx.moveTo(...array[0])
+      array.forEach((ele, i) => {
+        if (i) {
+          ctx.lineTo(...array[i])
+        }
+      });
+      ctx.strokeStyle = color;
+      ctx.lineJoin = "round";
+      ctx.lineWidth = width + Math.random() * width;
+      ctx.stroke()
+    }
+
+    function lightFlash() {
+      this.alpha = .9;
+      this.lifetime = 10;
+      this.draw = function () {
+        ctx.globalAlpha = this.alpha;
+        ctx.fillStyle = lightColor;
+        ctx.fillRect(0, 0, 320, 200)
+        this.alpha >= .05 ? this.alpha -= .05 : this.lifetime = 0;
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    this.IsFinished = function () {
+      return this.complete;
+    };
+  
+</script>

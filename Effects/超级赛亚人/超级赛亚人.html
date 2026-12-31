@@ -1,0 +1,311 @@
+<head>
+  <title>超级赛亚人</title>
+  <meta description="混乱的黄白效果." />
+  <meta publisher="Alex Krastev，言之" />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#302e00"
+  />
+  <meta
+    property="color1"
+    label="颜色 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#d6ff00"
+  />
+  <meta
+    property="color2"
+    label="颜色 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#ffffff"
+  />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="1"
+    max="10"
+    default="5"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var waves = [];
+  var stars = [];
+
+
+  function update() {
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, width, height);
+
+    if (waves.length < 5) {
+      waves.push(new SlantWaveLeft());
+      waves.push(new SlantWaveRight());
+      waves.push(new SlantWaveLeft2());
+      waves.push(new SlantWaveRight2());
+
+      waves.push(new UpWave());
+      waves.push(new DownWave());
+    } 
+
+    for (i = 0; i < waves.length; i++) {
+      waves[i].draw();
+      waves[i].update();
+    }
+
+    for (i = 0; i < waves.length; i++) {
+      if (waves[i].lifetime <= 0) {
+        waves.splice(i, 1);
+      }
+    }
+
+    if (stars.length < 50) {
+      stars.push(new Star());
+    } 
+
+    for (i = 0; i < stars.length; i++) {
+      stars[i].draw();
+      stars[i].update();
+    }
+
+    for (i = 0; i < stars.length; i++) {
+      if (stars[i].lifetime <= 0) {
+        stars.splice(i, 1);
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  function Star() {
+    this.x = Math.random() * 320;
+    this.y = Math.random() * 200;
+    this.rnd = Math.round(Math.random() * 2);
+
+    this.lifetime = 50;
+
+    this.draw = function () {
+      if (this.rnd == 1) {
+        ctx.fillStyle = color1;
+      } else {
+        ctx.fillStyle = color2;
+      }
+      ctx.fillRect(this.x, this.y, 10, 10);
+    };
+
+    this.update = function () {
+      this.lifetime--;
+      this.y+= 3*speed;
+    };
+  }
+
+  function UpWave() {
+    this.x = 0;
+    this.y = 200;
+    this.rnd = Math.round(Math.random() * 2);
+    this.rnd2 = Math.random() * 50 + 100;
+
+    this.lifetime = 150;
+
+    this.draw = function () {
+      if (this.lifetime < 100) {
+        this.y -= speed * 3;
+
+        ctx.lineWidth = 40;
+        ctx.strokeStyle = color1 + "77";
+        ctx.beginPath();
+        ctx.moveTo(this.x, this.y);
+        ctx.lineTo(this.x + 320, this.y);
+        ctx.stroke();
+
+        ctx.strokeStyle = color2 + "77";
+
+        ctx.beginPath();
+        ctx.moveTo(this.x, this.y + 40);
+        ctx.lineTo(this.x + 320, this.y + 40);
+        ctx.stroke();
+      }
+    };
+
+    this.update = function () {
+      this.lifetime--;
+    };
+  }
+
+  function DownWave() {
+    this.x = 0;
+    this.y = 0;
+    this.rnd = Math.round(Math.random() * 2);
+    this.rnd2 = Math.random() * 50 + 100;
+
+    this.lifetime = 150;
+
+    this.draw = function () {
+      if (this.lifetime < 100) {
+        this.y += speed * 3;
+
+        ctx.lineWidth = 40;
+        ctx.strokeStyle = color1 + "77";
+        ctx.beginPath();
+        ctx.moveTo(this.x, this.y);
+        ctx.lineTo(this.x + 320, this.y);
+        ctx.stroke();
+
+        ctx.strokeStyle = color2 + "77";
+
+        ctx.beginPath();
+        ctx.moveTo(this.x, this.y + 40);
+        ctx.lineTo(this.x + 320, this.y + 40);
+        ctx.stroke();
+      }
+    };
+
+    this.update = function () {
+      this.lifetime--;
+    };
+  }
+
+  function SlantWaveRight() {
+    this.x = 100;
+    this.y = 0;
+    this.rnd = Math.round(Math.random() * 2);
+    this.rnd2 = Math.random() * 50 + 100;
+
+    this.lifetime = 50;
+
+    this.draw = function () {
+      ctx.lineWidth = 40;
+      ctx.strokeStyle = color1 + "77";
+      ctx.beginPath();
+      ctx.moveTo(this.x, this.y);
+      ctx.lineTo(this.x + this.rnd2, this.y + 200);
+      ctx.stroke();
+
+      ctx.strokeStyle = color2 + "77";
+
+      ctx.beginPath();
+      ctx.moveTo(this.x + 40, this.y);
+      ctx.lineTo(this.x + this.rnd2 + 40, this.y + 200);
+      ctx.stroke();
+    };
+
+    this.update = function () {
+      this.x += speed * 3;
+      if (this.x > 380 || this.x < -50 || this.y > 250 || this.y < -50) {
+        this.lifetime--;
+      }
+    };
+  }
+
+  function SlantWaveLeft() {
+    this.x = 100;
+    this.y = 0;
+    this.rnd = Math.round(Math.random() * 2);
+    this.rnd2 = Math.random() * 50 + 100;
+
+    this.lifetime = 50;
+
+    this.draw = function () {
+      ctx.lineWidth = 40;
+      ctx.strokeStyle = color1 + "77";
+      ctx.beginPath();
+      ctx.moveTo(this.x, this.y);
+      ctx.lineTo(this.x + this.rnd2, this.y + 200);
+      ctx.stroke();
+
+      ctx.strokeStyle = color2 + "77";
+
+      ctx.beginPath();
+      ctx.moveTo(this.x + 40, this.y);
+      ctx.lineTo(this.x + this.rnd2 + 40, this.y + 200);
+      ctx.stroke();
+    };
+
+    this.update = function () {
+      this.x -= speed * 3;
+      if (this.x > 380 || this.x < -50 || this.y > 250 || this.y < -50) {
+        this.lifetime--;
+      }
+    };
+  }
+
+  function SlantWaveRight2() {
+    this.x = 160;
+    this.y = 0;
+    this.rnd = Math.round(Math.random() * 2);
+    this.rnd2 = Math.random() * 50 + 250;
+
+    this.lifetime = 50;
+
+    this.draw = function () {
+      ctx.lineWidth = 40;
+      ctx.strokeStyle = color1 + "77";
+      ctx.beginPath();
+      ctx.moveTo(this.x, this.y);
+      ctx.lineTo(this.x + this.rnd2, this.y + 200);
+      ctx.stroke();
+
+      ctx.strokeStyle = color2 + "77";
+
+      ctx.beginPath();
+      ctx.moveTo(this.x + 40, this.y);
+      ctx.lineTo(this.x + this.rnd2 + 40, this.y + 200);
+      ctx.stroke();
+    };
+
+    this.update = function () {
+      this.x += speed * 3;
+      if (this.x > 380 || this.x < -50 || this.y > 250 || this.y < -50) {
+        this.lifetime--;
+      }
+    };
+  }
+
+  function SlantWaveLeft2() {
+    this.x = 160;
+    this.y = 0;
+    this.rnd = Math.round(Math.random() * 2);
+    this.rnd2 = Math.random() * 50 + 250;
+
+    this.lifetime = 50;
+
+    this.draw = function () {
+      ctx.lineWidth = 40;
+      ctx.strokeStyle = color1 + "77";
+      ctx.beginPath();
+      ctx.moveTo(this.x, this.y);
+      ctx.lineTo(this.x + this.rnd2, this.y + 200);
+      ctx.stroke();
+
+      ctx.strokeStyle = color2 + "77";
+
+      ctx.beginPath();
+      ctx.moveTo(this.x + 40, this.y);
+      ctx.lineTo(this.x + this.rnd2 + 40, this.y + 200);
+      ctx.stroke();
+    };
+
+    this.update = function () {
+      this.x -= speed * 3;
+      if (this.x > 380 || this.x < -50 || this.y > 250 || this.y < -50) {
+        this.lifetime--;
+      }
+    };
+  }
+  window.requestAnimationFrame(update);
+</script>

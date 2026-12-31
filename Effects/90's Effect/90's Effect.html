@@ -1,0 +1,620 @@
+<head>
+  <title>90's Effect</title>
+  <meta description="重现90年代乘坐公共汽车的情景." />
+  <meta publisher="SignalRGB，言之" />
+  <meta property="scenes" label="场景" type="combobox" values="Pattern 1,Pattern 2,Pattern 3" default="Pattern 1" />
+  <meta property="frontColor" label="正面颜色" type="color" default="#00cc93" min="0" max="360" />
+  <meta property="squiggleColor" label="扭曲颜色" type="color" default="#00ADDB" min="0" max="360" />
+  <meta property="backColor" label="背景颜色" type="color" default="#cccc00" min="0" max="360" />
+  <meta property="colorMode" label="颜色模式" type="combobox" values="Static,Color Cycle" default="Static" />
+  <meta property="cycleSpeed" label="颜色循环速度" type="number" default="50" min="0" max="100">
+  <meta property="moveSpeed" label="动画速度" type="number" default="33" min="0" max="100">
+</head>
+
+<body style="margin: 0; padding: 0; background: #000;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  //engine.
+  var canvas, ctx;
+  canvas = document.getElementById('exCanvas');
+  ctx = canvas.getContext('2d');
+  var width = 320;
+  var height = 200;
+  var Pattern1Objects =
+    [new squiggleMover(),
+    new spotMover(),
+    new crColumn(140, 200),
+    new crColumn(-20, 200),
+    new crColumn(300, 200),
+    new dtColumn(140, -50),
+    new dtColumn(300, -50)
+    ];
+
+  let Pattern2Objects =
+    [
+      new squiggleSpawner(),
+      new rectangleSpawner(),
+      new triangleSpawner(),
+      new triangleSpawner(false),
+    ];
+
+  let Pattern3Objects =
+    [
+      new SquigglyLine(0, 100, 20, 80, 0),
+      new SquigglyLine(0, 100, 20, 20, 1),
+    ];
+
+  function SquigglyLine(x, y, quality, size, type) {
+    this.x = x;
+    this.y = y;
+    this.quality = quality;
+    this.size = size;
+    this.color = type ? globalFrontColor : globalSquiggleColor;
+    this.points = [];
+    this.generationX = 0;
+    for (let index = 0; index < quality + 10; index++) {
+      this.points.push({ x: index * (320 / quality), y: (Math.random() - 0.5) * 50 + this.y })
+    }
+    this.draw = function () {
+      this.color = type ? globalFrontColor : globalSquiggleColor;
+      this.generationX = this.points[this.points.length - 1].x + 20;
+      ctx.beginPath();
+      ctx.moveTo(this.points[0].x, this.points[0].y);
+      this.smoothnessIndex = 2;
+      this.points.forEach((element, index) => {
+        this.smoothnessIndex = index + (this.smoothnessIndex - (index - 1));
+        if (this.smoothnessIndex < this.points.length - 1) {
+          ctx.quadraticCurveTo(this.points[this.smoothnessIndex].x, this.points[this.smoothnessIndex].y, this.points[this.smoothnessIndex + 1].x, this.points[this.smoothnessIndex + 1].y);
+          this.smoothnessIndex += 2
+        }
+        this.points[index].x -= moveSpeed / 10;
+        if (this.points[index].x < -200) {
+          this.points.shift();
+          this.points.shift();
+          this.points.shift();
+          this.points.push({ x: this.points[this.points.length - 1].x + 20 + (Math.random() - 0.5) * 30, y: (Math.random() - 0.5) * 50 + this.y })
+          this.points.push({ x: this.points[this.points.length - 1].x + 20 + (Math.random() - 0.5) * 30, y: (Math.random() - 0.5) * 50 + this.y })
+          this.points.push({ x: this.points[this.points.length - 1].x + 20 + (Math.random() - 0.5) * 30, y: (Math.random() - 0.5) * 50 + this.y })
+        }
+      });
+      ctx.strokeStyle = this.color;
+      ctx.lineWidth = this.size;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+  }
+  
+  var globalStart = Date.now()
+  var proFrontColor = {}
+  var oldFrontColor = 0
+  var globalFrontColor = 0;
+  var frontCycle = 0;
+
+  var proBackColor = {}
+  var oldBackColor = 0
+  var globalBackColor = 0;
+
+  var proSquiggleColor = {}
+  var oldSquiggleColor = 0
+  var globalSquiggleColor = 0;
+
+  function update() {
+
+    DrawRect(0, 0, 320, 200, globalBackColor)
+
+
+    if (oldFrontColor != frontColor) {
+      proFrontColor = hexToHSL(frontColor)
+      oldFrontColor = frontColor
+    }
+    if (colorMode == "Static") globalFrontColor = `hsl(${proFrontColor.h}, ${proFrontColor.s}%, ${proFrontColor.l}%)`
+    else globalFrontColor = `hsl(${frontCycle}, ${proFrontColor.s}%, ${proFrontColor.l}%)`
+
+    if (oldBackColor != backColor) {
+      proBackColor = hexToHSL(backColor)
+      oldBackColor = backColor
+    }
+    if (colorMode == "Static") globalBackColor = `hsl(${proBackColor.h}, ${proBackColor.s}%, ${proBackColor.l}%)`
+    else globalBackColor = `hsl(${frontCycle - 80}, ${proBackColor.s}%, ${proBackColor.l}%)`
+
+    if (oldSquiggleColor != squiggleColor) {
+      proSquiggleColor = hexToHSL(squiggleColor)
+      oldSquiggleColor = squiggleColor
+    }
+    if (colorMode == "Static") globalSquiggleColor = `hsl(${proSquiggleColor.h}, ${proSquiggleColor.s}%, ${proSquiggleColor.l}%)`
+    else globalSquiggleColor = `hsl(${frontCycle + 100}, ${proSquiggleColor.s}%, ${proSquiggleColor.l}%)`
+
+    frontCycle < 360 ? frontCycle += cycleSpeed / 50 : frontCycle = 0;
+
+    if (scenes == "Pattern 1") {
+      for (let i = 0; i < Pattern1Objects.length; i++) {
+        Pattern1Objects[i].draw();
+        if (Pattern1Objects[i].lifetime <= 0) {
+          Pattern1Objects.splice(i, 1);
+        }
+      };
+    } else if (scenes == "Pattern 2") {
+      for (let i = 0; i < Pattern2Objects.length; i++) {
+        Pattern2Objects[i].draw();
+        if (Pattern2Objects[i].lifetime <= 0) {
+          Pattern2Objects.splice(i, 1);
+        }
+      };
+    } else {
+      for (let i = 0; i < Pattern3Objects.length; i++) {
+        Pattern3Objects[i].draw();
+        if (Pattern3Objects[i].lifetime <= 0) {
+          Pattern3Objects.splice(i, 1);
+        }
+      };
+    }
+
+    window.requestAnimationFrame(update);
+  };
+
+  function dtColumn(x, y) {
+    this.x = x;
+    this.y = y;
+    this.effects = [new columnTriangle(this.x, this.y, globalFrontColor)]
+    this.switch = true
+    this.start = Date.now()
+    this.draw = function () {
+      ctx.save()
+      ctx.translate(this.x, this.y)
+      ctx.rotate(.3)
+      ctx.translate(-this.x, -this.y)
+      this.effects.forEach((ele, i) => {
+        ele.draw()
+        if (ele.lifetime <= 0) this.effects.splice(i, 1)
+        if (i == this.effects.length - 1) {
+          if (this.switch && ele.y > this.y + 80) {
+            this.effects.push(new columnDiamond(this.x - 20, this.y, colorMode == "Static" ? `hsl(${proFrontColor.h + Math.random() * 20}, ${proFrontColor.s}%, ${proFrontColor.l}%)` : `hsl(${frontCycle + Math.random() * 20}, ${proFrontColor.s}%, ${proFrontColor.l}%)`))
+            this.switch = false
+          } else if (!this.switch && ele.y > this.y + 80) {
+            this.effects.push(new columnTriangle(this.x + 20, this.y, colorMode == "Static" ? `hsl(${proFrontColor.h - Math.random() * 20}, ${proFrontColor.s}%, ${proFrontColor.l}%)` : `hsl(${frontCycle - Math.random() * 20}, ${proFrontColor.s}%, ${proFrontColor.l}%)`))
+            this.switch = true
+          }
+        }
+      })
+      ctx.restore()
+    }
+  }
+
+  function columnTriangle(x, y, color) {
+    this.x = x
+    this.y = y
+    this.color = color;
+    this.lifetime = 10;
+    this.draw = function () {
+      DrawTriangle(this.x, this.y, this.x - 30, this.y + 60, this.x + 30, this.y + 60, this.color)
+      this.y < 300 ? this.y += (3 * moveSpeed / 50) : this.lifetime = 0;
+    }
+  }
+
+  function columnDiamond(x, y, color) {
+    this.x = x
+    this.y = y
+    this.color = color;
+    this.lifetime = 10;
+    this.draw = function () {
+      ctx.save()
+      ctx.translate(this.x, this.y)
+      ctx.rotate(.5)
+      ctx.translate(-this.x, -this.y)
+      DrawRect(this.x, this.y, 50, 50, this.color)
+      ctx.restore()
+      this.y < 300 ? this.y += (3 * moveSpeed / 50) : this.lifetime = 0;
+    }
+  }
+
+  function crColumn(x, y) {
+    this.x = x;
+    this.y = y;
+    this.effects = [new columnCircle(this.x, this.y, globalFrontColor)]
+    this.switch = true
+    this.swap = -1
+    this.start = Date.now()
+    this.draw = function () {
+      ctx.save()
+      ctx.translate(this.x, this.y)
+      ctx.rotate(.3)
+      ctx.translate(-this.x, -this.y)
+      this.effects.forEach((ele, i) => {
+        ele.draw()
+        if (ele.lifetime <= 0) this.effects.splice(i, 1)
+        if (i == this.effects.length - 1) {
+          if (this.switch && ele.y < this.y - 50) {
+            this.effects.push(new columnRectangle(this.x, this.y, colorMode == "Static" ? `hsl(${proFrontColor.h + Math.random() * 30}, ${proFrontColor.s}%, ${proFrontColor.l}%)` : `hsl(${frontCycle + Math.random() * 30}, ${proFrontColor.s}%, ${proFrontColor.l}%)`))
+            this.switch = false
+          } else if (!this.switch && ele.y < this.y - 150) {
+            this.effects.push(new columnCircle(this.x + 10 + (this.swap * 20), this.y, colorMode == "Static" ? `hsl(${proFrontColor.h - Math.random() * 30}, ${proFrontColor.s}%, ${proFrontColor.l}%)` : `hsl(${frontCycle - Math.random() * 30}, ${proFrontColor.s}%, ${proFrontColor.l}%)`))
+            this.swap *= -1
+            this.switch = true
+          }
+        }
+      })
+      ctx.restore()
+    }
+  }
+
+  function columnCircle(x, y, color) {
+    this.x = x
+    this.y = y
+    this.color = color;
+    this.lifetime = 10;
+    this.draw = function () {
+      DrawCircle(this.x, this.y, 25, this.color)
+      this.y > -100 ? this.y -= (3 * moveSpeed / 50) : this.lifetime = 0;
+    }
+  }
+
+  function columnRectangle(x, y, color) {
+    this.x = x
+    this.y = y
+    this.color = color;
+    this.lifetime = 10;
+    this.draw = function () {
+      DrawRect(this.x, this.y, 20, 100, this.color)
+      this.y > -300 ? this.y -= (3 * moveSpeed / 50) : this.lifetime = 0;
+    }
+  }
+
+  function columnNewTriangle(x, y, color, rotation) {
+    this.x = x
+    this.y = y
+    this.color = color;
+    this.lifetime = 10;
+    this.rotation = rotation
+
+    this.draw = function () {
+      newDrawTriangle(this.x, this.y, 50, 100, this.rotation, this.color)
+      this.y > -300 ? this.y -= (3 * moveSpeed / 50) : this.lifetime = 0;
+    }
+  }
+
+  function rectangleSpawner() {
+    this.rectangles = [new columnRectangle(-20, 200, globalFrontColor)];
+    this.timer = 0;
+    this.x = -20;
+    this.y = 200;
+    this.draw = function () {
+      this.timer++;
+      ctx.beginPath();
+      ctx.save();
+      ctx.translate(160, 100)
+      ctx.rotate(45 * Math.PI / 180);
+
+      this.rectangles.forEach((element, i) => {
+
+        if (i == this.rectangles.length - 1 && this.rectangles[i].y < 0) {
+
+          this.rectangles.push(new columnRectangle(this.x, this.y, colorMode == "Static" ? `hsl(${proFrontColor.h + Math.random() * 30}, ${proFrontColor.s}%, ${proFrontColor.l}%)` : `hsl(${frontCycle + Math.random() * 30}, ${proFrontColor.s}%, ${proFrontColor.l}%)`));
+          this.rectangles.push(new columnRectangle(this.x + 5, this.y + 5, colorMode == "Static" ? `hsl(${proFrontColor.h + Math.random() * 10 + 130}, ${proFrontColor.s}%, ${proFrontColor.l}%)` : `hsl(${frontCycle + Math.random() * 30}, ${proFrontColor.s}%, ${proFrontColor.l}%)`));
+        }
+        this.rectangles[i].draw();
+        if (this.rectangles[i].lifetime <= 0) {
+          this.rectangles.splice(i, 1);
+        }
+      });
+      ctx.restore();
+    }
+  }
+
+  function triangleSpawner(side = true) {
+    this.triangles = [new columnTriangle(-80, -200, globalFrontColor)];
+    this.timer = 0;
+    this.x = -80;
+    this.y = 200;
+    this.side = side;
+    this.draw = function () {
+      this.timer++;
+      ctx.beginPath();
+      ctx.save();
+      ctx.translate(160, 100)
+      if (this.side) {
+        ctx.rotate(225 * Math.PI / 180);
+      } else {
+        ctx.rotate(45 * Math.PI / 180);
+      }
+
+      this.triangles.forEach((element, i) => {
+
+        if (i == this.triangles.length - 1 && this.triangles[i].y < 70) {
+          this.triangles.push(new columnNewTriangle(this.x + 5, this.y + (this.side ? 5 : 30), colorMode == "Static" ? `hsl(${proFrontColor.h + Math.random() * 10 + 130}, ${proFrontColor.s}%, ${proFrontColor.l}%)` : `hsl(${frontCycle + Math.random() * 30}, ${proFrontColor.s}%, ${proFrontColor.l}%)`));
+          this.triangles.push(new columnNewTriangle(this.x, this.y + 20 + (this.side ? 0 : 30), colorMode == "Static" ? `hsl(${proFrontColor.h + Math.random() * 30}, ${proFrontColor.s}%, ${proFrontColor.l}%)` : `hsl(${frontCycle + Math.random() * 30}, ${proFrontColor.s}%, ${proFrontColor.l}%)`, -20));
+        }
+        this.triangles[i].draw();
+        if (this.triangles[i].lifetime <= 0) {
+          this.triangles.splice(i, 1);
+        }
+      });
+      ctx.restore();
+    }
+  }
+  function squiggleSpawner() {
+    this.squiggles = [];
+    this.timer = 0
+    this.xSpeed = 0.1;
+    this.ySpeed = 1;
+    this.amount = 10;
+    this.draw = function () {
+      this.timer++;
+      if (this.timer % (130 - (moveSpeed)) == 0) {
+        for (let index = 0; index < this.amount; index++) {
+          let differenceOnSpeed = this.xSpeed / this.ySpeed;
+          this.squiggles.push(new scene2Squiggle((index * (320 / this.amount)), index % 2 == 1 ? -20 : 220, { x: 0, y: index % 2 == 1 ? this.ySpeed : - this.ySpeed }, index % 3));
+        }
+      }
+
+      for (let i = 0; i < this.squiggles.length; i++) {
+        this.squiggles[i].draw();
+        if (this.squiggles[i].y > 220 || this.squiggles[i].y < -20) {
+          this.squiggles.splice(i, 1);
+        }
+      }
+    }
+  }
+
+  function scene2Squiggle(x, y, speed, variation) {
+    this.x = x;
+    this.y = y;
+    this.speed = speed;
+    this.variation = variation;
+    this.draw = function () {
+      ctx.beginPath();
+      switch (this.variation) {
+        case 0:
+          ctx.moveTo(this.x, this.y);
+          ctx.lineTo(this.x + 10, this.y + 10);
+          ctx.strokeStyle = globalSquiggleColor;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          break;
+        case 1:
+          ctx.moveTo(this.x, this.y);
+          ctx.lineTo(this.x - 3, this.y + 7);
+          ctx.strokeStyle = globalSquiggleColor;
+          ctx.lineWidth = 5;
+          ctx.stroke();
+          break;
+        case 2:
+          ctx.moveTo(this.x, this.y);
+          ctx.lineTo(this.x - 5, this.y + 8);
+          ctx.lineTo(this.x + 10, this.y + 10);
+          ctx.lineTo(this.x - 5, this.y + 20);
+          ctx.lineTo(this.x + 15, this.y + 23);
+          ctx.lineTo(this.x - 3, this.y + 33);
+          ctx.strokeStyle = globalSquiggleColor;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          break;
+
+        default:
+          break;
+      }
+      this.y += (speed.y * moveSpeed / 50);
+    }
+  }
+
+
+
+
+
+  function spotMover() {
+    this.effects = [new spot()]
+    this.draw = function () {
+      this.effects.forEach((ele, i) => {
+        ele.draw()
+        if (ele.lifetime <= 0) this.effects.splice(i, 1)
+        if (i == this.effects.length - 1) {
+          if (ele.y > -8) {
+            this.effects.push(new spot())
+          }
+        }
+      })
+    }
+  }
+
+  function spot() {
+    this.x = Math.random() * 320
+    this.y = -10
+    this.radius = Math.random() * 5 + 3
+    this.lifetime = 10;
+    this.draw = function () {
+      DrawCircle(this.x, this.y, this.radius, `hsla(0, 0%, 0%, .1)`)
+      this.y < 215 ? this.y += (2 * moveSpeed / 50) : this.lifetime = 0;
+    }
+  }
+
+  function squiggleMover() {
+    this.y1 = 0;
+    this.y2 = 130;
+    this.y3 = 260;
+    this.draw = function () {
+      squiggleRow(0, this.y1)
+      squiggleRow(0, this.y2)
+      squiggleRow(0, this.y3)
+      this.y1 > -150 ? this.y1 -= (1 * moveSpeed / 50) : this.y1 = 240;
+      this.y2 > -150 ? this.y2 -= (1 * moveSpeed / 50) : this.y2 = 240;
+      this.y3 > -150 ? this.y3 -= (1 * moveSpeed / 50) : this.y3 = 240;
+    }
+  }
+
+  function squiggleRow(x, y) {
+    ctx.strokeStyle = globalSquiggleColor
+    ctx.lineWidth = 20
+    ctx.beginPath()
+    ctx.moveTo(x, y)
+    ctx.lineTo(x + 40, y + 2)
+    ctx.lineTo(x + 30, y + 45)
+    ctx.lineTo(x + 10, y + 35)
+    ctx.lineTo(x + 30, y + 110)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(x + 75, y + 5)
+    ctx.lineTo(x + 60, y + 75)
+    ctx.lineTo(x + 90, y + 85)
+    ctx.lineTo(x + 105, y + 40)
+    ctx.lineTo(x + 140, y + 40)
+    ctx.lineTo(x + 120, y + 120)
+    ctx.lineTo(x + 90, y + 120)
+    ctx.lineTo(x + 120, y + 150)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(x + 145, y + 150)
+    ctx.lineTo(x + 185, y + 10)
+    ctx.lineTo(x + 220, y + 35)
+    ctx.lineTo(x + 200, y + 100)
+    ctx.lineTo(x + 280, y + 80)
+    ctx.lineTo(x + 305, y + 15)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(x + 320, y - 55)
+    ctx.lineTo(x + 305, y - 15)
+    ctx.lineTo(x + 235, y)
+    ctx.lineTo(x + 270, y + 20)
+    ctx.lineTo(x + 250, y + 60)
+    ctx.stroke()
+  }
+
+  function drawTriangleSwipe() {
+    this.x = Math.random() * 70 + 125
+    this.y = Math.random() * 40 + 80
+    this.effects = []
+    this.rotate = Math.random() * Math.PI * 2
+    this.start = Date.now()
+    this.color = globalFrontColor
+    this.alpha = 1;
+    this.done = false;
+    this.lifetime = 10;
+    this.draw = function () {
+      this.color = globalFrontColor
+      var elapsed = Date.now() - this.start
+      if (elapsed > 100 && !this.done) {
+        this.effects.push(new swipeHelper(this.x - (this.effects.length * 5),
+          this.y + (this.effects.length * 15),
+          20 * this.effects.length,
+          10,
+          this.color))
+        this.start = Date.now()
+        if (this.effects.length > 15) this.done = true;
+      }
+      ctx.save()
+      ctx.translate(this.x, this.y)
+      ctx.rotate(this.rotate)
+      ctx.translate(-this.x, -this.y)
+      ctx.globalAlpha = this.alpha
+      this.effects.forEach(ele => {
+        ele.draw()
+      })
+      ctx.restore()
+      if (this.done) this.alpha >= .02 ? this.alpha -= .02 : this.lifetime = 0;
+    }
+  }
+
+  function swipeHelper(x, y, width, height) {
+    this.x = x
+    this.y = y
+    this.width = width
+    this.height = height
+    this.color = globalFrontColor
+    this.draw = function () {
+      DrawRect(this.x, this.y, this.width, this.height, this.color)
+    }
+  }
+
+  function DrawTriangle(cord1X, cord1Y, cord2X, cord2Y, cord3X, cord3Y, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.moveTo(cord1X, cord1Y);
+    ctx.lineTo(cord2X, cord2Y);
+    ctx.lineTo(cord3X, cord3Y);
+    ctx.lineTo(cord1X, cord1Y);
+    ctx.fill();
+  };
+
+  function newDrawTriangle(x, y, width, height, rotation, color) {
+    ctx.beginPath();
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rotation * Math.PI / 180)
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.moveTo(0, 0);
+    ctx.lineTo(width / 2, height / 2);
+    ctx.lineTo(-width / 2, height / 2);
+    ctx.lineTo(0, 0);
+    ctx.fill();
+    ctx.restore();
+  };
+
+  function DrawCircle(x, y, radius, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.arc(x, y, radius, 0, 2 * Math.PI)
+    ctx.fill();
+  };
+
+  function DrawStroke(x, y, radius, color, stroke) {
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = stroke;
+    ctx.arc(x, y, radius, 0, 2 * Math.PI)
+    ctx.stroke();
+  };
+
+  function DrawRect(x, y, width, height, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  };
+
+  function hexToHSL(H) {
+    // Convert hex to RGB first
+    let r = 0, g = 0, b = 0;
+    if (H.length == 4) {
+      r = "0x" + H[1] + H[1];
+      g = "0x" + H[2] + H[2];
+      b = "0x" + H[3] + H[3];
+    } else if (H.length == 7) {
+      r = "0x" + H[1] + H[2];
+      g = "0x" + H[3] + H[4];
+      b = "0x" + H[5] + H[6];
+    }
+    // Then to HSL
+    r /= 255;
+    g /= 255;
+    b /= 255;
+    let cmin = Math.min(r, g, b),
+      cmax = Math.max(r, g, b),
+      delta = cmax - cmin,
+      h = 0,
+      s = 0,
+      l = 0;
+
+    if (delta == 0)
+      h = 0;
+    else if (cmax == r)
+      h = ((g - b) / delta) % 6;
+    else if (cmax == g)
+      h = (b - r) / delta + 2;
+    else
+      h = (r - g) / delta + 4;
+
+    h = Math.round(h * 60);
+
+    if (h < 0)
+      h += 360;
+
+    l = (cmax + cmin) / 2;
+    s = delta == 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+    s = +(s * 100).toFixed(1);
+    l = +(l * 100).toFixed(1);
+
+    return { h, s, l };
+  }
+
+  window.requestAnimationFrame(update);
+</script>

@@ -1,0 +1,541 @@
+<head>
+  <title>Cubes</title>
+  <meta description="CUBES!!立方体！！" />
+  <meta publisher="SignalRGB，言之" />
+  <meta property="StrokeCubes" label="笔划立方体" type="boolean" default="0">
+  <meta property="ColorChangeMethod" label="场景" type="combobox"
+  values="Moving Cubes,Spread,Random,Row,Column"
+  default="Spread" />
+  
+  <meta property="ColorMode" label="颜色模式" type="combobox"
+  values="Beach,Color Cycle,Contemporary,Cottagecore,Kawaii,Mondrian,Neon,Ocean,Outrun,Rainbow,Random,Retro,Space,Summer,Vaporwave,3-Custom Colors,4-Custom Colors"
+  default="Color Cycle" />
+  
+  <meta property="Color1" label="Custom Color 1" type="color" default="#ff0000" min="0" max="360" />
+  <meta property="Color2" label="Custom Color 2" type="color" default="#0001ff" min="0" max="360" />
+  <meta property="Color3" label="Custom Color 3" type="color" default="#04ff00" min="0" max="360" />
+  <meta property="Color4" label="Custom Color 4" type="color" default="#9b00ff" min="0" max="360" />
+  
+  <meta property="ColorCycleSpeed" label="Color Cycle Speed" type="number" default="10" min="0" max="100">
+  <meta property="CubeSize" label="Background Cube Size" type="number" default="10" min="5" max="50">
+  <meta property="EffectSpeed" label="Effect Speed" type="number" default="50" min="0" max="100">
+  
+  <meta property="MovingCubeSize" label="Moving Cube Size (Moving cube scene)" type="number" default="20" min="1" max="100">
+  <meta property="MovingCubeAmount" label="Moving Cube Amount (Moving cube scene)" type="number" default="5" min="0" max="20">
+  
+  </head>
+  
+  <body style="margin: 0; padding: 0; background: #000;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+  </body>
+  
+  <script>
+    //engine.
+  let canvas, ctx;
+  
+  let scene = null;
+  
+  let cubes = [];
+  let totalCount = 0;
+  let counter = 0;
+  let colorIndex = 0;
+  
+  
+  let color1Hsl = [0,100,50];
+  let color2Hsl = [50,100,50];
+  let color3Hsl = [80,100,50];
+  let color4Hsl = [120,100,50];
+  let colors = [color1Hsl, color2Hsl, color3Hsl, color4Hsl];
+  
+  var colorscheme = [{ name: "Beach", colors: [[203, 68, 84], [186, 94, 44], [180, 81, 73], [45, 47, 44], [28, 67, 85], [151, 94, 75]] },
+    { name: "Contemporary", colors: [[210, 76, 23], [43, 100, 50], [195, 57, 53], [9, 82, 57], [22, 81, 78], [178, 45, 53]] },
+    { name: "Cottagecore", colors: [[276, 16, 37], [35, 54, 56], [61, 35, 37], [105, 11, 37], [28, 40, 49], [40, 92, 85]] },
+    { name: "Kawaii", colors: [[183, 100, 87], [171, 100, 94], [316, 100, 93], [203, 100, 85], [274, 100, 89], [0, 100, 100]] },
+    { name: "Mondrian", colors: [[60, 100, 50], [60, 100, 50], [270, 100, 100], [220, 100, 50], [0, 100, 50], [35, 100, 100]] },
+    { name: "Neon", colors: [[186, 82, 42], [331, 66, 45], [38, 72, 62], [216, 64, 44], [228, 38, 60], [166, 37, 41]] },
+    { name: "Ocean", colors: [[193, 44, 17], [195, 31, 52], [194, 42, 30], [197, 45, 45], [193, 40, 70], [190, 50, 90]] },
+    { name: "Rainbow", colors: [[0, 100, 50], [35, 100, 50], [60, 100, 50], [120, 100, 50], [220, 100, 50], [270, 100, 50]] },
+    { name: "Outrun", colors: [[286, 46, 22], [340, 67, 59], [49, 78, 62], [30, 78, 56], [227, 51, 56], [224, 77, 70]] },
+    { name: "Retro", colors: [[349, 100, 46], [41, 100, 55], [58, 100, 30], [199, 36, 46], [221, 100, 19], [3, 100, 36]] },
+    { name: "Space", colors: [[293, 84, 90], [271, 71, 36], [280, 81, 18], [269, 70, 26], [230, 42, 41], [218, 100, 47]] },
+    { name: "Summer", colors: [[280, 16, 25], [10, 79, 64], [19, 84, 75], [60, 75, 68], [350, 38, 64], [265, 19, 44]] },
+    { name: "Vaporwave", colors: [[271, 89, 64], [242, 80, 75], [185, 41, 57], [298, 100, 71], [299, 93, 78], [49, 85, 65]] }
+    ]
+  
+  function onCubeSizeChanged(){
+   createNewGrid();
+  }
+  
+  function onColorModeChanged(){
+    createNewGrid();
+    let temp;
+    scene = null
+  }
+  
+  function createNewGrid(){
+    cubes = [];
+    totalCount = 0;
+    for(let y = 0; y < 200/CubeSize; y++){
+      let row = [];
+      for(let x = 0; x < 320/CubeSize; x++){
+        row.push([0,100,50]);
+        totalCount++;
+      }
+      cubes.push(row);
+    }
+  }
+  
+  function onColorChangeMethodChanged(){
+    if(ColorChangeMethod == "Moving Cubes"){
+      scene = new movingCubesScene();
+    } else if (ColorChangeMethod == "Spread"){
+      scene = new spreadScene();
+    } else if (ColorChangeMethod == "Random"){
+      scene = new randomColorScene();
+    } else if (ColorChangeMethod == "Row"){
+      scene = new rowScene();
+    } else if (ColorChangeMethod == "Column"){
+      scene = new columnScene();
+    }
+  }
+  
+  function onMovingCubeAmountChanged(){
+    if (scene != null && scene instanceof movingCubesScene){
+      scene.movingCubes = [];
+      for (let index = 0; index < MovingCubeAmount; index++) {
+        scene.movingCubes.push(new MovingCube({x: 160, y: 100}, {x: (Math.random()-0.5)*5, y: (Math.random()-0.5)*5}, 20))
+      }
+    }
+  }
+  
+  function onColor1Changed(){
+    color1Hsl = hexToHSL(Color1);
+    colors[0] = color1Hsl;
+  }
+  
+  function onColor2Changed(){
+    color2Hsl = hexToHSL(Color2);
+    colors[1] = color2Hsl;
+  }
+  
+  function onColor3Changed(){
+    color3Hsl = hexToHSL(Color3);
+    colors[2] = color3Hsl;
+  }
+  
+  function onColor4Changed(){
+    color4Hsl = hexToHSL(Color4);
+    colors[3] = color4Hsl;
+  }
+  
+  
+  
+  
+  function update(){
+    counter +=ColorCycleSpeed/20;
+    if(scene != null){
+      scene.draw();
+    } else {
+      onColorChangeMethodChanged()
+    }
+  
+    window.requestAnimationFrame(update);
+  }
+  
+  
+  function randomColorScene(){
+    createNewGrid();
+  
+    this.draw = function(){
+      try{
+          drawGrid([0,100,50],false,0,EffectSpeed/5);
+      } catch(e){
+      }
+    }
+  }
+  
+  function rowScene(){
+    createNewGrid();
+    this.fillColor = [0,100,50];
+    this.ColorCount = 0;
+    this.fillCounter = 0;
+    this.draw  = function(){
+      try {
+        this.colorCount = drawGrid(this.fillColor,false,0,0,"Row",this.fillCounter);
+        this.fillCounter +=(EffectSpeed*EffectSpeed)/10000;
+        if(this.colorCount == totalCount){
+          this.fillColor = getColor(this.fillColor);
+          this.ColorCount = 0;
+          this.fillCounter = 0;
+        } 
+      } catch(e){
+       
+      }
+    }
+  }
+  
+  function columnScene (){
+    createNewGrid();
+    this.fillColor = [0,100,50];
+    this.ColorCount = 0;
+    this.fillCounter = 0;
+    this.draw  = function(){
+      try {
+        this.colorCount = drawGrid(this.fillColor,false,0,0,"Column",this.fillCounter);
+        this.fillCounter +=(EffectSpeed*EffectSpeed)/10000;
+        if(this.colorCount == totalCount){
+          this.fillColor = getColor(this.fillColor);
+          this.ColorCount = 0;
+          this.fillCounter = 0;
+        } 
+      } catch(e){
+       
+      }
+    }
+  }
+  
+  
+  function spreadScene(){
+    createNewGrid();
+    this.fillColor = [0,100,50];
+    this.ColorCount = 0;
+    this.draw  = function(){
+      try{
+          this.ColorCount= drawGrid(this.fillColor, true, 0.9+((100.1-EffectSpeed)*(100.1-EffectSpeed))/98300);
+      } catch(e){
+      }
+        if(this.ColorCount == totalCount){
+          this.fillColor = getColor(this.fillColor);
+          this.ColorCount = 0;
+          cubes[Math.floor(Math.random()*cubes.length)][Math.floor(Math.random()*cubes[0].length)] = this.fillColor.slice();
+        } else if (this.ColorCount == 0){
+          cubes[Math.floor(Math.random()*cubes.length)][Math.floor(Math.random()*cubes[0].length)] = this.fillColor.slice();
+        }
+      }
+  }
+  
+  function getColor(fillColor){
+          if (ColorMode == "Random"){
+            fillColor[0] = Math.floor(Math.random() * 360);
+          } else if (ColorMode == "Rainbow"){
+            if(ColorChangeMethod == "Moving Cubes"){
+              fillColor = []
+              for(let i = 0; i <= 5; i++){
+                fillColor.push(colorscheme.find(color => color.name == ColorMode).colors[i])
+              }
+            } else fillColor[0] = (fillColor[0]+30)%360;
+          } else if (ColorMode == "3-Custom Colors"){
+            if(ColorChangeMethod == "Row" || ColorChangeMethod == "Spread" || ColorChangeMethod == "Column"){
+              fillColor = colors[Math.floor(Math.random() * 2.99)]
+            } else fillColor= [colors[0], colors[1], colors[2]]
+          } else if (ColorMode == "4-Custom Colors"){
+            if(ColorChangeMethod == "Row" || ColorChangeMethod == "Spread" || ColorChangeMethod == "Column"){
+              fillColor = colors[Math.floor(Math.random() * 3.99)]
+            } else fillColor= [colors[0], colors[1], colors[2], colors[3]]
+          } else if (ColorMode == "Color Cycle"){
+            fillColor[0] = (fillColor[0]+30)%360;
+          } else {
+            if(ColorChangeMethod == "Moving Cubes"){
+              fillColor = []
+              for(let i = 0; i <= 5; i++){
+                fillColor.push(colorscheme.find(color => color.name == ColorMode).colors[i])
+              }
+            } else {
+              colorIndex = (colorIndex+1)%6;
+              fillColor = colorscheme.find(color => color.name == ColorMode).colors[colorIndex];
+            }
+          }
+          return fillColor;
+  }
+  
+  
+  
+  function movingCubesScene (){
+    createNewGrid();
+    this.fillColor = [0,100,50];
+    this.totalCount = 0;
+    this.movingCubes =[];
+    this.colorCount = 0;
+  for (let index = 0; index < 5; index++) {
+    this.movingCubes.push(new MovingCube({x: 160, y: 100}, {x: (Math.random()-0.5)*5, y: (Math.random()-0.5)*5}, 20))
+  }
+  
+    this.draw  = function(){
+      try{
+          this.ColorCount= drawGrid(this.fillColor);
+      } catch(e){
+      }
+        if(this.ColorCount >= totalCount){
+          this.fillColor[1] = 100;
+          this.fillColor[2] = 50;
+          this.fillColor = getColor(this.fillColor);
+          this.ColorCount = 0;
+        }
+  
+        for (let index = 0; index < this.movingCubes.length; index++) {
+          if(ColorMode == "4-Custom Colors"){
+            let temp = index
+            if(temp > 3) temp = index % 3
+            this.movingCubes[index].draw(colors[temp]);
+          } else if(ColorMode == "3-Custom Colors"){
+            let temp = index
+            if(temp > 2) temp = index % 2
+            this.movingCubes[index].draw(colors[temp]);
+          } else if (ColorMode != "Color Cycle" && ColorMode != "Random"){
+            let temp = index
+            if(temp > 5) temp = index % 5
+            this.movingCubes[index].draw(this.fillColor[temp]);
+          } else {
+            this.movingCubes[index].draw(this.fillColor);
+          }
+        }
+      }
+  }
+  
+  
+  function MovingCube(pos,speed,size){
+    this.pos = pos;
+    this.speed = speed;
+    this.size = size;
+  
+    this.draw = function (fillColor){
+      this.size = MovingCubeSize;
+      ctx.beginPath();
+      ctx.fillStyle = `hsl(${fillColor[0] + (ColorMode=="Color Cycle"? counter:0)}, ${fillColor[1]}%, ${30}%)`
+      ctx.fillRect(this.pos.x, this.pos.y, this.size, this.size);
+  
+      this.pos.x += this.speed.x * (EffectSpeed/50);
+      this.pos.y += this.speed.y * (EffectSpeed/50);
+  
+      if(this.pos.x < 0 || this.pos.x > 320 - this.size){
+        this.speed.x *= -1;
+        if (this.pos.x < 0){
+          this.pos.x = 0;
+        } else {
+          this.pos.x = 320 - this.size;
+        }
+      }
+      if(this.pos.y < 0 || this.pos.y > 200 - this.size){
+        this.speed.y *= -1;
+        if (this.pos.y < 0){
+          this.pos.y = 0;
+        } else {
+          this.pos.y = 200 - this.size;
+        }
+      }
+      paintCanvas(this.pos.x, this.pos.y, this.size, this.size,fillColor);
+    }
+  }
+  
+  function paintCanvas(x,y,width, height, fillColor){
+    try{
+      let roundedX = Math.round(x/CubeSize)
+      let roundedY = Math.round(y/CubeSize)
+  
+      for(let i = 0; i < width/CubeSize; i++){
+        for(let j = 0; j < height/CubeSize; j++){
+          cubes[roundedY + j][roundedX + i] = fillColor.slice();
+        }
+      }
+  
+    } catch(e){
+    }
+  }
+  
+  function drawGrid(fillColor, spread = false,spreadChance=0.9,randomColorSpeed = 0,rowColumn = "null", rowColumnIndex = 0){
+    let ColorCount = 0;
+    for(let y = 0; y < 200/CubeSize; y++){
+      for(let x = 0; x < 320/CubeSize; x++){
+        ctx.beginPath();
+        let selectedColor = cubes[y][x];
+        if (ColorChangeMethod !="Random"){
+      
+          if (ColorMode == "Color Cycle"){
+            ctx.fillStyle = `hsl(${selectedColor[0] + counter}, ${selectedColor[1]}%, ${selectedColor[2]}%)`
+          } else {
+            ctx.fillStyle = `hsl(${selectedColor[0]}, ${selectedColor[1]}%, ${selectedColor[2]}%)`
+          }
+  
+        } else {
+          if (ColorMode == "Random"){
+              cubes[y][x][0] = Math.random()*360
+            
+          }
+          if (ColorMode == "Color Cycle"){
+            if (Math.random()>0.8){
+              cubes[y][x][0] += EffectSpeed/10;
+            }
+           
+  
+            ctx.fillStyle = `hsl(${cubes[y][x][0]}, ${100}%, ${50}%)`
+          } else  if (ColorMode == "3-Custom Colors"){
+            if (Math.random()>0.8){
+              cubes[y][x][0] += EffectSpeed/1000;
+            }
+           
+            cubes[y][x][0] = cubes[y][x][0]%3;
+            let selectColor = interpolateHSLColors(colors[Math.floor(cubes[y][x][0])], colors[Math.floor((cubes[y][x][0]+1) %3)], cubes[y][x][0]%1*100)
+            ctx.fillStyle = `hsl(${selectColor[0]}, ${selectColor[1]}%, ${selectColor[2]}%)`
+          }else if (ColorMode == "4-Custom Colors"){
+            if (Math.random()>0.8){
+              cubes[y][x][0] += EffectSpeed/1000;
+            }
+           
+            cubes[y][x][0] = cubes[y][x][0]%4;
+            let selectColor = interpolateHSLColors(colors[Math.floor(cubes[y][x][0])], colors[Math.floor((cubes[y][x][0]+1) %4)], cubes[y][x][0]%1*100)
+            ctx.fillStyle = `hsl(${selectColor[0]}, ${selectColor[1]}%, ${selectColor[2]}%)`
+  
+          } else {
+            if (Math.random()>0.8){
+              cubes[y][x][0] += EffectSpeed/1000;
+            }
+            cubes[y][x][0] = cubes[y][x][0]%6;
+            let fillColors  = colorscheme.find(color => color.name == ColorMode).colors
+            let selectColor = interpolateHSLColors(fillColors[Math.floor(cubes[y][x][0])], fillColors[Math.floor((cubes[y][x][0]+1) %6)], cubes[y][x][0]%1*100)
+  
+            ctx.fillStyle = `hsl(${selectColor[0]}, ${selectColor[1]}%, ${selectColor[2]}%)`
+          }
+        }
+      
+        ctx.rect(x*CubeSize, y*CubeSize, CubeSize, CubeSize);
+        ctx.fill();
+        if (StrokeCubes){
+          ctx.strokeStyle = "black";
+        ctx.stroke();
+        }
+    
+  
+        if (rowColumn !="null"){
+          if (rowColumn == "Row"){
+            let row = Math.floor(rowColumnIndex % (350/CubeSize));
+            let column = Math.floor((rowColumnIndex / (350/CubeSize))% (250/CubeSize));
+        
+            if (x == row && y == column){
+              cubes[y][x] = fillColor.slice();
+            }
+            
+          } else if (rowColumn == "Column"){
+            let column = Math.floor(rowColumnIndex % (250/CubeSize));
+            let row = Math.floor((rowColumnIndex / (250/CubeSize))% (370/CubeSize));
+        
+            if (x == row && y == column){
+              cubes[y][x] = fillColor.slice();
+            }
+          }
+        }
+        else if (spread){
+         //check neighboring cubes
+       let left = cubes[y][x-1];
+        let right = cubes[y][x+1];
+        let top = cubes[y-1] != undefined ? cubes[y-1][x] : undefined;
+        let bottom = cubes[y+1] != undefined ? cubes[y+1][x] : undefined;
+  
+          if (left != undefined && left[0] == fillColor[0]){
+            if (Math.random()>spreadChance)
+            cubes[y][x] = fillColor.slice();
+            } 
+          if (right != undefined && right[0] == fillColor[0]){
+            if (Math.random()>spreadChance)
+            cubes[y][x] = fillColor.slice();
+            }
+          if (top != undefined && top[0] == fillColor[0]){
+            if (Math.random()>spreadChance)
+            cubes[y][x] = fillColor.slice();
+            }
+          if (bottom != undefined && bottom[0] == fillColor[0]){
+            if (Math.random()>spreadChance)
+            cubes[y][x] = fillColor.slice();
+            }
+  
+  
+          } else if (randomColorSpeed > 0){
+            if (Math.random() > 0.8){
+              if (ColorMode == "Random"){
+                cubes[y][x][0] = Math.round(Math.random()*360);
+              } if (ColorMode == "Rainbow"){
+                cubes[y][x][0]  +=EffectSpeed/10 ;
+              } 
+            }
+          }
+        if(selectedColor[0] == fillColor[0] ){
+          ColorCount++;
+        }
+      }
+    }
+    return ColorCount;
+  }
+  
+  function interpolateHSLColors(hsl1, hsl2, percent) {
+    var h1 = hsl1[0],
+        s1 = hsl1[1],
+        l1 = hsl1[2];
+    var h2 = hsl2[0],
+        s2 = hsl2[1],
+        l2 = hsl2[2];
+  
+    // Interpolate hue using shortest distance
+    var dh = Math.abs(h1 - h2) <= 180 ? h2 - h1 : h2 - h1 > 0 ? h2 - h1 - 360 : h2 - h1 + 360;
+    var h = h1 + percent / 100 * dh;
+  
+    // Interpolate saturation and lightness linearly
+    var s = s1 + percent / 100 * (s2 - s1);
+    var l = l1 + percent / 100 * (l2 - l1);
+  
+    // Return the interpolated color as an HSL string
+    return [h,s,l];
+  }
+  
+  
+  function onEngineReady() {
+    // Grab canvas and rendering context.
+    c = document.getElementById("exCanvas");
+    ctx = c.getContext("2d");
+    window.requestAnimationFrame(update);
+  }
+  onEngineReady();
+  
+  function hexToHSL(H) {
+      // Convert hex to RGB first
+      let r = 0, g = 0, b = 0;
+      if (H.length == 4) {
+        r = "0x" + H[1] + H[1];
+        g = "0x" + H[2] + H[2];
+        b = "0x" + H[3] + H[3];
+      } else if (H.length == 7) {
+        r = "0x" + H[1] + H[2];
+        g = "0x" + H[3] + H[4];
+        b = "0x" + H[5] + H[6];
+      }
+      // Then to HSL
+      r /= 255;
+      g /= 255;
+      b /= 255;
+      let cmin = Math.min(r, g, b),
+        cmax = Math.max(r, g, b),
+        delta = cmax - cmin,
+        h = 0,
+        s = 0,
+        l = 0;
+  
+      if (delta == 0)
+        h = 0;
+      else if (cmax == r)
+        h = ((g - b) / delta) % 6;
+      else if (cmax == g)
+        h = (b - r) / delta + 2;
+      else
+        h = (r - g) / delta + 4;
+  
+      h = Math.round(h * 60);
+  
+      if (h < 0)
+        h += 360;
+  
+      l = (cmax + cmin) / 2;
+      s = delta == 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+      s = +(s * 100).toFixed(1);
+      l = +(l * 100).toFixed(1);
+  
+      return [h, s, l];
+    }
+  </script>

@@ -1,0 +1,124 @@
+<head>
+  <title>音乐律动·可视化</title>
+  <meta
+    description="从音频源的峰值频率生成的垂直颜色条."
+  />
+  <meta publisher="WhirlwindFX，言之" />
+  <meta property="vertical" label="垂直" type="boolean" default="0" />
+  <meta
+    property="centered"
+    label="从中心开始"
+    type="boolean"
+    default="0"
+  />
+  <meta
+    property="randomColor"
+    label="随机颜色"
+    type="boolean"
+    default="0"
+  />
+  <meta
+    property="rainbowMode"
+    label="彩虹模式"
+    type="boolean"
+    default="0"
+  />
+  <meta
+    property="fgColor"
+    label="颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#FF0000"
+  />
+  <meta
+    property="decay"
+    label="衰减速度"
+    type="number"
+    min="1"
+    max="10"
+    default="3"
+  />
+  <meta
+    property="width"
+    label="宽度"
+    type="number"
+    min="1"
+    max="20"
+    default="10"
+  />
+</head>
+
+<body style="margin: 0; padding: 0; background: #000">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var canvas, ctx;
+
+  function onEngineReady() {
+    // Grab canvas and rendering context.
+    canvas = document.getElementById("exCanvas");
+    ctx = canvas.getContext("2d");
+
+    // Start updates *after* our engine is accessible and ready.
+    window.requestAnimationFrame(update);
+  }
+
+  function update() {
+    var decayRate = decay / 10;
+    ctx.fillStyle = "rgba(0,0,0," + decayRate + ")";
+    ctx.fillRect(0, 0, 320, 200);
+
+    let freqs = new Int8Array(engine.audio.freq);
+
+    var i;
+    if (vertical) {
+      for (i = 0; i < freqs.length; i++) {
+        if (freqs[i] > 10) {
+          if (randomColor) {
+            var hue = Math.random() * 360;
+            ctx.fillStyle = "hsl(" + hue + ",100%,50%)";
+          } else if (rainbowMode) {
+            var hue = i * 3.0;
+            ctx.fillStyle = "hsl(" + hue + ",100%,50%)";
+          } else {
+            ctx.fillStyle = fgColor;
+          }
+          if (centered) {
+            ctx.fillRect(0,i, 320, width);
+          } else {
+            ctx.fillRect(0, 200 - i * 2, 320, width);
+          }
+        }
+      }
+    } else {
+      for (i = 0; i < freqs.length; i++) {
+        if (freqs[i] > 10) {
+          if (randomColor) {
+            var hue = Math.random() * 360;
+            ctx.fillStyle = "hsl(" + hue + ",100%,50%)";
+          } else if (rainbowMode) {
+            var hue = i * 4;
+            ctx.fillStyle = "hsl(" + hue + ",100%,50%)";
+          } else {
+            ctx.fillStyle = fgColor;
+          }
+          if (centered) {
+            ctx.fillRect(160 - i * 2, 0, width, 200);
+            ctx.fillRect(160 + i * 2, 0, width, 200);
+          } else {
+            ctx.fillRect(i * 4, 0, width, 200);
+          }
+        }
+      }
+    }
+
+    // freqs.forEach((element) => {
+      //engine,zone.lightness
+    //   console.log(element);
+    // });
+
+    window.requestAnimationFrame(update);
+  }
+</script>

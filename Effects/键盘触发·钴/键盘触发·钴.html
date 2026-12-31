@@ -1,0 +1,248 @@
+<head>
+  <title>键盘触发·钴</title>
+  <meta description="钴蓝色光束穿过你的设备." />
+  <meta publisher="SignalRGB" />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#00227d"
+  />
+  <meta
+    property="color1"
+    label="颜色 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#0064ff"
+  />
+  <meta
+    property="color2"
+    label="颜色 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#007dff"
+  />
+  <meta
+    property="color3"
+    label="颜色 3"
+    type="color"
+    min="0"
+    max="360"
+    default="#001242"
+  />
+  <meta
+    property="speedRaw"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="10"
+  />
+  <meta
+    property="tapEffect"
+    label="按键响应"
+    type="boolean"
+    default="1"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var effects = [];
+  var colors = [];
+  var bgColor = "#00227d";
+  var colors = ["#0064ff", "#007dff", "#001242"];
+  var speedRaw = 5;
+  var tapEffect = true;
+
+  for (let i = 0; i < 30; i++) {
+    effects.push(new ISquare());
+    effects.push(new IUpSquare());
+    ctx.fillStyle = bgColor + "22";
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  function update() {
+    colors = [color1, color2, color3];
+    ctx.fillStyle = bgColor + "22";
+    if (speedRaw > 0) {
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    if (effects.length < 100) {
+      effects.push(new Square());
+      effects.push(new UpSquare());
+    }
+
+    for (i = 0; i < effects.length; i++) {
+      effects[i].Draw();
+    }
+
+    for (j = 0; j < effects.length; j++) {
+      if (effects[j].IsFinished()) {
+        effects.splice(j, 1);
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  window.requestAnimationFrame(update);
+
+  function Square() {
+    this.x = 320 + Math.random() * 100;
+    this.y = Math.random() * 200;
+    this.speedX =
+      Math.random() *
+      (Math.ceil(Math.random() * 1) * (Math.round(Math.random()) ? 1 : -1));
+    this.speedY = Math.random() * 2 + 0.5;
+    this.size = Math.round(Math.random() * 10) + 1;
+    this.radius = 1;
+    this.ssi = Math.floor(Math.random() * colors.length);
+
+    this.Draw = function () {
+      ctx.fillStyle = colors[this.ssi] + "55";
+      ctx.fillRect(this.x, this.y, this.radius, this.size);
+      this.y += this.speedX * (speedRaw / 50);
+      this.x -= this.speedY * (speedRaw / 50);
+      if (speedRaw > 0) {
+        this.radius += Math.random() * 1.5;
+      }
+    };
+
+    this.IsFinished = function () {
+      if (this.x < -20) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  function UpSquare() {
+    this.x = 0 - Math.random() * 100;
+    this.y = Math.random() * 200;
+    this.speedX =
+      Math.random() *
+      (Math.ceil(Math.random() * 1) * (Math.round(Math.random()) ? 1 : -1));
+    this.speedY = Math.random() * 2 + 0.5;
+    this.size = Math.round(Math.random() * 10) + 1;
+    this.radius = 1;
+    this.ssi = Math.floor(Math.random() * colors.length);
+
+    this.Draw = function () {
+      ctx.fillStyle = colors[this.ssi] + "88";
+      ctx.fillRect(this.x, this.y, this.radius, this.size);
+      this.y += this.speedX * (speedRaw / 50);
+      this.x += this.speedY * (speedRaw / 50);
+      if (speedRaw > 0) {
+        this.radius += Math.random() * 1.5;
+      }
+    };
+
+    this.IsFinished = function () {
+      if (this.x > 400) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  function ISquare() {
+    this.x = Math.random() * 320;
+    this.y = Math.random() * 200;
+    this.speedX =
+      Math.random() *
+      (Math.ceil(Math.random() * 1) * (Math.round(Math.random()) ? 1 : -1));
+    this.speedY = Math.random() * 2 + 0.5;
+    this.size = Math.round(Math.random() * 10) + 1;
+    this.radius = 1;
+    this.ssi = Math.floor(Math.random() * colors.length);
+
+    this.Draw = function () {
+      ctx.fillStyle = colors[this.ssi] + "55";
+      ctx.fillRect(this.x, this.y, this.radius, this.size);
+      this.y += this.speedX * (speedRaw / 50);
+      this.x -= this.speedY * (speedRaw / 50);
+      if (speedRaw > 0) {
+        this.radius += Math.random() * 1.5;
+      }
+    };
+
+    this.IsFinished = function () {
+      if (this.x < -20) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  function IUpSquare() {
+    this.x = Math.random() * 320;
+    this.y = Math.random() * 200;
+    this.speedX =
+      Math.random() *
+      (Math.ceil(Math.random() * 1) * (Math.round(Math.random()) ? 1 : -1));
+    this.speedY = Math.random() * 2 + 0.5;
+    this.size = Math.round(Math.random() * 10) + 1;
+    this.radius = 1;
+    this.ssi = Math.floor(Math.random() * colors.length);
+
+    this.Draw = function () {
+      ctx.fillStyle = colors[this.ssi] + "88";
+      ctx.fillRect(this.x, this.y, this.radius, this.size);
+      this.y += this.speedX * (speedRaw / 50);
+      this.x += this.speedY * (speedRaw / 50);
+      if (speedRaw > 0) {
+        this.radius += Math.random() * 1.5;
+      }
+    };
+
+    this.IsFinished = function () {
+      if (this.x > 400) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  function Tap(x, y) {
+    this.x = x;
+    this.y = y;
+    this.lifetime = 50;
+
+    this.Draw = function () {
+      ctx.fillStyle = "white";
+      ctx.fillRect(this.x, this.y, 10, 10);
+      this.lifetime--;
+    };
+
+    this.IsFinished = function () {
+      if (this.lifetime < 0) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  function onCanvasTapped(x, y) {
+    if (tapEffect) {
+      effects.push(new Tap(x, y));
+    }
+  }
+</script>

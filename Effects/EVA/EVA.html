@@ -1,0 +1,247 @@
+<head>
+    <title>EVA</title>
+    <meta description="自定义EVA配色及霓彩线特效集合">
+    <meta publisher="言之">
+    <meta property="scenes" label="霓彩线效果" type="combobox" values="eva,marquee,bili,douyin,drgb,love,heart" default="eva" />
+    <meta property="speed2" label="霓彩线效果速度" type="number" min="1" max="3" default="2" />
+    <meta property="color1" label="霓彩线颜色1" type="color" min="0" max="360" default="#ff00ff" />
+    <meta property="color2" label="霓彩线颜色2" type="color" min="0" max="360" default="#00ff00" />
+    <meta property="breathe" label="风扇内圈呼吸" type="boolean" default="0" />
+    <meta property="speed" label="内圈呼吸速度" type="number" min="1" max="5" default="3" />
+    <meta property="color6" label="风扇内圈颜色" type="color" min="0" max="360" default="#ff00ff" />
+    <meta property="color3" label="风扇外圈颜色1" type="color" min="0" max="360" default="#00ff00" />
+    <meta property="color4" label="风扇外圈颜色2" type="color" min="0" max="360" default="#00ff00" />
+    <meta property="marquee" label="风扇外圈跑马灯" type="combobox" values="no,marquee,wave" default="no" />
+    <meta property="speed1" label="跑马灯速度" type="number" min="1" max="6" default="2" />
+    <meta property="color5" label="跑马灯颜色" type="color" min="0" max="360" default="#ffffff" />
+    <meta property="color7" label="底部颜色1" type="color" min="0" max="360" default="#ff00ff" />
+    <meta property="color8" label="底部颜色2" type="color" min="0" max="360" default="#00ff00" />
+
+</head>
+<body style="margin: 0; padding: 0;">
+    <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+                
+<script>
+    let bili = new Path2D('M 0 0 V -30 H 0 H 10 V -25 H 15 V -20 H 10 V -25 H 5 V -20 H 10 V -15 H 15 V -5 H 10 V -15 H 5 V -5 H 10 V 0 H 25 V -30 H 30 V -25 H 25 V -20 H 30 V 0 H 40 V -30 H 45 V -5 H 55 V 0 H 65 V -30 H 70 V -25 H 65 V -20 H 70 V 0 H 85 V -5 H 80 V -25 H 85 V -30 H 90 V -25 H 100 V -30 H 105 V -25 H 110 V -5 H 105 V 0 H 100 V -5 H 90 V 0 H 85 V -10 H 105 V -20 H 85 V 0');
+    let drgb = new Path2D('M 0 0 V -30 H 15 V -25 H 20 V -5 H 15 V -25 H 5 V -5 H 15 V 0 H 30 V -30 H 45 V -25 H 50 V -15 H 45 V -25 H 35 V -15 H 45 V -5 H 40 V -10 H 35 V 0 H 45 V -5 H 50 V 0 H 80 H 80 V -15 H 70 V -10 H 75 V -5 H 65 V -25 H 80 V -30 H 65 V -25 H 60 V -5 H 65 V 0 H 90 V -30 H 105 V -25 H 110 V -20 H 105 V -15 H 100 H 95 V -20 H 105 V -25 H 95 V -15 H 110 V -5 H 105 V 0 H 95 V -5 H 105 V -15 H 95 V 0');
+    let love = new Path2D('M 0 0 V -30 H 5 V -5 H 20 V 0 H 35 V -5 H 30 V -25 H 35 V -30 H 45 V -25 H 50 V -5 H 45 V -25 H 35 V -5 H 45 V 0 H 65 V -5 H 60 V -30 H 65 V -5 H 75 V -30 H 80 V -5 H 75 V 0 H 90 V -30 H 110 V -25 H 95 V -20 H 110 V -15 H 95 V -5 H 110 V 0');
+    let douyin = new Path2D('M 0 0 V -30 H 15 V -25 H 20 V -5 H 15 V -25 H 5 V -5 H 15 V 0 H 40 V -15 H 35 V -20 H 30 V -30 H 35 V -20 H 40 V -15 H 45 V -20 H 50 V -30 H 55 V -20 H 50 V -15 H 45 V 0 H 65 V -20 H 70 V -10 H 65 V 0 H 85 H 80 V -15 V -20 H 95 V -30 H 100 V -25 H 110 V -20 H 100 V 0 H 95 V -10 V -15 H 90 H 85 V -5 H 95 V 0');
+    let heart = new Path2D('M 0 -15 V -20 H 5 C 5 -18.3333 5 -16.6667 5 -15 H 10 V -10 V -5 H 20 V -10 V -15 H 25 H 30 V -20 H 30 H 30 H 30 V -25 H 40 V -20 V -15 H 40 H 45 V -15 H 45 H 50 V -10 H 55 V -5 H 60 V -10 H 65 V -15 H 70 C 70 -16.6667 70 -18.3333 70 -20 H 65 C 65 -18.3333 65 -16.6667 65 -15 H 75 H 80 V -10 H 85 V -5 H 90 V 0 H 95 V -5 H 100 V -10 H 105 V -15 H 110 V -25 H 105 V -30 H 95 V -25 H 90 V -30 H 80 V -25 H 75 V -15 H 65 V -15 H 60 V -10 H 55 V -15 H 50 V -20 H 25 V -10 H 20 V -15 V -10 H 5 V -15');
+    let modef;
+    let c = document.getElementById("exCanvas");
+    let ctx = c.getContext("2d");
+    let prevTime = performance.now();
+    let interpol2 ;
+    var phase = 0;
+    var updatecolor = false;
+    function rgbaToHex(r, g, b, a) {
+        return '#' + Math.round(r).toString(16).padStart(2, '0') + Math.round(g).toString(16).padStart(2, '0') + Math.round(b).toString(16).padStart(2, '0') + Math.round(a).toString(16).padStart(2, '0');
+    }
+    function getRandomInt(max) {
+        return Math.floor(Math.random() * max);
+    }
+    
+    function update() {
+        
+        ctx.fillStyle = 'black';
+        ctx.fillRect(0, 0, 320, 200);
+        let interpol = 0;
+        let elapsedTime = performance.now() - prevTime;
+        prevTime = performance.now();
+        ctx.save();
+            let tim = speed2 *1000;
+        if (scenes == "marquee") {
+        interpol = ((performance.now())%tim)/1000;
+            ctx.translate((true+320)*(1-(interpol - 0)/speed2) + (true+190)*(interpol - 0)/speed2,0);
+            ctx.fillStyle = color1;
+            ctx.fillRect(0, 0,30,5);
+            ctx.translate(-130,0);
+            ctx.fillStyle = color1;
+            ctx.fillRect(0, 0,30,5);
+            ctx.translate(-130,0);
+            ctx.fillStyle = color1;
+            ctx.fillRect(0, 0,30,5);
+            ctx.translate(+250,5);
+            ctx.fillStyle = color2;
+            ctx.fillRect(0, 0,30,5);
+            ctx.translate(-130,0);
+            ctx.fillStyle = color2;
+            ctx.fillRect(0, 0,30,5);
+            ctx.translate(-130,0);
+            ctx.fillStyle = color2;
+            ctx.fillRect(0, 0,30,5);
+            ctx.translate(+300,5);
+            ctx.fillStyle = color1;
+            ctx.fillRect(0, 0,30,5);
+            ctx.translate(-130,0);
+            ctx.fillStyle = color1;
+            ctx.fillRect(0, 0,30,5);
+            ctx.translate(-130,0);
+            ctx.fillStyle = color1;
+            ctx.fillRect(0, 0,30,5);
+            ctx.translate(+280,5);
+            ctx.fillStyle = color2;
+            ctx.fillRect(0, 0,30,5);
+            ctx.translate(-130,0);
+            ctx.fillStyle = color2;
+            ctx.fillRect(0, 0,30,5);
+            ctx.translate(-130,0);
+            ctx.fillStyle = color2;
+            ctx.fillRect(0, 0,30,5);
+            ctx.translate(+270,5);
+            ctx.fillStyle = color1;
+            ctx.fillRect(0, 0,30,5);
+            ctx.translate(-130,0);
+            ctx.fillStyle = color1;
+            ctx.fillRect(0, 0,30,5);
+            ctx.translate(-130,0);
+            ctx.fillStyle = color1;
+            ctx.fillRect(0, 0,30,5);
+            ctx.translate(+280,5);
+            ctx.fillStyle = color2;
+            ctx.fillRect(0, 0,30,5);
+            ctx.translate(-130,0);
+            ctx.fillStyle = color2;
+            ctx.fillRect(0, 0,30,5);
+            ctx.translate(-130,0);
+            ctx.fillStyle = color2;
+            ctx.fillRect(0, 0,30,5);
+        ctx.restore();
+        ctx.save();
+        }else if (scenes == "eva") {
+            ctx.translate(0,0);
+            ctx.fillStyle = color1;
+            ctx.fillRect(0, 0,320,5);
+            ctx.translate(0,5);
+            ctx.fillStyle = color2;
+            ctx.fillRect(0, 0,320,5);
+            ctx.translate(0,5);
+            ctx.fillStyle = color1;
+            ctx.fillRect(0, 0,320,5);
+            ctx.translate(0,5);
+            ctx.fillStyle = color2;
+            ctx.fillRect(0, 0,320,5);
+            ctx.translate(0,5);
+            ctx.fillStyle = color1;
+            ctx.fillRect(0, 0,320,5);
+            ctx.translate(0,5);
+            ctx.fillStyle = color2;
+            ctx.fillRect(0, 0,320,5);
+            ctx.restore();
+            ctx.save();
+        }else{ if (scenes == "bili") { modef = bili;}
+        else if (scenes == "drgb") { modef = drgb;}
+        else if (scenes == "love") { modef = love;}
+        else if (scenes == "heart") { modef = heart;}
+        else if (scenes == "douyin") { modef = douyin;}
+        interpol = ((performance.now())%tim)/1000;
+        if((interpol2 - interpol)>(speed2-0.5)){
+        updatecolor = !updatecolor;
+        }
+        if(updatecolor){
+            let color11 = color1;
+            color1 = color2;
+            color2 = color11;
+        }
+            ctx.translate((true+320)*(1-(interpol - 0)/speed2) + (true+200)*(interpol - 0)/speed2,30);
+            ctx.fillStyle = color1;
+        ctx.fill( modef);
+        ctx.restore();
+        ctx.save();
+            ctx.translate((true+200)*(1-(interpol - 0)/speed2) + (true+80)*(interpol - 0)/speed2,30);
+            ctx.fillStyle = color2;
+        ctx.fill( modef);
+        ctx.restore();
+        ctx.save();
+            ctx.translate((true+80)*(1-(interpol - 0)/speed2) + (true-40)*(interpol - 0)/speed2,30);
+            ctx.fillStyle = color1;
+        ctx.fill( modef);
+        ctx.restore();
+        ctx.save();
+            ctx.translate((true-40)*(1-(interpol - 0)/speed2) + (true-160)*(interpol - 0)/speed2,30);
+            ctx.fillStyle = color2;
+        ctx.fill( modef);
+        ctx.restore();
+        ctx.save();
+        interpol2 = interpol;
+        }
+
+            ctx.translate(0,50)
+            ctx.fillStyle = color3;
+            ctx.fillRect(0, 0,320,50);
+            ctx.translate(0,50)
+            ctx.fillStyle = color4;
+            ctx.fillRect(0, 0,320,50);
+            ctx.translate(0,70);
+            ctx.fillStyle = color7;
+            ctx.fillRect(0, 0,320,15);
+            ctx.translate(0,15);
+            ctx.fillStyle = color8;
+            ctx.fillRect(0, 0,320,15);
+            ctx.restore();
+            ctx.save();
+        if(marquee == "no"){
+        }else if(marquee == "marquee"){
+            let tim = speed1 *1000;
+        interpol = ((performance.now())%tim)/1000;
+            ctx.translate((true+-50)*(1-(interpol - 0)/speed1) + (true+150)*(interpol - 0)/speed1,50);
+            ctx.fillStyle = color5;
+            ctx.fillRect(0, 0,50,100);
+            ctx.translate(200,0);
+            ctx.fillStyle = color5;
+            ctx.fillRect(0, 0,50,100);
+        ctx.restore();
+        ctx.save();
+        }else if(marquee == "wave"){
+            let tim = speed1 *1000;
+        interpol = ((performance.now())%tim)/1000;
+        if(0<=interpol && interpol<(speed1*0.422)) {
+            ctx.translate((true+0)*(1-(interpol - 0)/(speed1*0.422)) + (true+270)*(interpol - 0)/(speed1*0.422),100);
+            ctx.fillStyle = color5;
+            ctx.fillRect(0, 0,50,50);
+        }else if(interpol<(speed1*0.5)) {
+            ctx.translate(270,(true+100)*(1-(interpol - (speed1*0.422))/(speed1*0.078)) + (true+50)*(interpol - (speed1*0.422))/(speed1*0.078));
+            ctx.fillStyle = color5;
+            ctx.fillRect(0, 0,50,50);
+        }else if(interpol<(speed1*0.922)) {
+            ctx.translate((true+270)*(1-(interpol - (speed1*0.5))/(speed1*0.422)) + (true+0)*(interpol - (speed1*0.5))/(speed1*0.422),50);
+            ctx.fillStyle = color5;
+            ctx.fillRect(0, 0,50,50);
+        }else if(interpol<speed1) {
+            ctx.translate(0,(true+50)*(1-(interpol - (speed1*0.922))/(speed1*0.078)) + (true+100)*(interpol - (speed1*0.922))/(speed1*0.078));
+            ctx.fillStyle = color5;
+            ctx.fillRect(0, 0,50,50);
+        }
+        ctx.restore();
+        ctx.save();
+        }
+            ctx.translate(60,100);
+            ctx.fillStyle = color6;
+            ctx.beginPath();
+            ctx.moveTo(0,0);
+            ctx.lineTo(35,0);
+            let angle = -6.283185307179586;
+            let invert = true;
+            ctx.ellipse(0,0,35,35, 0, 0, angle, invert);
+            ctx.fill();
+            ctx.translate(100,0);
+            ctx.ellipse(0,0,35,35, 0, 0, angle, invert);
+            ctx.fill();
+            ctx.translate(100,0);
+            ctx.ellipse(0,0,35,35, 0, 0, angle, invert);
+            ctx.fill();
+        if (breathe > 0){
+        var transparency = (0.5 * Math.sin(phase)) + .5;
+        ctx.fillStyle = "hsla(0,0%,0%,"+transparency+")";
+        phase += (speed / 10) * .1;
+        if (phase > 6.282) phase = 0;
+        }
+        ctx.fill();
+        ctx.restore();
+        
+        window.requestAnimationFrame(update);
+    }
+        
+    window.requestAnimationFrame(update);
+</script>

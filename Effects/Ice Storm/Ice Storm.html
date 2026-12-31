@@ -1,0 +1,217 @@
+<head>
+  <title>Ice Storm</title>
+  <meta description="具有按键效果的RGB冰风暴." />
+  <meta publisher="SignalRGB，言之" />
+  <meta property="col1" label="First color" type="color" min="0" max="360" default="#36c7fc" />
+  <meta property="col2" label="Second color" type="color" min="0" max="360" default="#ffffff" />
+  <meta property="bgCol" label="Background color" type="color" min="0" max="360" default="#373737" />
+  <meta property="cubeSize" label="Cube Size" type="number" min="3" max="30" default="8" />
+  <meta property="speed" label="effect speed" type="number" min="0" max="100" default="60" />
+  <meta property="tapOn" label="Tap Effect" type="boolean" default="1" />
+</head>
+
+<body style="margin: 0; padding: 0; background: #000;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var canvas, ctx;
+  var cubes = [];
+  var prevCol1 = 0;
+  var prevCol2 = 0;
+  var prevSize = 5;
+  var col1RGB = [], col2RGB = [], bgRGB = [];
+  var pulse;
+  var pulseval = 0;
+  var tappedAlpha = 0;
+  var tappedCounter = 0;
+  var tapCubes = [];
+
+
+
+  function update() {
+    if (Date.now() > tappedCounter) {
+      tappedAlpha -= 0.01;
+      tappedAlpha = SetRange(tappedAlpha, 0, 1)
+    }
+    if (cubes.length == 0 || cubeSize != prevSize) {
+      setupCanvas();
+      prevSize = cubeSize;
+    }
+
+    col1RGB = hexToRgb(col1);
+    col2RGB = hexToRgb(col2);
+    bgRGB = hexToRgb(bgCol);
+    cubes.forEach(cube => {
+      cube.draw();
+    });
+
+    if (Math.random() > 0.999) {
+      pulse = true;
+    }
+
+    if (pulse) {
+      pulseval += 0.01;
+      if (pulseval > 0.5) {
+        pulse = false;
+      }
+    } else {
+      pulseval -= 0.01;
+    }
+    pulseval = SetRange(pulseval, 0, 1);
+
+
+    ctx.globalAlpha = pulseval;
+    fillRect(0, 0, 320, 200, col2)
+    ctx.globalAlpha = 1;
+
+    ctx.globalAlpha = tappedAlpha;
+    fillRect(0, 0, 320, 200, "black")
+    ctx.globalAlpha = 1;
+
+    tapCubes.forEach((cube, i) => {
+      if (tappedAlpha > 0) {
+        cube.draw();
+        if (cube.lifetime <= 0) {
+          tapCubes.splice(i, 1)
+        }
+      }
+    });
+    window.requestAnimationFrame(update);
+  }
+
+  function onCanvasTapped(x, y) {
+    if(tapOn) {
+      tappedAlpha = SetRange(tappedAlpha + 0.2, 0, 1);
+      tappedCounter = Date.now() + 1500;
+      tapCubes.push(new RippleEffect(x, y, 4, 3000, 20, col2, "out", "stroke", 1, false))
+    setTimeout(() => {
+      tapCubes.push(new RippleEffect(x, y, 4, 3000, 10, col1, "out", "stroke", 1, false))
+    }, 80);}
+  }
+
+
+  function setupCanvas() {
+    cubes = [];
+    for (let x = 0; x < 320 / cubeSize; x++) {
+      for (let y = 0; y < 200 / cubeSize; y++) {
+        cubes.push(new Cube(x * cubeSize, y * cubeSize, cubeSize, cubeSize, col1, col2))
+      }
+    }
+  }
+
+  function Cube(x, y, width, height, color1, color2) {
+    this.x = x
+    this.y = y
+    this.width = width
+    this.height = height
+
+    this.percentage = Math.random() * 2;
+    this.offset = Math.random() * 5000;
+    this.counter = 0 + this.offset;
+    this.state = Math.random() > 0.5;
+
+    this.draw = function () {
+
+      if (this.percentage >= 3) {
+        this.state = false
+      }
+      if (Math.random() > (1 - speed / 2000) && this.state == false) {
+        this.state = !this.state;
+      }
+      if (this.percentage <= 1) {
+        this.colorState = rgbInterpolate(bgRGB, col1RGB, this.percentage)
+      } else if (this.percentage >= 1) {
+        this.colorState = rgbInterpolate(col2RGB, col1RGB, this.percentage - 1)
+      }
+      if (this.state == true) {
+        this.percentage += speed / 500
+      } else {
+        this.percentage -= speed / 500
+      }
+      this.percentage = SetRange(this.percentage, 0, 3)
+      fillRect(this.x, this.y, this.width, this.height, this.colorState)
+    }
+  }
+
+  function RippleEffect(x, y, speed, duration, rippleWidth, color, inOrOut, fillOrStroke, amountOfRipples, background) {
+    this.col = color;
+    this.speed = speed;
+    this.dur = duration;
+    this.width = rippleWidth;
+    this.start = Date.now();
+    this.lifetime;
+    this.x = x;
+    this.y = y;
+    this.fill = fillOrStroke;
+    this.radius = 0;
+    this.amount = amountOfRipples;
+    this.background = background;
+    if (inOrOut == "in") {
+      this.radius = 200 + (this.width * (this.amount * 2));
+      this.speed = -this.speed
+    }
+    this.draw = function () {
+
+
+      ctx.lineWidth = this.width;
+      ctx.beginPath();
+      for (let i = 0; i < this.amount; i++) {
+        if (this.radius - i * (this.width * 2) > 0) {
+          ctx.arc(this.x, this.y, this.radius - i * (this.width * 2), 0, 2 * Math.PI);
+        }
+      }
+      if (this.fill == "fill") {
+        ctx.fillStyle = this.col;
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = this.col;
+        ctx.stroke();
+      }
+      this.radius += this.speed;
+      this.lifetime = this.dur - (Date.now() - this.start);
+      if (this.lifetime <= 0) {
+        utilityPlayed = false;
+      }
+    }
+  }
+
+  function SetRange(num, min, max) {
+    return Math.min(Math.max(num, min), max)
+  }
+
+  function fillRect(x, y, width, height, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  }
+
+  function rgbInterpolate(colorA, colorB, percentage) {
+    let finalColor = [];
+    for (let index = 0; index < 3; index++) {
+      finalColor.push(Math.round(colorA[index] * (1 - percentage) + colorB[index] * percentage));
+    }
+    return `rgb(${finalColor[0]},${finalColor[1]},${finalColor[2]})`
+  }
+
+  function hexToRgb(hex) {
+    var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    return result ? [
+      parseInt(result[1], 16),
+      parseInt(result[2], 16),
+      parseInt(result[3], 16)
+    ] : null;
+  }
+
+  function onEngineReady() {
+    // Grab canvas and rendering context.
+    canvas = document.getElementById('exCanvas');
+    ctx = canvas.getContext('2d');
+
+    window.requestAnimationFrame(update);
+  }
+
+
+  onEngineReady();
+
+</script>

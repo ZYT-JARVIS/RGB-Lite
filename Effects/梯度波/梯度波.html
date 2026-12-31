@@ -1,0 +1,256 @@
+<head>
+  <title>梯度波</title>
+  <meta
+    description="波浪效果，颜色之间平滑过渡，而不是硬边."
+  />
+  <meta publisher="SignalRGB" />
+  <meta
+    property="nColors"
+    label="颜色数量"
+    type="number"
+    min="2"
+    max="4"
+    default="3"
+  />
+  <meta
+    property="color1"
+    label="颜色 1"
+    type="color"
+    min="1"
+    max="359"
+    default="#00feff"
+  />
+  <meta
+    property="color2"
+    label="颜色 2"
+    type="color"
+    min="1"
+    max="359"
+    default="#0900ff"
+  />
+  <meta
+    property="color3"
+    label="颜色 3"
+    type="color"
+    min="1"
+    max="359"
+    default="#ff00ff"
+  />
+  <meta
+    property="color4"
+    label="颜色 4"
+    type="color"
+    min="1"
+    max="359"
+    default="#ff0000"
+  />
+  <meta property="bVertical" label="垂直" type="boolean" default="0" />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="50"
+  />
+  <meta
+    property="peakSize"
+    label="间距"
+    type="number"
+    min="1"
+    max="100"
+    default="1"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var hue = 1;
+  var i = 0;
+  var colors;
+
+  ctx.scale(1, 1);
+
+  var sizeMeter = new Meter(1, rescaleCanvas);
+
+  function rescaleCanvas() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (bVertical) {
+      ctx.scale(1, sizeMeter.value);
+    } else {
+      ctx.scale(sizeMeter.value, 1);
+    }
+  }
+
+  function update() {
+    colors = Math.round(nColors);
+    ctx.fillStyle = color1;
+    ctx.fillRect(0, 0, width, height);
+
+    sizeMeter.setValue(1 + 5*(peakSize-1)/100);
+
+    i += speed / 10;
+    rescaleCanvas();
+    if (bVertical) {
+      drawVertical(i);
+      if (colors === 4) {
+        if (i > 300) {
+          i = 0;
+        }
+      } else if (colors === 3) {
+        if (i > 200) {
+          i = 0;
+        }
+      } else {
+        if (i > 150) {
+          i = 0;
+        }
+      }
+    } else {
+      drawHorizontal(i);
+      if (colors === 4) {
+        if (i > 300) {
+          i = 0;
+        }
+      } else if (colors === 3) {
+        if (i > 200) {
+          i = 0;
+        }
+      } else {
+        if (i > 120) {
+          i = 0;
+        }
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  function drawHorizontal(offset) {
+    if (colors === 2) {
+      var grd = ctx.createLinearGradient(-300 + offset, 0, 300 + offset, 0);
+      grd.addColorStop(0, color1);
+      grd.addColorStop(0.1, color2);
+      grd.addColorStop(0.2, color1);
+      grd.addColorStop(0.3, color2);
+      grd.addColorStop(0.4, color1);
+      grd.addColorStop(0.5, color2);
+      grd.addColorStop(0.6, color1);
+      grd.addColorStop(0.7, color2);
+      grd.addColorStop(0.8, color1);
+      grd.addColorStop(0.9, color2);
+      grd.addColorStop(1, color1);
+      ctx.fillStyle = grd;
+      ctx.fillRect(0, 0, 320, 200);
+    } else if (colors === 3) {
+      var grd = ctx.createLinearGradient(-300 + offset, 0, 300 + offset, 0);
+      grd.addColorStop(0, color1);
+      grd.addColorStop(0.111, color2);
+      grd.addColorStop(0.222, color3);
+      grd.addColorStop(0.333, color1);
+      grd.addColorStop(0.444, color2);
+      grd.addColorStop(0.555, color3);
+      grd.addColorStop(0.666, color1);
+      grd.addColorStop(0.777, color2);
+      grd.addColorStop(0.888, color3);
+      grd.addColorStop(1, color1);
+      ctx.fillStyle = grd;
+      ctx.fillRect(0, 0, 320, 200);
+    } else if (colors === 4) {
+      var grd = ctx.createLinearGradient(-300 + offset, 0, 300 + offset, 0);
+      grd.addColorStop(0, color1);
+      grd.addColorStop(0.125, color2);
+      grd.addColorStop(0.25, color3);
+      grd.addColorStop(0.375, color4);
+      grd.addColorStop(0.5, color1);
+      grd.addColorStop(0.625, color2);
+      grd.addColorStop(0.75, color3);
+      grd.addColorStop(0.875, color4);
+      grd.addColorStop(1, color1);
+      ctx.fillStyle = grd;
+      ctx.fillRect(0, 0, 320, 200);
+    }
+  }
+
+  function drawVertical(offset) {
+    if (colors === 2) {
+      var grd = ctx.createLinearGradient(0, -200 + offset, 0, 200 + offset);
+      grd.addColorStop(0, color1);
+      grd.addColorStop(0.2, color2);
+      grd.addColorStop(0.4, color1);
+      grd.addColorStop(0.6, color2);
+      grd.addColorStop(0.8, color1);
+      grd.addColorStop(1, color2);
+      ctx.fillStyle = grd;
+      ctx.fillRect(0, 0, 320, 200);
+    } else if (colors === 3) {
+      var grd = ctx.createLinearGradient(0, -300 + offset, 0, 300 + offset);
+      grd.addColorStop(0, color1);
+      grd.addColorStop(0.111, color2);
+      grd.addColorStop(0.222, color3);
+      grd.addColorStop(0.333, color1);
+      grd.addColorStop(0.444, color2);
+      grd.addColorStop(0.555, color3);
+      grd.addColorStop(0.666, color1);
+      grd.addColorStop(0.777, color2);
+      grd.addColorStop(0.888, color3);
+      grd.addColorStop(1, color1);
+      ctx.fillStyle = grd;
+      ctx.fillRect(0, 0, 320, 200);
+    } else if (colors === 4) {
+      var grd = ctx.createLinearGradient(0, -300 + offset, 0, 300 + offset);
+      grd.addColorStop(0, color1);
+      grd.addColorStop(0.125, color2);
+      grd.addColorStop(0.25, color3);
+      grd.addColorStop(0.375, color4);
+      grd.addColorStop(0.5, color1);
+      grd.addColorStop(0.625, color2);
+      grd.addColorStop(0.75, color3);
+      grd.addColorStop(0.875, color4);
+      grd.addColorStop(1, color1);
+      ctx.fillStyle = grd;
+      ctx.fillRect(0, 0, 320, 200);
+    }
+  }
+  window.requestAnimationFrame(update);
+
+  function Meter(count, callback) {
+    this.size = count;
+    this.value = 0;
+    this.diff = 0;
+    this.increased = false;
+    this.decreased = false;
+    var values = [];
+
+    this.setValue = function (updatedValue) {
+      // Add and shift.
+      values.push(updatedValue);
+      if (values.length > this.size) {
+        values.shift();
+      }
+
+      // Exit early if we've got a long-term match.
+      for (var i = 0; i < values.length - 1; i++) {
+        if (values[i] !== values[i + 1]) return;
+      }
+
+      // We got here, so we've got a matching value collection.
+      if (this.value !== values[0]) {
+        //var fromZero = this.value === 0;
+        //var toZero = values[0] === 0;
+        this.diff = Math.abs(this.value - values[0]);
+        this.increased = this.value < values[0];
+        this.decreased = this.value > values[0];
+        this.value = values[0];
+        callback();
+      }
+    };
+  }
+</script>

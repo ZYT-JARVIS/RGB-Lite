@@ -1,0 +1,90 @@
+<html>
+  <head>
+    <title>螺旋彩虹</title>
+    <meta description="旋转彩虹." />
+    <meta publisher="SignalRGB，言之" />
+    <meta
+      property="speed"
+      label="速度"
+      type="number"
+      min="0"
+      max="100"
+      default="5"
+    />
+    <meta
+      property="xPos"
+      label="左右位置"
+      type="number"
+      min="0"
+      max="320"
+      default="160"
+    />
+    <meta
+      property="yPos"
+      label="上下位置"
+      type="number"
+      min="0"
+      max="200"
+      default="100"
+    />
+    <meta
+      property="reversed"
+      label="逆时针"
+      type="boolean"
+      default="0"
+    />
+  </head>
+  <body style="margin: 0; padding: 0">
+    <canvas id="exCanvas" width="320" height="200"></canvas>
+
+    <script>
+      var c = document.getElementById("exCanvas");
+      var ctx = c.getContext("2d");
+      var width = 320;
+      var height = 200;
+      var phase = 0;
+
+      var xPos;
+      var yPos;
+
+      let prevTime = performance.now();
+
+      function update() {
+        ctx.fillStyle = "hsl(0, 100%, 0%)";
+        ctx.fillRect(0, 0, 320, 200);
+
+        let elapsedTime = performance.now() - prevTime;
+        prevTime = performance.now();
+
+        if (reversed) {
+          phase -= speed*elapsedTime/500;
+        } else {
+          phase += speed*elapsedTime/500;
+        }
+
+        phase = phase % 360;
+
+        drawSpiral();
+        window.requestAnimationFrame(update);
+      }
+
+      function drawSpiral() {
+        for (var i = 0; i < 360; i += 1) {
+          var radphase = i / 360;
+
+          var start = 2 * Math.PI * (i + phase) / 360;
+          var end = 2 * Math.PI * (i + 3 + phase) / 360;
+
+          ctx.fillStyle = "hsl(" + i + ", 100%, 50%)";
+          ctx.beginPath();
+          ctx.arc(xPos, yPos, 400, start, end);
+          ctx.lineTo(xPos, yPos);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      window.requestAnimationFrame(update);
+    </script>
+  </body>
+</html>

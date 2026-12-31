@@ -1,0 +1,380 @@
+<head>
+    <!-- Version 4.0 -->
+    <title>音乐律动·垂直</title>
+  
+    <meta description="垂直律动,可以自定义角度45-135度！再也不用斜着布局了 QAQ.没有花里胡哨,简洁整齐节奏感~！">
+    <meta publisher="言之">
+    
+    <meta property="totalVolumeBoost" label="强度" type="number" default="50" min="0" max="100"/>
+    <meta property="backgroundCol" label="背景颜色" type="color" default="#000000" min="0" max="360"/>
+    <meta property="staticCol1" label="纯色 1" type="color" default="#00ffff" min="0" max="360"/>
+    <meta property="staticCol2" label="纯色 2" type="color" default="#ff0000" min="0" max="360"/>
+    <meta property="huespeed" label="色调循环速度" type="number" default="20" min="1" max="100"/>
+    <meta property="colorStyle" label="颜色模式" type="combobox" values="Static,HueCycle,HueWave,HueWaveVert,RandomBeat,RandomVolume" default="HueWave"/> 
+    <meta property="volumeBarSmoothing" label="衰减速度" type="number" default="20" min="1" max="100"/>
+    <meta property="direction" label="方向" type="combobox" values="vertical,left,right" default="left"/> 
+    <meta property="angle" label="角度" type="number" default="45" min="0" max="45"/>
+  </head>
+  
+  <body style="margin: 0; padding: 0;">
+    <canvas id="exCanvas" width="320" height="200">
+    </canvas>
+  </body>
+  
+  <script>
+    console.clear();
+    var c = document.getElementById("exCanvas");
+    var ctx = c.getContext("2d");
+    const width = 320;
+    var height = 200;
+    ctx.fillStyle = 'black';
+    ctx.fillRect(0, 0, width, height);
+
+    function getRandomInt(max) {
+      return Math.floor(Math.random() * max);
+    }
+  
+    function HexToRgb(hex) {  
+        var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);  
+        var colors = [];  
+        colors[0] = parseInt(result[1], 16);  
+        colors[1] = parseInt(result[2], 16);  
+        colors[2] = parseInt(result[3], 16);
+
+        return colors;
+    }
+
+    /**
+     * Converts an HSL color value to RGB. Conversion formula
+     * adapted from http://en.wikipedia.org/wiki/HSL_color_space.
+     * Assumes h, s, and l are contained in the set [0, 1] and
+     * returns r, g, and b in the set [0, 255].
+     *
+     * @param   Number  h       The hue
+     * @param   Number  s       The saturation
+     * @param   Number  l       The lightness
+     * @return  Array           The RGB representation
+     */
+        
+    function hslToRgb(h, s, l){
+        let r, g, b;
+
+        if(s == 0){
+            r = g = b = l; // achromatic
+        }else{
+            function hue2rgb(p, q, t){
+                if(t < 0) t += 1;
+                if(t > 1) t -= 1;
+                if(t < 1/6) return p + (q - p) * 6 * t;
+                if(t < 1/2) return q;
+                if(t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+                return p;
+            }
+
+            let q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+            let p = 2 * l - q;
+            r = hue2rgb(p, q, h + 1/3);
+            g = hue2rgb(p, q, h);
+            b = hue2rgb(p, q, h - 1/3);
+        }
+
+        return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+    }
+
+    function RGBToHSL(r,g,b) {
+        // Make r, g, and b fractions of 1
+        r /= 255;
+        g /= 255;
+        b /= 255;
+
+        let cmin = Math.min(r,g,b),
+        cmax = Math.max(r,g,b),
+        delta = cmax - cmin,
+        h = 0,
+        s = 0,
+        l = 0;
+
+        if (delta == 0)
+            h = 0;
+        else if (cmax == r)
+            h = ((g - b) / delta) % 6;
+        else if (cmax == g)
+            h = (b - r) / delta + 2;
+        else
+            h = (r - g) / delta + 4;
+
+        h = Math.round(h * 60);
+
+        if (h < 0)
+            h += 360;
+            
+        l = (cmax + cmin) / 2;
+        s = delta == 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+
+        s = +(s * 100).toFixed(1);
+        l = +(l * 100).toFixed(1);
+
+        return [h,s,l];
+    }
+  
+    function rgbToHex(rgb) {
+        return '#' + rgb[0].toString(16).padStart(2, '0') + rgb[1].toString(16).padStart(2, '0') + rgb[2].toString(16).padStart(2, '0');
+    }
+  
+    function blendColors(colorA, colorB, amount) {
+        let rgbA = HexToRgb(colorA);
+        let rgbB = HexToRgb(colorB);
+        const r = Math.round(rgbA[0] + (rgbB[0] - rgbA[0]) * amount);
+        const g = Math.round(rgbA[1] + (rgbB[1] - rgbA[1]) * amount);
+        const b = Math.round(rgbA[2] + (rgbB[2] - rgbA[2]) * amount);
+        return rgbToHex([r,g,b]);
+    }
+
+    // -------------------------------------------------- Necessary Variables -------------------------------------------------------
+    var audioLevel = 0;
+
+
+
+    const numbPastBaseVolumes = 10;
+    var pastBaseVolumes = Array(numbPastBaseVolumes).fill(0); // this save the last numbPastBaseVolumes base volumes
+    var prevTimer = performance.now();
+    var displayHelperRunning = true;
+
+    // define a rainbow gradient only once here
+    var grad = ctx.createLinearGradient(0, 0, 2*width, 0);
+    for(let i = 0; i < 11; i++) // also add your color stops now since they cannot be changed
+        grad.addColorStop(i/10, rgbToHex(hslToRgb(((2 * i/10 * 360)%360)/360, 1, 0.5)));
+
+    var gradStatic = undefined; 
+
+    function onCanvasTapped(x,y) {
+        displayHelperRunning = !displayHelperRunning;
+    }
+
+    function layoutHelperFreqsShape(x) {
+        return Math.exp(-4*x) + x * Math.exp(-8*Math.abs(x-0.6));
+    }
+    function getGradientTransform(gradientLimits, currentHue=0) {
+        const shift = (currentHue*360*4)%360/360;
+        let offset = shift*width;
+
+
+        let m11 = (gradientLimits[2] - gradientLimits[0])/width;
+        let m21 = (gradientLimits[3] - gradientLimits[1])/width;
+        // m22 = m11, m12 = -m21
+
+        let offset_x = gradientLimits[0] - offset*m11;
+        let offset_y = gradientLimits[1] - offset*m21;
+
+        return new DOMMatrix([m11, m21, -m21, m11, offset_x, offset_y]);
+    }
+
+    // apply the inverse transform to the point (x,y)
+    function inverseTransform(x, y, matrix) {
+        let det = matrix.m11*matrix.m22 - matrix.m12*matrix.m21;
+        return [((x - matrix.e)*matrix.m22 + (y - matrix.f)*matrix.m12)/det, // This is wrong! because Ultralight is wrong .... so yeah .. fuck Ultralight
+            ((x - matrix.e)*matrix.m21 + (y - matrix.f)*matrix.m11)/det];
+    }
+    const StaticSplitMode = {
+    Horizontal: "1",
+    Vertical: "2",
+    Static1: "3",
+    Static2: "4",
+    Gradient: "5",
+    Undef: "0"
+    };
+    function drawRect(hue, rectLimits, gradientLimits, brightness = 1, staticSplitMode = StaticSplitMode.Horizontal) {
+        height = 200;
+        switch (colorStyle) {
+            case "Static":
+                switch (staticSplitMode)
+                {
+                    case StaticSplitMode.Horizontal:
+                        ctx.fillStyle = blendColors(backgroundCol, staticCol1, brightness);
+                        ctx.fillRect(rectLimits[0], rectLimits[1], rectLimits[2]/2, rectLimits[3]);
+                        ctx.fillStyle = blendColors(backgroundCol, staticCol2, brightness);
+                        ctx.fillRect(rectLimits[0] + rectLimits[2]/2, rectLimits[1], rectLimits[2]/2, rectLimits[3]);
+                        break;
+                    case StaticSplitMode.Vertical:
+                        ctx.fillStyle = blendColors(backgroundCol, staticCol1, brightness);
+                        ctx.fillRect(rectLimits[0], rectLimits[1], rectLimits[2], rectLimits[3]/2);
+                        ctx.fillStyle = blendColors(backgroundCol, staticCol2, brightness);
+                        ctx.fillRect(rectLimits[0], rectLimits[1] + rectLimits[3]/2, rectLimits[2], rectLimits[3]/2);
+                        break;
+                    case StaticSplitMode.Static1:
+                        ctx.fillStyle = blendColors(backgroundCol, staticCol1, brightness);
+                        ctx.fillRect(rectLimits[0], rectLimits[1], rectLimits[2], rectLimits[3]);
+                        break;
+                    case StaticSplitMode.Static2:
+                        ctx.fillStyle = blendColors(backgroundCol, staticCol2, brightness);
+                        ctx.fillRect(rectLimits[0], rectLimits[1], rectLimits[2], rectLimits[3]);
+                        break;
+                    case StaticSplitMode.Gradient:
+                        {
+                            let prevTrans = ctx.getTransform();
+                            let gradMat = getGradientTransform(gradientLimits, hue);
+                            ctx.setTransform(gradMat);
+
+                            // apply inverse transformation to preserve Rectangle x,y,w,h
+                            let transformed_rect = [inverseTransform(rectLimits[0], rectLimits[1],                                 gradMat),
+                                                    inverseTransform(rectLimits[0] + rectLimits[2], rectLimits[1],                 gradMat),
+                                                    inverseTransform(rectLimits[0] + rectLimits[2], rectLimits[1] + rectLimits[3], gradMat),
+                                                    inverseTransform(rectLimits[0],                 rectLimits[1] + rectLimits[3], gradMat)];
+                            
+                            // avoid the crash that happens when drawing too small shapes in linear gradient
+                            if((transformed_rect[0][0] - transformed_rect[1][0])**2 + (transformed_rect[0][1] - transformed_rect[1][1])**2 < 1) {
+                                ctx.setTransform(prevTrans);
+                                break;
+                            }
+                            if((transformed_rect[0][0] - transformed_rect[3][0])**2 + (transformed_rect[0][1] - transformed_rect[3][1])**2 < 1) {
+                                ctx.setTransform(prevTrans);
+                                break;
+                            }
+
+                            ctx.fillStyle = gradStatic;
+                            ctx.globalAlpha = brightness;
+                            // draw rect manually to make rotated gradients possible
+                            ctx.beginPath();
+                            ctx.moveTo(transformed_rect[0][0], transformed_rect[0][1]);
+                            ctx.lineTo(transformed_rect[1][0], transformed_rect[1][1]);
+                            ctx.lineTo(transformed_rect[2][0], transformed_rect[2][1]);
+                            ctx.lineTo(transformed_rect[3][0], transformed_rect[3][1]);
+                            ctx.closePath();
+                            ctx.fill();
+
+                            //revert settings
+                            ctx.setTransform(prevTrans);
+                            ctx.globalAlpha = 1;
+                        }
+                        break;
+                } // switch mode
+
+                break; // "Static"
+            
+            case "HueCycle":
+                ctx.fillStyle = blendColors(backgroundCol, rgbToHex(hslToRgb(hue, 1, 0.5)), brightness);
+              
+                ctx.fillRect(rectLimits[0], rectLimits[1], rectLimits[2], rectLimits[3]);
+
+                break;
+            
+            case "HueWave":
+            case "HueWaveVert":
+                {
+                    let prevTrans = ctx.getTransform();
+                    let gradMat = getGradientTransform(gradientLimits, hue);
+                    let rectLeft = direction == "right" ? 0 : angle*7;
+                    let rectRight = direction == "left" ? 0 : angle*7;
+                    height = angle * 7 + 200;
+                    // apply inverse transformation to preserve Rectangle x,y,w,h
+                    let transformed_rect = [inverseTransform(rectLimits[0],                 rectLimits[1]-rectLeft,                 gradMat),
+                                            inverseTransform(rectLimits[0] + rectLimits[2], rectLimits[1]-rectRight,                 gradMat),
+                                            inverseTransform(rectLimits[0] + rectLimits[2], rectLimits[1] + rectLimits[3], gradMat),
+                                            inverseTransform(rectLimits[0],                 rectLimits[1] + rectLimits[3], gradMat)];
+                    
+                    if((transformed_rect[0][0] - transformed_rect[1][0])**2 + (transformed_rect[0][1] - transformed_rect[1][1])**2 < 1) {
+                        break;
+                    }
+                    if((transformed_rect[0][0] - transformed_rect[3][0])**2 + (transformed_rect[0][1] - transformed_rect[3][1])**2 < 1) {
+                        break;
+                    }
+
+                    ctx.setTransform(gradMat);
+                    ctx.fillStyle = grad;
+                    ctx.globalAlpha = brightness;
+                    ctx.beginPath();
+                    ctx.moveTo(transformed_rect[0][0], transformed_rect[0][1]);
+                    ctx.lineTo(transformed_rect[1][0], transformed_rect[1][1]);
+                    ctx.lineTo(transformed_rect[2][0], transformed_rect[2][1]);
+                    ctx.lineTo(transformed_rect[3][0], transformed_rect[3][1]);
+                    ctx.closePath();
+                    ctx.fill();
+                
+                    //revert settings
+                    ctx.setTransform(prevTrans);
+
+                    ctx.globalAlpha = 1;
+                }
+                break;
+            
+            case "RandomBeat":
+            case "RandomVolume":
+                
+                if (typeof drawRect.updateRandom == 'undefined')
+                    drawRect.updateRandom = 2; // 2 = needs update, 1 = waiting for volume to go below threshold, 0 = volume went below threshold
+
+                if (typeof drawRect.colorRandom == 'undefined')
+                    drawRect.colorRandom = getRandomInt(360)/360;
+                
+
+                if (drawRect.updateRandom === 2) {
+                    let newCol = drawRect.colorRandom;
+                    while(Math.abs(newCol - drawRect.colorRandom) < 0.1)
+                        newCol = getRandomInt(360)/360;
+                    drawRect.colorRandom = newCol;
+                    drawRect.updateRandom = 1;
+                }
+
+                ctx.fillStyle = blendColors(backgroundCol, rgbToHex(hslToRgb(drawRect.colorRandom, 1, 0.5)), brightness);
+
+                ctx.fillRect(rectLimits[0], rectLimits[1], rectLimits[2], rectLimits[3]);
+                break;
+            
+            default:
+                console.log("Non valid colorStyle input: " + colorStyle);
+        }
+    }
+
+    function getDecay(elapsedT, smoothing) {
+        return Math.exp(-elapsedT*smoothing/30);
+    }
+
+    // ------------------------------------------------------------------ Main Loop ---------------------------------------------------------------
+
+    function update(){
+
+        // initiate/update staticGradient here
+        if(gradStatic == undefined || update.staticCol1Old !== staticCol1 || update.staticCol2Old !== staticCol2)
+        {
+            update.staticCol1Old = staticCol1;
+            update.staticCol2Old = staticCol2;
+
+            gradStatic = ctx.createLinearGradient(0, 0, 2*width, 0);
+            gradStatic.addColorStop(0, staticCol1);
+            gradStatic.addColorStop(0.25, staticCol2);
+            gradStatic.addColorStop(0.5, staticCol1);
+            gradStatic.addColorStop(0.75, staticCol2);
+            gradStatic.addColorStop(1, staticCol1);
+        }
+
+        var elapsedTime = (performance.now() - prevTimer)/1000; // in seconds
+        prevTimer = performance.now();
+        // exponential decay of volume dispalys
+        audioLevel *= getDecay(elapsedTime, volumeBarSmoothing);
+        if(!engine.audio.level || engine.audio.Level == 'undefined') {
+            console.log("engine auido" + engine.audio.level);
+            window.requestAnimationFrame(update);
+            return;
+        }
+        // general Volume Boost applied to everything volume related
+        var generalBoost = Math.pow(6, totalVolumeBoost/20 - 2.5);
+        let currentAudioLevel = 4/5*3*Math.pow(10, engine.audio.level/10)*generalBoost;
+        if(currentAudioLevel > audioLevel) {
+            audioLevel = currentAudioLevel;
+        }
+        // sanity checks
+        if (audioLevel > 1) {
+            audioLevel = 1;
+        }
+        const freqFilter = 6;
+        let currentBaseVolume = 0;
+        const leftBarThickness = 320; // in pixels
+        ctx.fillStyle = backgroundCol;
+        ctx.fillRect(0, 0, width, height);
+        var hueshift = ((performance.now()*huespeed/200)%1000)/1000;
+        drawRect(hueshift, [0, (1 - audioLevel)*height, leftBarThickness, audioLevel*height], [0, 0, 0, height]);
+        window.requestAnimationFrame(update);
+    }
+  
+    window.requestAnimationFrame(update);
+  </script>

@@ -1,0 +1,118 @@
+<head>
+  <title>Spin</title>
+  <meta description="旋转效果，可定制颜色和速度." />
+  <meta publisher="SignalRGB，言之" />
+  <meta
+    property="bg"
+    label="Background Color"
+    type="color"
+    min="0"
+    max="360"
+    default="#000000"
+  />
+  <meta
+    property="fg"
+    label="Foreground Color"
+    type="color"
+    min="0"
+    max="360"
+    default="#0000ff"
+  />
+  <meta property="rainbow" label="Rainbow mode" type="boolean" default="1" />
+  <meta
+    property="colorSpeed"
+    label="Color change speed"
+    type="number"
+    min="1"
+    max="10"
+    default="3"
+  />
+  <meta property="reverse" label="Reverse" type="boolean" default="0" />
+
+  <meta
+    property="speed"
+    label="Speed"
+    type="number"
+    min="0"
+    max="100"
+    default="50"
+  />
+  <meta
+    property="size"
+    label="Line width"
+    type="number"
+    min="1"
+    max="20"
+    default="5"
+  />
+  <meta
+    property="lineGap"
+    label="Line gap"
+    type="number"
+    min="1"
+    max="10"
+    default="4"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var canvas = document.getElementById("exCanvas");
+  var ctx = canvas.getContext("2d");
+  var centerX = canvas.width / 2;
+  var centerY = canvas.height / 2;
+  ctx.lineWidth = 3;
+  function drawSpiral(time) {
+    var angOff, gap, steps, increment, theta, newX, newY;
+    // use time to get an angle offset
+    if (reverse) {
+      var spd = -Math.abs(150 - speed);
+    } else {
+      var spd = 150 - speed;
+    }
+    angOff = time / spd;
+    ctx.beginPath();
+    ctx.moveTo(centerX, centerY);
+    gap = lineGap;
+    steps = 60;
+    increment = (2 * Math.PI) / steps;
+    theta = increment;
+    while (theta < 20 * Math.PI) {
+      newX = centerX + theta * Math.cos(theta + angOff) * gap;
+      newY = centerY + theta * Math.sin(theta + angOff) * gap;
+      if (rainbow) {
+        ctx.strokeStyle =
+          "hsl(" + Math.round(angOff * (colorSpeed + 2)) + ",100%,50%)";
+      } else {
+        ctx.strokeStyle = fg;
+      }
+
+      ctx.lineTo(newX, newY);
+      theta = theta + increment;
+    }
+    ctx.stroke();
+  }
+  function update(time) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 320, 200);
+    ctx.lineWidth = size;
+    if (speed > 0) {
+      drawSpiral(time);
+    } else {
+      drawSpiral(0);
+    }
+    requestAnimationFrame(update);
+  }
+  requestAnimationFrame(update);
+
+  function cartesian2Polar(x, y) {
+    distance = Math.sqrt(x * x + y * y);
+    radians = Math.atan2(y, x); //This takes y first
+    polarCoor = { distance: distance, radians: radians };
+    return polarCoor;
+  }
+</script>

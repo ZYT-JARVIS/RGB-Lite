@@ -1,0 +1,743 @@
+<head>
+    <title>AA流水</title>
+    <meta description="自定义EVA配色及霓彩线流水特效集合">
+    <meta publisher="言之">
+    <meta property="Strimer_effect" label="霓彩线效果" type="combobox" values="eva,marquee,marqueeMAX,spectrum,spectrumMAX,stack,visor,bubble,bili,douyin,drgb,love,heart" default="marqueeMAX" />
+    <meta property="Strimer_speed" label="霓彩线速度" type="number" min="1" max="10" default="4" />
+    <meta property="Strimer_width" label="霓彩线宽度" type="number" min="1" max="70" default="11" />
+    <meta property="Strimer_random" label="霓彩线随机颜色" type="boolean" default="1" />
+    <meta property="Strimer_color1" label="霓彩线颜色1" type="color" min="0" max="360" default="#ffffff" />
+    <meta property="Strimer_color2" label="霓彩线颜色2" type="color" min="0" max="360" default="#ffff00" />
+    <meta property="Strimer_color3" label="霓彩线背景颜色" type="color" min="0" max="360" default="#000000" />
+
+    <meta property="fansNum" label="风扇数量" type="number" min="3" max="12" default="3" />
+
+    <meta property="FansInner_effect" label="风扇内圈效果" type="combobox" values="no,static,breathe" default="static" />
+    <!-- <meta property="breathe" label="风扇内圈呼吸" type="boolean" default="0" /> -->
+    <meta property="FansInner_speed" label="内圈呼吸速度" type="number" min="1" max="10" default="5" />
+    <meta property="FansInner_color" label="风扇内圈颜色" type="color" min="0" max="360" default="#000000" />
+
+    <meta property="FansRing_effect" label="风扇外圈效果" type="combobox" values="no,marquee,marqueeMAX,visor,visorMAX,wave,running,door,bullet,stack,Sequential" default="running" />
+    <meta property="FansRing_speed" label="风扇外圈速度" type="number" min="1" max="10" default="5" />
+    <meta property="FansRing_width" label="风扇外圈宽度" type="number" min="10" max="70" default="40" />
+    <meta property="FansRing_random" label="风扇外圈随机颜色" type="boolean" default="0" />
+    <meta property="FansRing_color1" label="风扇外圈颜色1" type="color" min="0" max="360" default="#000000" />
+    <meta property="FansRing_color2" label="风扇外圈颜色2" type="color" min="0" max="360" default="#000000" />
+    <meta property="FansRing_color3" label="风扇外圈灯效颜色" type="color" min="0" max="360" default="#ffffff" />
+
+    <meta property="Bottom_color1" label="底部颜色1" type="color" min="0" max="360" default="#ffff00" />
+    <meta property="Bottom_color2" label="底部颜色2" type="color" min="0" max="360" default="#ffffff" />
+
+</head>
+<body style="margin: 0; padding: 0;">
+    <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+                
+<script>
+    let bili = new Path2D('M 0 0 V -30 H 0 H 10 V -25 H 15 V -20 H 10 V -25 H 5 V -20 H 10 V -15 H 15 V -5 H 10 V -15 H 5 V -5 H 10 V 0 H 25 V -30 H 30 V -25 H 25 V -20 H 30 V 0 H 40 V -30 H 45 V -5 H 55 V 0 H 65 V -30 H 70 V -25 H 65 V -20 H 70 V 0 H 85 V -5 H 80 V -25 H 85 V -30 H 90 V -25 H 100 V -30 H 105 V -25 H 110 V -5 H 105 V 0 H 100 V -5 H 90 V 0 H 85 V -10 H 105 V -20 H 85 V 0');
+    let drgb = new Path2D('M 0 0 V -30 H 15 V -25 H 20 V -5 H 15 V -25 H 5 V -5 H 15 V 0 H 30 V -30 H 45 V -25 H 50 V -15 H 45 V -25 H 35 V -15 H 45 V -5 H 40 V -10 H 35 V 0 H 45 V -5 H 50 V 0 H 80 H 80 V -15 H 70 V -10 H 75 V -5 H 65 V -25 H 80 V -30 H 65 V -25 H 60 V -5 H 65 V 0 H 90 V -30 H 105 V -25 H 110 V -20 H 105 V -15 H 100 H 95 V -20 H 105 V -25 H 95 V -15 H 110 V -5 H 105 V 0 H 95 V -5 H 105 V -15 H 95 V 0');
+    let love = new Path2D('M 0 0 V -30 H 5 V -5 H 20 V 0 H 35 V -5 H 30 V -25 H 35 V -30 H 45 V -25 H 50 V -5 H 45 V -25 H 35 V -5 H 45 V 0 H 65 V -5 H 60 V -30 H 65 V -5 H 75 V -30 H 80 V -5 H 75 V 0 H 90 V -30 H 110 V -25 H 95 V -20 H 110 V -15 H 95 V -5 H 110 V 0');
+    let douyin = new Path2D('M 0 0 V -30 H 15 V -25 H 20 V -5 H 15 V -25 H 5 V -5 H 15 V 0 H 40 V -15 H 35 V -20 H 30 V -30 H 35 V -20 H 40 V -15 H 45 V -20 H 50 V -30 H 55 V -20 H 50 V -15 H 45 V 0 H 65 V -20 H 70 V -10 H 65 V 0 H 85 H 80 V -15 V -20 H 95 V -30 H 100 V -25 H 110 V -20 H 100 V 0 H 95 V -10 V -15 H 90 H 85 V -5 H 95 V 0');
+    let heart = new Path2D('M 0 -15 V -20 H 5 C 5 -18.3333 5 -16.6667 5 -15 H 10 V -10 V -5 H 20 V -10 V -15 H 25 H 30 V -20 H 30 H 30 H 30 V -25 H 40 V -20 V -15 H 40 H 45 V -15 H 45 H 50 V -10 H 55 V -5 H 60 V -10 H 65 V -15 H 70 C 70 -16.6667 70 -18.3333 70 -20 H 65 C 65 -18.3333 65 -16.6667 65 -15 H 75 H 80 V -10 H 85 V -5 H 90 V 0 H 95 V -5 H 100 V -10 H 105 V -15 H 110 V -25 H 105 V -30 H 95 V -25 H 90 V -30 H 80 V -25 H 75 V -15 H 65 V -15 H 60 V -10 H 55 V -15 H 50 V -20 H 25 V -10 H 20 V -15 V -10 H 5 V -15');
+    let modef;
+    let FansInner_value = 0;
+    let c = document.getElementById("exCanvas");
+    let ctx = c.getContext("2d");
+    let prevTime = performance.now();
+    let interpol2 ;
+    var speedCanvas = 500;
+    var phase = 0;
+    var updatecolor = false;
+    var Strimer_value = 100;
+    var Strimer_array = [[0,0],[50,0],[20,0],[30,0],[60,0],[10,0]];
+    var Strimer_marqueeX = 0;
+    var Strimer_arrayMAX = [[0,0],[50,0],[20,0],[30,0],[60,0],[10,0]];
+    var Strimer_spectrumwei = 0;
+    var Strimer_spectrum = [[0,0,10,0],[30,0,20,0],[20,0,5,0],[10,0,30,0],[15,0,0,0],[15,0,10,0]];
+    var Strimer_visorX = 0;
+    var Strimer_visorwei = 0;
+    var Strimer_bubble = [[40,20,40],[60,30,80]];
+    var FansRing_color = 0;
+    var FansRing_colorB = 0;
+    var FansRing_value = 270;
+    var FansRing_marqueewei = 0;
+    var FansRing_marqueeX = 0;
+    var FansRing_marqueecolor = 0;
+    var FansRing_runningwei = 0;
+    var FansRing_runningX = 0;
+    var FansRing_runningX2 = 0;
+    var FansRingCount = 0;
+    var FansRing_wavewei = 0;
+    var FansRing_waveX = 0;
+    var FansRing_waveY = 0;
+    var FansRing_doorwei = 0;
+    var FansRing_doorX = 0;
+    var FansRing_bullet1 = 270;
+    var FansRing_bullet2 = 0;
+    var FansRing_bulletwei = 0;
+    var FansRing_bulletX = 0;
+    var FansRing_bulletY = 0;
+    function rgbaToHex(r, g, b, a) {
+        return '#' + Math.round(r).toString(16).padStart(2, '0') + Math.round(g).toString(16).padStart(2, '0') + Math.round(b).toString(16).padStart(2, '0') + Math.round(a).toString(16).padStart(2, '0');
+    }
+    function getRandomInt(max) {
+        return Math.floor(Math.random() * max);
+    }
+    
+    function update() {
+        
+        ctx.fillStyle = 'black';
+        ctx.fillRect(0, 0, 320, 200);
+        let interpol = 0;
+        let elapsedTime = performance.now() - prevTime;
+        prevTime = performance.now();
+        ctx.restore();
+        ctx.save();
+            let tim = Strimer_speed *speedCanvas;
+        ctx.fillStyle = Strimer_color3;
+        ctx.fillRect(0, 0,320,30);
+        ctx.restore();
+        ctx.save();
+
+        if (Strimer_effect == "marquee") {
+            ctx.translate(320 + Strimer_width,0);
+            Strimer_marqueeX += Strimer_speed;
+            if (Strimer_marqueeX == Strimer_speed) {
+                for (var i = 0; i < 6; i++) {
+                    Strimer_array[i][0] = Math.random() * Strimer_value;
+                    if(Strimer_random){
+                        Strimer_array[i][1] = 'hsl('+(Math.floor((Math.random() * 24)*15))+', 100%, 50%)' ;
+                    }else if(i%2){
+                        Strimer_array[i][1] = Strimer_color1;
+                    }else{
+                        Strimer_array[i][1] = Strimer_color2;
+                    }
+                }
+            }
+            for (var i = 0; i <6; i++) {
+                ctx.translate(Strimer_array[i][0]-Strimer_marqueeX,i*5);
+                ctx.fillStyle = Strimer_array[i][1];
+                ctx.fillRect(0, 0,Strimer_width,5);
+                ctx.translate(Strimer_marqueeX-Strimer_array[i][0],-i*5);
+            }
+            ctx.translate(-320-Strimer_width,0);
+            ctx.fillStyle = 'black';
+            ctx.fillRect(0, 0, 220, 30);
+            var Scnt = 0;
+            for(var i = 0; i <6; i++){
+                if ((Strimer_marqueeX - Strimer_array[i][0] - 2*Strimer_width)>=100) Scnt++;
+            }
+            if (Scnt==6) Strimer_marqueeX = 0;
+        }else if(Strimer_effect == "marqueeMAX"){
+            ctx.translate(320 + Strimer_width,0);
+            for (var i = 0; i < 6; i++) {
+                Strimer_arrayMAX[i][0] += Strimer_speed;
+                if ((Strimer_arrayMAX[i][0]-2*Strimer_width)>=100) {
+                    Strimer_arrayMAX[i][0] = - Math.random() * Strimer_value;
+                    if(Strimer_random){
+                        Strimer_arrayMAX[i][1] = 'hsl('+(Math.floor((Math.random() * 24)*15))+', 100%, 50%)' ;
+                    }else if(i%2){
+                        Strimer_arrayMAX[i][1] = Strimer_color1;
+                    }else{
+                        Strimer_arrayMAX[i][1] = Strimer_color2;
+                    }
+                }
+            }
+            for (var i = 0; i <6; i++) {
+                ctx.translate(-Strimer_arrayMAX[i][0],i*5);
+                ctx.fillStyle = Strimer_arrayMAX[i][1];
+                ctx.fillRect(0, 0,Strimer_width,5);
+                ctx.translate(Strimer_arrayMAX[i][0],-i*5);
+            }
+            ctx.translate(-320-Strimer_width,0);
+            ctx.fillStyle = 'black';
+            ctx.fillRect(0, 0, 220, 30);
+        }else if (Strimer_effect == "spectrum") {
+            ctx.translate(220,0);
+            for (var i = 0; i < 6; i++) {
+                if (!Strimer_spectrum[i][3]) {
+                    Strimer_spectrum[i][2] += Strimer_speed;
+                    if ((Strimer_spectrum[i][2]) >= 50) {
+                        Strimer_spectrum[i][2]=50;
+                        Strimer_spectrum[i][3]++;
+                        Strimer_spectrum[i][0] = Math.random() * 10;
+                        if(Strimer_random){
+                            Strimer_spectrum[i][1] = 'hsl('+(Math.floor((Math.random() * 24)*15))+', 100%, 50%)' ;
+                        }else if(i%2){
+                            Strimer_spectrum[i][1] = Strimer_color1;
+                        }else{
+                            Strimer_spectrum[i][1] = Strimer_color2;
+                        }
+
+                    }
+                }else{
+                    Strimer_spectrum[i][2] -= Strimer_speed;
+                    if (Strimer_spectrum[i][2]<=Strimer_spectrum[i][0]) {
+                        Strimer_spectrum[i][3]--;
+                    }
+                }
+                ctx.translate(Strimer_spectrum[i][2],i*5);
+                ctx.fillStyle = Strimer_spectrum[i][1];
+                ctx.fillRect(0, 0,2*(50-Strimer_spectrum[i][2]),5);
+                ctx.translate(-Strimer_spectrum[i][2],-i*5);
+            }
+            ctx.fillStyle = 'black';
+            ctx.fillRect(0, 0, -220, 30);
+        }else if (Strimer_effect == "spectrumMAX") {
+            ctx.translate(220,0);
+            for (var i = 0; i < 6; i++) {
+                if (!Strimer_spectrum[i][3]) {
+                    Strimer_spectrum[i][2] += Strimer_speed;
+                    if ((Strimer_spectrum[i][2]) >= Strimer_spectrum[i][0]) {
+                        Strimer_spectrum[i][3]++;
+                        Strimer_spectrum[i][0] = 90 + Math.random() * 20;
+                    }
+                }else{
+                    Strimer_spectrum[i][2] -= Strimer_speed;
+                    if (Strimer_spectrum[i][2]<=0) {
+                        Strimer_spectrum[i][2]=0
+                        Strimer_spectrum[i][3]--;
+                        if(Strimer_random){
+                            Strimer_spectrum[i][1] = 'hsl('+(Math.floor((Math.random() * 24)*15))+', 100%, 50%)' ;
+                        }else if(i%2){
+                            Strimer_spectrum[i][1] = Strimer_color1;
+                        }else{
+                            Strimer_spectrum[i][1] = Strimer_color2;
+                        }
+                    }
+                }
+                ctx.translate(0,i*5);
+                ctx.fillStyle = Strimer_spectrum[i][1];
+                ctx.fillRect(0, 0,Strimer_spectrum[i][2],5);
+                ctx.translate(0,-i*5);
+            }
+            ctx.fillStyle = 'black';
+            ctx.fillRect(0, 0, -220, 30);
+        }else if (Strimer_effect == "stack") {
+            var Strimer_cnt = 0;
+            ctx.translate(220,0);
+            for (var i = 0; i < 6; i++) {
+                if (Strimer_spectrum[i][1] == 0) {
+                    if(i%2){
+                        Strimer_spectrum[i][1] = Strimer_color1;
+                    }else{
+                        Strimer_spectrum[i][1] = Strimer_color2;
+                    }
+                }
+                ctx.translate(0,i*5);
+                ctx.fillStyle = Strimer_spectrum[i][1];
+                ctx.fillRect(0, 0,Strimer_spectrum[i][2],5);
+                ctx.translate(Strimer_spectrum[i][0],0);
+                ctx.fillRect(0, 0,Strimer_width,5);
+                ctx.translate(-Strimer_spectrum[i][0],-i*5);
+                if (Strimer_spectrum[i][2] >= Strimer_value) {
+                    Strimer_cnt++;
+                    if (Strimer_cnt ==6) {
+                        for (var t = 0; t < 6; t++) {
+                            Strimer_spectrum[t][2] = 0;
+                            if(Strimer_random){
+                                Strimer_spectrum[t][1] = 'hsl('+(Math.floor((Math.random() * 24)*15))+', 100%, 50%)' ;
+                            }else if(t%2){
+                                Strimer_spectrum[t][1] = Strimer_color1;
+                            }else{
+                                Strimer_spectrum[t][1] = Strimer_color2;
+                            }
+                        }
+                    }
+                }else if (Strimer_spectrum[i][0]<=Strimer_spectrum[i][2]) {
+                    Strimer_spectrum[i][2] = Strimer_spectrum[i][2] + Strimer_width;
+                    Strimer_spectrum[i][0] = Strimer_value + Math.random() * 100;
+                }else if (true) {
+                    Strimer_spectrum[i][0] -= Strimer_speed;
+                }
+            }
+            ctx.fillStyle = 'black';
+            ctx.fillRect(0, 0, -220, 30);
+        }
+        else if (Strimer_effect == "visor") {
+            if (Strimer_visorwei) {
+                Strimer_visorX -= Strimer_speed;
+            }else{
+                Strimer_visorX += Strimer_speed;
+            }
+            if (Strimer_visorX+ Strimer_width <= Strimer_speed) {
+                if(Strimer_random){
+                    Strimer_array[0][1] = 'hsl('+(Math.floor((Math.random() * 24)*15))+', 100%, 50%)' ;
+                }else{
+                    Strimer_array[0][1] = Strimer_color1;
+                }
+            }
+            ctx.fillStyle = 'black';
+            ctx.fillRect(0, 0, 220, 30);
+            ctx.translate(320 - Strimer_width - Strimer_visorX,0);
+            ctx.fillStyle = Strimer_array[0][1];
+            ctx.fillRect(0, 0,Strimer_width,30);
+            if (Strimer_visorX + Strimer_width>=100) {
+                Strimer_visorwei = 1;
+            }else if (Strimer_visorX + Strimer_width<= 0) {
+                Strimer_visorwei = 0;
+            }
+        }else if (Strimer_effect == "bubble") {
+            ctx.lineWidth = Strimer_width;
+            for (var i = 0; i < 2; i++) {
+                ctx.beginPath();
+                if (Strimer_bubble[i][2]>=80) {
+                    Strimer_bubble[i][0]=Math.floor((Math.random() * 12)*5);
+                    Strimer_bubble[i][1]=Math.floor((Math.random() * 30)*1);
+                    Strimer_bubble[i][2]=1;
+                    if(Strimer_random){
+                        Strimer_spectrum[i][1] = 'hsl('+(Math.floor((Math.random() * 24)*15))+', 100%, 50%)' ;
+                    }else if(i%2){
+                        Strimer_spectrum[i][1] = Strimer_color1;
+                    }else{
+                        Strimer_spectrum[i][1] = Strimer_color2;
+                    }
+                }
+            ctx.strokeStyle = Strimer_spectrum[i][1];
+            Strimer_bubble[i][2] +=Strimer_speed/4;
+            ctx.arc(240+Strimer_bubble[i][0], Strimer_bubble[i][1], Strimer_bubble[i][2], 0, 2 * Math.PI);
+            ctx.stroke();
+            }
+            ctx.fillStyle = 'black';
+            ctx.fillRect(0, 0, 220, 30);
+            ctx.translate(0,30);
+            ctx.fillRect(0, 0, 320, 20);
+        }
+        else if (Strimer_effect == "eva") {
+            ctx.translate(0,0);
+            ctx.fillStyle = Strimer_color1;
+            ctx.fillRect(0, 0,320,5);
+            ctx.translate(0,5);
+            ctx.fillStyle = Strimer_color2;
+            ctx.fillRect(0, 0,320,5);
+            ctx.translate(0,5);
+            ctx.fillStyle = Strimer_color1;
+            ctx.fillRect(0, 0,320,5);
+            ctx.translate(0,5);
+            ctx.fillStyle = Strimer_color2;
+            ctx.fillRect(0, 0,320,5);
+            ctx.translate(0,5);
+            ctx.fillStyle = Strimer_color1;
+            ctx.fillRect(0, 0,320,5);
+            ctx.translate(0,5);
+            ctx.fillStyle = Strimer_color2;
+            ctx.fillRect(0, 0,320,5);
+        }else{ 
+            if (Strimer_effect == "bili") { modef = bili;}
+            else if (Strimer_effect == "drgb") { modef = drgb;}
+            else if (Strimer_effect == "love") { modef = love;}
+            else if (Strimer_effect == "heart") { modef = heart;}
+            else if (Strimer_effect == "douyin") { modef = douyin;}
+            if (Strimer_spectrum[0][0] >= 240) {
+                Strimer_spectrum[0][0] = 0;
+                    if(Strimer_random){
+                        Strimer_spectrum[2][1] = Strimer_spectrum[0][1];
+                        Strimer_spectrum[0][1] = 'hsl('+(Math.floor((Math.random() * 24)*15))+', 100%, 50%)' ;
+                    }else{
+                        Strimer_spectrum[0][1] = Strimer_color1;
+                        Strimer_spectrum[1][1] = Strimer_color2;
+                    }
+            }else if (Strimer_spectrum[0][0] >= 120) {
+                if(Strimer_random) Strimer_spectrum[1][1] = Strimer_spectrum[2][1];
+            }
+            Strimer_spectrum[0][0] += Strimer_speed/4;
+            ctx.translate(200-Strimer_spectrum[0][0],30);
+            ctx.fillStyle = Strimer_spectrum[1][1];
+            ctx.fill( modef);
+            ctx.translate(120,0);
+            ctx.fillStyle = Strimer_spectrum[0][1];
+            ctx.fill( modef);
+            ctx.translate(120,0);
+            ctx.fillStyle = Strimer_spectrum[1][1];
+            ctx.fill( modef);
+            ctx.restore();
+            ctx.fillStyle = 'black';
+            ctx.fillRect(0, 0, 220, 30);
+        }
+        ctx.restore();
+        ctx.save();
+            ctx.translate(0,50)
+            ctx.fillStyle = FansRing_color1;
+            ctx.fillRect(0, 0,320,50);
+            ctx.translate(0,50)
+            ctx.fillStyle = FansRing_color2;
+            ctx.fillRect(0, 0,320,50);
+            ctx.translate(0,70);
+            ctx.fillStyle = Bottom_color1;
+            ctx.fillRect(0, 0,320,15);
+            ctx.translate(0,15);
+            ctx.fillStyle = Bottom_color2;
+            ctx.fillRect(0, 0,320,15);
+            ctx.restore();
+            ctx.save();
+
+
+        if(FansRing_effect == "no"){
+        }else if(FansRing_effect == "marquee"){
+            var width = 75
+            ctx.translate(25,50);
+            if(FansRing_random){
+                FansRing_marqueecolor = FansRing_marqueecolor >= 360 ? 0 : FansRing_marqueecolor++;
+                FansRing_color = 'hsl('+(FansRing_marqueecolor++)+', 100%, 50%)' ;
+            }else{
+                FansRing_color = FansRing_color3;
+            }
+            ctx.fillStyle = FansRing_color;
+            FansRing_marqueeX += FansRing_speed;
+            if (FansRing_marqueeX<=FansRing_width) {
+                ctx.fillRect(0, 0,FansRing_marqueeX,100);
+                ctx.translate(width+FansRing_marqueeX,0);
+                ctx.fillRect(0, 0,FansRing_width,100);
+                ctx.translate(width+FansRing_width,0);
+                ctx.fillRect(0, 0,FansRing_width,100);
+            }else{
+                ctx.translate(FansRing_marqueeX-FansRing_width,0);
+                ctx.fillRect(0, 0,FansRing_width,100);
+                ctx.translate(width+FansRing_width,0);
+                ctx.fillRect(0, 0,FansRing_width,100);
+                ctx.translate(width+FansRing_width,0);
+                ctx.fillRect(0, 0,FansRing_width,100);
+                if(FansRing_marqueeX-FansRing_width>=width){
+                    FansRing_marqueeX = 0;
+                }
+            }
+        }else if(FansRing_effect == "marqueeMAX"){
+            var width = 70
+            ctx.translate(0,50);
+            if (FansRing_marqueeX ==0) {
+                if(FansRing_random){
+                    FansRing_color = 'hsl('+(Math.floor((Math.random() * 24)*15))+', 100%, 50%)' ;
+                }else{
+                    FansRing_color = FansRing_color3;
+                }
+            }
+            ctx.fillStyle = FansRing_color;
+            FansRing_marqueeX += FansRing_speed;
+
+                ctx.translate(FansRing_marqueeX-FansRing_width,0);
+                ctx.fillRect(0, 0,FansRing_width,100);
+                ctx.translate(-width-FansRing_width,0);
+                ctx.fillRect(0, 0,FansRing_width,100);
+                ctx.translate(-width-FansRing_width,0);
+                ctx.fillRect(0, 0,FansRing_width,100);
+                if((FansRing_marqueeX- 25-3*width-3*FansRing_width)>=FansRing_value){
+                    FansRing_marqueeX = 0;
+                }
+        }else if (FansRing_effect == "visor") {
+            if(FansRing_runningwei==0){
+                if (FansRing_runningX<=0) {
+                    FansRing_runningX=0;
+                    if(FansRing_random){
+                        FansRing_color = 'hsl('+(Math.floor((Math.random() * 24)*15))+', 100%, 50%)' ;
+                    }else{
+                        FansRing_color = FansRing_color3;
+                    }
+                }
+                FansRing_runningX += FansRing_speed;
+                if ((FansRing_runningX + FansRing_width)>=FansRing_value) FansRing_runningwei++;
+            }else{
+                FansRing_runningX -= FansRing_speed;
+                if (FansRing_runningX<=0) {
+                    FansRing_runningwei=0;
+                }
+            }
+            ctx.translate(FansRing_runningX+25,50);
+            ctx.fillStyle = FansRing_color;
+            ctx.fillRect(0, 0,FansRing_width,100);
+
+        }else if (FansRing_effect == "visorMAX") {
+            ctx.translate(25,50);
+            if (FansRing_runningX >=FansRing_value) FansRing_runningX=0;
+            if (FansRing_runningX<=0) {
+                FansRing_runningX=0;
+                FansRing_colorB = FansRing_color;
+                if(FansRing_random){
+                    FansRing_color = 'hsl('+(Math.floor((Math.random() * 24)*15))+', 100%, 50%)' ;
+                }else{
+                    FansRing_color = FansRing_color3;
+                }
+            }
+            FansRing_runningX += FansRing_speed;
+            ctx.fillStyle = FansRing_color;
+            
+            if (FansRing_runningX <= FansRing_width) {
+                ctx.fillRect(0, 0,FansRing_runningX,100);
+                ctx.translate(FansRing_value-FansRing_width+FansRing_runningX,0);
+                ctx.fillStyle = FansRing_colorB;
+                ctx.fillRect(0, 0,FansRing_width-FansRing_runningX,100);
+            }else{
+                ctx.translate(FansRing_runningX-FansRing_width,0);
+                ctx.fillRect(0, 0,FansRing_width,100);
+            }
+        }
+        else if(FansRing_effect == "wave"){
+            ctx.translate(25,50);
+            ctx.fillStyle = FansRing_color;
+            if(FansRing_wavewei==0){
+                if (FansRing_waveX<=0) {
+                    FansRing_waveX=0;
+                    if(FansRing_random){
+                        FansRing_color = 'hsl('+(Math.floor((Math.random() * 24)*15))+', 100%, 50%)' ;
+                    }else{
+                        FansRing_color = FansRing_color3;
+                    }
+                }
+                FansRing_waveX += FansRing_speed;
+                if((FansRing_waveX+FansRing_width)>=FansRing_value)    FansRing_wavewei++;
+            }else if(FansRing_wavewei==1){
+                FansRing_waveY += FansRing_speed;
+                if (FansRing_waveY>=50) {
+                    FansRing_waveY = 50;
+                    FansRing_wavewei++;
+                }
+            }else if(FansRing_wavewei==2){
+                FansRing_waveX -= FansRing_speed;
+                if (FansRing_waveX<=0)  FansRing_wavewei++;
+            }else if(FansRing_wavewei==3){
+                FansRing_waveY -= FansRing_speed;
+                if (FansRing_waveY<=0) {
+                    FansRing_waveY=0;
+                    FansRing_wavewei=0;
+                }
+            }
+            ctx.translate(FansRing_waveX,FansRing_waveY);
+            ctx.fillRect(0, 0,FansRing_width,50);
+        }else if(FansRing_effect == "running"){
+            ctx.translate(25,50);
+            ctx.fillStyle = FansRing_color;
+            if(FansRing_runningwei==0){
+                if (FansRing_runningX==FansRing_width) {
+                    if(FansRing_random){
+                        FansRing_color = 'hsl('+(Math.floor((Math.random() * 24)*15))+', 100%, 50%)' ;
+                    }else{
+                        FansRing_color = FansRing_color3;
+                    }
+                }
+
+                FansRing_runningX += FansRing_speed;
+                ctx.fillRect(0, 0,FansRing_runningX,100);
+                if ((FansRing_runningX)>=FansRing_value) {
+                    FansRing_runningwei++;
+                    FansRing_runningX=0;
+                }
+            }else if(FansRing_runningwei==1){
+                FansRing_runningX += FansRing_speed;
+                ctx.translate(FansRing_runningX,0);
+                ctx.fillRect(0, 0,FansRing_value-FansRing_runningX,100);
+                if ((FansRing_runningX+FansRing_width)>=FansRing_value) FansRing_runningwei++;
+            }else if(FansRing_runningwei==2){
+                FansRing_runningX -= FansRing_speed;
+                ctx.translate(FansRing_runningX,0);
+                ctx.fillRect(0, 0,FansRing_width,100);
+                if (FansRing_runningX<=0) {
+                    FansRing_runningwei=0;
+                    FansRing_runningX=FansRing_width;
+                }
+            }
+        }else if (FansRing_effect == "bullet") {
+            ctx.translate(25,50);
+            ctx.fillStyle = FansRing_color;
+            if (FansRing_bullet1>FansRing_width) ctx.fillRect(0, 0,FansRing_bullet1-FansRing_width,50);
+            ctx.translate(0,50);
+            if (FansRing_bullet2>0) ctx.fillRect(0, 0,FansRing_bullet2,50);
+            ctx.translate(0,-50);
+            if (FansRing_bulletwei == 0) {
+                if (FansRing_bullet2==0) {
+                    if(FansRing_random){
+                        FansRing_color = 'hsl('+(Math.floor((Math.random() * 24)*15))+', 100%, 50%)' ;
+                    }else{
+                        FansRing_color = FansRing_color3;
+                    }
+                }
+                FansRing_bulletX += FansRing_speed;
+                if ((FansRing_bullet1+FansRing_bulletX) >= FansRing_value) {
+                    FansRing_bulletwei++;
+                }
+                    ctx.translate(FansRing_bullet1-FansRing_width+FansRing_bulletX,FansRing_bulletY);
+            }else if (FansRing_bulletwei == 1) {
+                    FansRing_bulletY += FansRing_speed;
+                    ctx.translate(FansRing_bullet1-FansRing_width+FansRing_bulletX,FansRing_bulletY);
+                    if (FansRing_bulletY >= 50) {
+                        FansRing_bulletY = 50;
+                        FansRing_bulletX = 0;
+                        FansRing_bulletwei++;
+                    }
+            }else if (FansRing_bulletwei == 2) {
+                FansRing_bulletX += FansRing_speed;
+                ctx.translate(FansRing_value-FansRing_width-FansRing_bulletX,FansRing_bulletY);
+                if ((FansRing_bullet2 + FansRing_bulletX+FansRing_width)>=FansRing_value) {
+                    FansRing_bullet2 += FansRing_width;
+                    if (FansRing_bullet1 >= 0) {
+                        FansRing_bulletwei = 0;
+                        FansRing_bulletX = 0;
+                        FansRing_bulletY = 0;
+                        FansRing_bullet1 -= FansRing_width;
+                    }
+                }
+                if (FansRing_bullet1 <= 0) {
+                    FansRing_bulletX = 0;
+                    FansRing_bulletY = 50;
+                    FansRing_bullet2 = FansRing_value-FansRing_width;
+                    FansRing_bulletwei++;
+                }
+            }else if (FansRing_bulletwei == 3) {
+                FansRing_bulletX += FansRing_speed;
+                ctx.translate(FansRing_bullet2 + FansRing_bulletX,FansRing_bulletY);
+                if ((FansRing_bullet2 + FansRing_bulletX + FansRing_width)>=FansRing_value) {
+                    FansRing_bulletwei++;
+                    FansRing_bulletX = 0;
+                }
+            }else if(FansRing_bulletwei == 4){
+                FansRing_bulletY -= FansRing_speed;
+                ctx.translate(FansRing_value-FansRing_width+FansRing_bulletX,FansRing_bulletY);
+                if (FansRing_bulletY <=0 ) {
+                    FansRing_bulletY = 0;
+                    FansRing_bulletwei++;
+                    if (FansRing_bullet1 <= 0) {
+                        FansRing_bullet1=FansRing_width;
+                    }
+                }
+            }else if(FansRing_bulletwei == 5){
+                FansRing_bulletX += FansRing_speed;
+                ctx.translate(FansRing_value - FansRing_width - FansRing_bulletX,FansRing_bulletY);
+                if (FansRing_bulletX  + FansRing_bullet1>= FansRing_value) {
+                    FansRing_bullet1 += FansRing_width;
+                    FansRing_bulletwei = 3;
+                    FansRing_bulletX = 0;
+                    FansRing_bulletY = 50;
+                    FansRing_bullet2 -= FansRing_width;
+                }
+                if (FansRing_bullet2+FansRing_width <= 0) {
+                    FansRing_bulletwei = 0;
+                    FansRing_bulletX = 0;
+                    FansRing_bulletY = 0;
+                    FansRing_bullet1 = FansRing_value;
+                    FansRing_bullet2 = 0;
+                }
+            }
+        ctx.fillRect(0, 0,FansRing_width,50);
+        }
+        else if (FansRing_effect == "door") {
+            ctx.translate(25,50);
+            ctx.fillStyle = FansRing_color;
+            if (FansRing_doorwei == 0) {
+                if (FansRing_doorX==0) {
+                    if(FansRing_random){
+                        FansRing_color = 'hsl('+(Math.floor((Math.random() * 24)*15))+', 100%, 50%)' ;
+                    }else{
+                        FansRing_color = FansRing_color3;
+                    }
+                }
+                FansRing_doorX += FansRing_speed;
+                ctx.translate(FansRing_doorX,0);
+                ctx.fillRect(0, 0,FansRing_width,100);
+                ctx.translate(FansRing_value - FansRing_width - 2*FansRing_doorX,0);
+                ctx.fillRect(0, 0,FansRing_width,100);
+                if (FansRing_doorX>=135) {
+                    FansRing_doorwei++;
+                    FansRing_doorX=135-FansRing_width;
+                }
+            }else if(FansRing_doorwei == 1){
+                FansRing_doorX -= FansRing_speed;
+                ctx.translate(FansRing_doorX,0);
+                ctx.fillRect(0, 0,2*(135-FansRing_doorX),100);
+                if (FansRing_doorX <=0) {
+                    FansRing_doorwei++;
+                    FansRing_doorX = 0;
+                }
+            }else if(FansRing_doorwei == 2){
+                FansRing_doorX += FansRing_speed;
+                ctx.fillRect(0, 0,135-FansRing_doorX,100);
+                ctx.translate(135 + FansRing_doorX,0);
+                ctx.fillRect(0, 0,135-FansRing_doorX,100);
+                if (FansRing_doorX+FansRing_width>=135) {
+                    FansRing_doorwei=0;
+                    FansRing_doorX= 0;
+                }
+            }
+        }else if (FansRing_effect == "stack") {
+            ctx.translate(25,50);
+            if (FansRing_runningX >=FansRing_value) FansRing_runningX=0;
+            ctx.translate(FansRing_runningX2,0);
+            ctx.fillStyle = FansRing_color;
+            ctx.fillRect(0, 0,FansRing_value-FansRing_runningX2,100);
+            ctx.translate(-FansRing_runningX2,0);
+            FansRing_runningX += FansRing_speed;
+            if (FansRing_runningX <= FansRing_width) {
+                ctx.fillRect(0, 0,FansRing_runningX,100);
+
+            }else{
+                ctx.translate(FansRing_runningX-FansRing_width,0);
+                ctx.fillRect(0, 0,FansRing_width,100);
+            }
+            if (FansRing_runningX >= FansRing_runningX2) {
+                FansRing_runningX2 = FansRing_runningX -FansRing_width;
+                FansRing_runningX = 0;
+                if (FansRing_runningX2<=0) {
+                    FansRing_runningX2 = FansRing_value;
+                    if(FansRing_random){
+                        FansRing_color = 'hsl('+(Math.floor((Math.random() * 24)*15))+', 100%, 50%)' ;
+                    }else{
+                        FansRing_color = FansRing_color3;
+                    }
+                }
+            }
+        }else if (FansRing_effect == "Sequential") {
+            ctx.translate(25,50);
+            if (FansRing_runningX==0) {
+                if(FansRing_random){
+                    FansRing_colorB = FansRing_color;
+                    FansRing_color = 'hsl('+(Math.floor((Math.random() * 24)*15))+', 100%, 50%)' ;
+                }else if(FansRing_color == FansRing_color3){
+                    FansRing_color = FansRing_color2 ;
+                    FansRing_colorB = FansRing_color3;
+                }else{
+                    FansRing_colorB = FansRing_color2 ;
+                    FansRing_color = FansRing_color3;
+                }
+            }
+            ctx.fillStyle = FansRing_color;
+            ctx.fillRect(0, 0,FansRing_runningX,100);
+            ctx.translate(FansRing_runningX,0);
+            ctx.fillStyle = FansRing_colorB;
+            ctx.fillRect(0, 0,FansRing_value-FansRing_runningX,100);
+            FansRing_runningX += FansRing_speed;
+            if (FansRing_runningX>=FansRing_value) {
+                FansRing_runningX=0;
+            }
+
+
+        }
+        ctx.restore();
+        ctx.save();
+        if(FansInner_effect == "no"){
+
+        }else{
+            var rad = (270 / fansNum / 2);
+            var dia =  (rad/2);
+            ctx.translate(rad+25,100);
+            ctx.fillStyle = FansInner_color;
+            ctx.beginPath();
+            ctx.moveTo(0,0);
+            let angle = -6.283185307179586;
+            let invert = true;
+            for(let i=0;i<fansNum;i++){
+            ctx.ellipse(0,0,dia,dia, 0, 0, angle, invert);
+            ctx.translate(rad*2,0);
+            ctx.fill();
+            }
+        if(FansInner_effect == "breathe"){
+            var transparency = (0.5 * Math.sin(phase)) + .5;
+            ctx.fillStyle = "hsla(0,0%,0%,"+transparency+")";
+            phase += (FansInner_speed / 10) * .1;
+            if (phase > 6.282) phase = 0;
+            ctx.fill();
+            }
+            ctx.restore();
+            ctx.save();
+        }
+        window.requestAnimationFrame(update);
+    }
+        
+    window.requestAnimationFrame(update);
+</script>

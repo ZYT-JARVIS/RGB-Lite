@@ -1,0 +1,213 @@
+<head>
+  <title>繁星</title>
+  <meta description="闪烁的星星覆盖着你的设备." />
+  <meta publisher="SignalRGB，言之" />
+  <meta
+    property="nStars"
+    label="星星的数量"
+    type="number"
+    min="10"
+    max="500"
+    default="250"
+  />
+  <meta
+    property="bRandomColors"
+    label="随机颜色"
+    type="boolean"
+    default="1"
+  />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#000000"
+  />
+  <meta
+    property="starColor"
+    label="星星颜色"
+    type="color"
+    min="0"
+    max="360"
+  />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="50"
+  />
+  <meta
+    property="nSize"
+    label="大小"
+    type="number"
+    min="1"
+    max="25"
+    default="10"
+  />
+  <meta property="bRandomSize" label="随机大小" type="boolean" default="0" />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var stars = [];
+  var speed = 50;
+
+  var speedMeter = new Meter(1, updateSpeed)
+
+  function updateSpeed() {
+    stars.length = 0;
+  }
+
+  function update() {
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, 320, 200);
+
+    speedMeter.setValue(speed);
+
+    for (let i = 0; i < speed; i++) {
+      const star = stars[Math.floor(Math.random() * stars.length)];
+      try {
+        star.count -= speed / 50;
+      } catch {}
+    }
+
+    if (stars.length < nStars) {
+      stars.push(new Star());
+    }
+
+    for (i = 0; i < stars.length; i++) {
+      stars[i].Draw();
+    }
+
+    for (j = 0; j < stars.length; j++) {
+      if (stars[j].IsFinished()) {
+        stars.splice(j, 1);
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  window.requestAnimationFrame(update);
+
+  function Star() {
+    this.x = Math.random() * 320;
+    this.y = Math.random() * 200;
+    this.r = Math.round(Math.random() * 254);
+    this.g = Math.round(Math.random() * 254);
+    this.b = Math.round(Math.random() * 254);
+    this.a = 0.0;
+    this.complete = false;
+    this.rndSize = Math.random() * 25;
+    this.count = Math.random() * 200 + 100;
+
+    this.Draw = function () {
+      if (this.count > 100) {
+        this.a += 0.05;
+      } else {
+        this.a -= 0.05;
+      }
+
+      if (bRandomColors) {
+        ctx.fillStyle =
+          "rgba(" + this.r + "," + this.g + "," + this.b + "," + this.a + ")";
+      } else {
+        var colorRGB = hexToRgb(starColor);
+        ctx.fillStyle =
+          "rgba(" +
+          colorRGB.r +
+          "," +
+          colorRGB.g +
+          "," +
+          colorRGB.b +
+          "," +
+          this.a +
+          ")";
+      }
+
+      if (bRandomSize) {
+        ctx.beginPath();
+        ctx.arc(
+          this.x + this.rndSize / 2,
+          this.y + this.rndSize / 2,
+          this.rndSize / 2,
+          0,
+          2 * Math.PI
+        );
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(
+          this.x + nSize / 2,
+          this.y + nSize / 2,
+          nSize / 2,
+          0,
+          2 * Math.PI
+        );
+        ctx.fill();
+      }
+
+      if (this.a < 0) {
+        this.complete = true;
+      }
+    };
+
+    this.IsFinished = function () {
+      return this.complete;
+    };
+  }
+
+  function hexToRgb(hex) {
+    var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    return result
+      ? {
+          r: parseInt(result[1], 16),
+          g: parseInt(result[2], 16),
+          b: parseInt(result[3], 16),
+        }
+      : null;
+  }
+
+  function Meter(count, callback) {
+    this.size = count;
+    this.value = 0;
+    this.diff = 0;
+    this.increased = false;
+    this.decreased = false;
+    var values = [];
+
+    this.setValue = function (updatedValue) {
+      // Add and shift.
+      values.push(updatedValue);
+      if (values.length > this.size) {
+        values.shift();
+      }
+
+      // Exit early if we've got a long-term match.
+      for (var i = 0; i < values.length - 1; i++) {
+        if (values[i] !== values[i + 1]) return;
+      }
+
+      // We got here, so weve got a matching value collection.
+      if (this.value !== values[0]) {
+        //var fromZero = this.value === 0;
+        //var toZero = values[0] === 0;
+        this.diff = Math.abs(this.value - values[0]);
+        this.increased = this.value < values[0];
+        this.decreased = this.value > values[0];
+        this.value = values[0];
+        callback();
+      }
+    };
+  }
+</script>

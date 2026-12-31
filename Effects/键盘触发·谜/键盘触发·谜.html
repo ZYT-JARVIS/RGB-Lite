@@ -1,0 +1,297 @@
+<head>
+  <title>键盘触发·谜</title>
+  <meta description="类似外星人的绿色和蓝色效果." />
+  <meta publisher="Alex Krastev" />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="20"
+  />
+  <meta
+    property="size"
+    label="大小"
+    type="number"
+    min="5"
+    max="20"
+    default="20"
+  />
+  <meta
+    property="bgStar1"
+    label="颜色 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#007bff"
+  />
+  <meta
+    property="bgStar2"
+    label="颜色 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#00ff00"
+  />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#005200"
+  />
+  <meta
+    property="tapEffects"
+    label="按键响应"
+    type="boolean"
+    default="1"
+  />
+  <meta
+    property="count"
+    label="水滴计数"
+    type="number"
+    min="50"
+    max="500"
+    default="250"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var i = 0;
+  var speed;
+
+  var effects = [];
+  var fills = [];
+
+  //Color Pallete
+  var bgColor;
+  var bgStar1;
+  var bgStar1A;
+  var bgStar2;
+  var bgStar2aA;
+  const starColor = "rgba(255,255,255,0.5)";
+
+  function update() {
+    bgStar1A = bgStar1 + "AA";
+    bgStar2A = bgStar2 + "AA";
+
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, width, height);
+
+    for (i = 0; i < effects.length; i++) {
+      effects[i].draw();
+      effects[i].update();
+    }
+
+    for (i = 0; i < effects.length; i++) {
+      if (effects[i].lifetime <= 0) {
+        effects.splice(i, 1);
+      }
+    }
+
+    if (fills.length < count) {
+      fills.push(new ColorFill1());
+      fills.push(new ColorFill2());
+    }
+
+    for (i = 0; i < fills.length; i++) {
+      fills[i].Draw();
+    }
+
+    for (j = 0; j < fills.length; j++) {
+      if (fills[j].IsFinished()) {
+        fills.splice(j, 1);
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  function onCanvasTapped(x, y) {
+    if (tapEffects) {
+      var ripple = new Ripple(x, y, "rgba(255,255,255,0.4)");
+      effects.push(ripple);
+    }
+  }
+
+  function clearCanvas() {
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  function Ripple(x, y, color) {
+    this.x = x;
+    this.y = y;
+    this.lifetime = 100;
+    this.radius = 1;
+    this.color = color;
+
+    this.draw = function () {
+      ctx.lineWidth = 20;
+      ctx.strokeStyle = this.color;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius, 0, 2 * Math.PI);
+      ctx.stroke();
+    };
+
+    this.update = function () {
+      this.lifetime--;
+      this.radius += speed / 10;
+    };
+  }
+
+  function orbital(theta, radius, size) {
+    this.radius = radius;
+    this.theta = theta;
+    this.size = size;
+    this.x = function () {
+      return this.radius * Math.cos(this.theta);
+    };
+    this.y = function () {
+      return this.radius * Math.sin(this.theta);
+    };
+  }
+
+  function ColorFill1() {
+    this.x = Math.random() * width;
+    this.y = Math.random() * height;
+    this.frames = 0;
+    this.complete = false;
+    this.lifetime = randomInt(500, 1000);
+    this.orbitals = [];
+    this.rotateDir = Math.round(Math.random() * 1);
+    for (let i = 0; i < 3; i++) {
+      this.orbitals.push(
+        new orbital(
+          Math.random() * 2 * Math.PI,
+          randomInt(0, 3),
+          randomInt(3, 8)
+        )
+      );
+    }
+
+    this.Draw = function () {
+      if (this.frames > this.lifetime) {
+        this.complete = true;
+      }
+
+      var colWithAlpha;
+      if (this.frames < 50) {
+        var pctStarted = this.frames / 50;
+        colWithAlpha = bgStar1 + roundDblDigitHex(pctStarted * 255).toString(16);
+      } else {
+        var pctDone = 10 * (this.frames / this.lifetime);
+        colWithAlpha =
+          bgStar1 + roundDblDigitHex(255 - 50 * pctDone).toString(16);
+      }
+
+      ctx.fillStyle = colWithAlpha;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, size / 2.5, 0, 2 * Math.PI);
+      this.orbitals.forEach((element) => {
+        if (this.rotateDir == 1) {
+          element.theta += (speed / 5) * (Math.PI / 180);
+        } else {
+          element.theta -= (speed / 5) * (Math.PI / 180);
+        }
+        element.radius += speed / 500;
+        ctx.arc(
+          this.x + element.x(),
+          this.y + element.y(),
+          element.size * (size / 10),
+          0,
+          2 * Math.PI
+        );
+      });
+      ctx.fill();
+      this.frames += speed / 10;
+    };
+
+    this.IsFinished = function () {
+      return this.complete;
+    };
+  }
+
+  function ColorFill2() {
+    this.x = Math.random() * width;
+    this.y = Math.random() * height;
+    this.frames = 0;
+    this.complete = false;
+    this.lifetime = randomInt(500, 1000);
+    this.orbitals = [];
+    this.rotateDir = Math.round(Math.random() * 1);
+    for (let i = 0; i < 3; i++) {
+      this.orbitals.push(
+        new orbital(
+          Math.random() * 2 * Math.PI,
+          randomInt(0, 3),
+          randomInt(3, 8)
+        )
+      );
+    }
+
+    this.Draw = function () {
+      if (this.frames > this.lifetime) {
+        this.complete = true;
+      }
+
+      var colWithAlpha;
+      if (this.frames < 50) {
+        var pctStarted = this.frames / 50;
+        colWithAlpha = bgStar2 + roundDblDigitHex(pctStarted * 255).toString(16);
+      } else {
+        var pctDone = 10 * (this.frames / this.lifetime);
+        colWithAlpha =
+          bgStar2 + roundDblDigitHex(255 - 50 * pctDone).toString(16);
+      }
+
+      ctx.fillStyle = colWithAlpha;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, size / 2.5, 0, 2 * Math.PI);
+      this.orbitals.forEach((element) => {
+        if (this.rotateDir == 1) {
+          element.theta += (speed / 5) * (Math.PI / 180);
+        } else {
+          element.theta -= (speed / 5) * (Math.PI / 180);
+        }
+        element.radius += speed / 500;
+        ctx.arc(
+          this.x + element.x(),
+          this.y + element.y(),
+          element.size * (size / 10),
+          0,
+          2 * Math.PI
+        );
+      });
+      ctx.fill();
+      this.frames += speed / 10;
+    };
+
+    this.IsFinished = function () {
+      return this.complete;
+    };
+  }
+
+  window.requestAnimationFrame(update);
+
+  function roundDblDigitHex(x) {
+    x = Math.min(Math.max(Math.round(x), 0), 255);
+
+    return ("0" + x.toString(16)).slice(-2);
+  }
+
+  function randomInt(min, max) {
+    // min and max included
+    return Math.floor(Math.random() * (max - min + 1) + min);
+  }
+</script>

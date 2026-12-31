@@ -1,0 +1,178 @@
+<head>
+  <title>桌球</title>
+  <meta description="桌球一样来回弹..."/>
+  <meta publisher="J0R6IT0，言之"/>
+  <meta property="bcColor" label="背景颜色" type="color" min="0" max="360" default="#000000"/>
+  <meta property="ballColor" label="球颜色" type="color" min="0" max="360" default="#ff0000"/>
+  <meta property="mode" label="模式: " type="combobox" values="Normal,Random BG on bounce,Random ball on bounce" default="Normal">
+  <meta property="ballSpeed" label="速度" type="number" min="1" max="15" default="5">
+  <meta property="ballSize" label="大小" type="number" min="1" max="40" default="30">
+  <meta property="trail" label="追踪" type="boolean" default="true">
+  <meta property="trailColor" label="追踪颜色" type="color" min="0" max="360" default="#ffffff"/>
+</head>
+
+<body style="margin: 0; padding: 0;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var hue = 1;
+
+  var ballx = 100;
+  var bally = 40;
+  var speedx = 8;
+  var speedy = 8;
+
+  var oldSpeed = 8;
+  var currentColor = "#d8ff00";
+  var currentBallColor = "#d8ff00";
+  var bounce = false;
+  var colorTrail = "";
+
+  var trail1x = 0;
+  var trail1y = 0;
+  var trail2x = 0;
+  var trail2y = 0;
+  var trail3x = 0;
+  var trail3y = 0;
+  var trail4x = 0;
+  var trail4y = 0;
+
+  function getRndColor() {
+      var r = 255*Math.random()|0,
+          g = 255*Math.random()|0,
+          b = 255*Math.random()|0;
+          a = 1
+      return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+  }
+
+  function hexToRgbA(hex, alpha){
+      var c;
+      if(/^#([A-Fa-f0-9]{3}){1,2}$/.test(hex)){
+          c= hex.substring(1).split('');
+          if(c.length== 3){
+              c= [c[0], c[0], c[1], c[1], c[2], c[2]];
+          }
+          c= '0x'+c.join('');
+          return 'rgba('+[(c>>16)&255, (c>>8)&255, c&255, alpha].join(',')+')';
+      }
+      throw new Error('Bad Hex');
+  }
+
+  function moveball() {
+
+    if (ballx > c.width-ballSize) {
+      ballx = ballx - ballSpeed;
+       speedx = -ballSpeed;
+       bounce = true
+      }
+
+    else {
+      ballx = ballx + speedx;
+    }
+
+    if (ballx < ballSize) {
+      speedx = -speedx;
+      ballx = ballx + speedx + 10;
+      bounce = true
+
+    }
+    if (bally > c.height-ballSize){
+      bally = bally - speedy;
+      speedy = -speedy;
+      bounce = true
+    }
+    else {
+      bally = bally + speedy;
+    }
+
+    if (bally < ballSize) {
+      speedy = -speedy;
+      bally = bally + speedy;
+      bounce = true
+    }
+
+}
+
+  function update()
+  {
+    if (oldSpeed != ballSpeed || oldSpeed == -ballSpeed){
+      oldSpeed = ballSpeed
+      speedx = ballSpeed
+      speedy = ballSpeed
+    }
+    moveball();
+    if (mode == "Random BG on bounce"){
+      if (bounce) {
+        currentColor = getRndColor()
+        ctx.fillStyle = currentColor
+        ctx.fillRect(0,0,c.width, c.height);
+        bounce = false
+      }
+      else {
+        ctx.fillStyle = currentColor
+        ctx.fillRect(0,0,c.width, c.height);
+      }
+    }
+
+    else {
+      ctx.fillStyle = bcColor;
+      ctx.fillRect(0,0,c.width, c.height);
+    }
+
+    if (trail) {
+      colorTrail = hexToRgbA(trailColor, 0.1)
+      ctx.beginPath();
+      ctx.arc(trail1x, trail1y, ballSize, 0, 2 * Math.PI, false);
+      ctx.fillStyle = colorTrail;
+      ctx.fill();
+      colorTrail = hexToRgbA(trailColor, 0.2)
+      ctx.beginPath();
+      ctx.arc(trail2x, trail2y, ballSize, 0, 2 * Math.PI, false);
+      ctx.fillStyle = colorTrail;
+      ctx.fill();
+      colorTrail = hexToRgbA(trailColor, 0.3)
+      ctx.beginPath();
+      ctx.arc(trail3x, trail3y, ballSize, 0, 2 * Math.PI, false);
+      ctx.fillStyle = colorTrail;
+      ctx.fill();
+      colorTrail = hexToRgbA(trailColor, 0.4)
+      ctx.beginPath();
+      ctx.arc(trail4x, trail4y, ballSize, 0, 2 * Math.PI, false);
+      ctx.fillStyle = colorTrail;
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(ballx, bally, ballSize, 0, 2 * Math.PI, false);
+    if (mode == "Random ball on bounce"){
+      if (bounce) {
+        currentBallColor = getRndColor()
+        ctx.fillStyle = currentBallColor
+        ctx.fill();
+        bounce = false
+      }
+      else {
+        ctx.fillStyle = currentBallColor
+        ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = ballColor;
+      ctx.fill();
+    }
+    trail1x = trail2x
+    trail1y = trail2y
+    trail2x = trail3x
+    trail2y = trail3y
+    trail3x = trail4x
+    trail3y = trail4y
+    trail4x = ballx
+    trail4y = bally
+    window.requestAnimationFrame(update);
+  }
+
+  window.requestAnimationFrame(update);
+</script>

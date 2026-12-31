@@ -1,0 +1,38 @@
+<head>
+  <title>单色循环</title>
+  <meta description="单色效果，循环使用每种颜色."/>
+  <meta publisher="SignalRGB，言之" />
+  <meta property="nSpeed" label="速度" type="number" min="0" max="100" default="50"/>
+</head>
+
+<body style="margin: 0; padding: 0;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");  
+  var width = 320;
+  var height = 200;
+  var hue = 0; 
+  var nSpeed;
+
+  function update() 
+  {
+    ctx.fillStyle = 'hsl('+ hue + ', 100%, 50%)';
+    ctx.fillRect(0, 0, width, height);
+
+    nHueInc = nSpeed / 40;
+
+    hue += nHueInc;
+
+    if(hue > 360)
+    {
+      hue = 1;
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  window.requestAnimationFrame(update);
+</script>

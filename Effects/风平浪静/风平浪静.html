@@ -1,0 +1,270 @@
+<head>
+  <title>风平浪静</title>
+  <meta description="平静的蓝水主题." />
+  <meta publisher="Alex Krastev" />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#000f61"
+  />
+  <meta
+    property="color1"
+    label="颜色 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#0081ff"
+  />
+  <meta
+    property="color2"
+    label="颜色 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#00b1ff"
+  />
+  <meta
+    property="color3"
+    label="颜色 3"
+    type="color"
+    min="0"
+    max="360"
+    default="#00e8ff"
+  />
+  <meta
+    property="color4"
+    label="颜色 4"
+    type="color"
+    min="0"
+    max="360"
+    default="#001bb1"
+  />
+  <meta
+    property="speedRaw"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="10"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var effects = [];
+  var colors = [];
+  var bgColor = "#000f61";
+  var colors = ["#0081ff", "#00b1ff", "#00e8ff"];
+  var color4 = "#001bb1";
+  var speedRaw = 5;
+  var step = 1;
+
+  for (i = 0; i < 10; i++) {
+    effects.push(new InitSquare());
+  }
+
+  function update() {
+    colors = [color1, color2, color3];
+    plotSine(ctx, step, 0);
+    plotSine(ctx, step, 50);
+    plotSine(ctx, step, 100);
+    plotSine(ctx, step, 150);
+    plotSine(ctx, step, 200);
+    //colors = [color1, color2, color3];
+    ctx.fillStyle = bgColor + "22";
+    ctx.fillRect(0, 0, width, height);
+
+    if (effects.length < 10) {
+      effects.push(new Square());
+      effects.push(new UpSquare());
+    }
+
+    for (i = 0; i < effects.length; i++) {
+      effects[i].Draw();
+    }
+
+    for (j = 0; j < effects.length; j++) {
+      if (effects[j].IsFinished()) {
+        effects.splice(j, 1);
+      }
+    }
+
+    step -= speedRaw / 40;
+
+    if (step < -1000) {
+      step = 0;
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  window.requestAnimationFrame(update);
+
+  function Square() {
+    this.x = Math.random() * 320;
+    this.y = Math.random() * -100;
+    this.speedX =
+      Math.random() *
+      (Math.ceil(Math.random() * 1) * (Math.round(Math.random()) ? 1 : -1));
+    this.speedY = Math.random() * 2 + 0.5;
+    this.size = Math.round(Math.random() * 5) + 5;
+    this.radius = 1;
+    this.ssi = Math.floor(Math.random() * colors.length);
+
+    this.Draw = function () {
+      ctx.strokeStyle = colors[2] + "dd";
+      ctx.lineWidth = this.size;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius, 0, 2 * Math.PI);
+      ctx.stroke();
+      ctx.strokeStyle = colors[1] + "dd";
+      ctx.lineWidth = this.size;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 5, 0, 2 * Math.PI);
+      ctx.stroke();
+      ctx.strokeStyle = colors[0] + "dd";
+      ctx.lineWidth = this.size;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 10, 0, 2 * Math.PI);
+      ctx.stroke();
+      this.x += this.speedX * (speedRaw / 50) * 0.5;
+      this.y += this.speedY * (speedRaw / 50) * 0.5;
+      if (this.radius < 100 && speedRaw > 0) {
+          this.radius += Math.random() / 1.3;
+      
+      }
+    };
+
+    this.IsFinished = function () {
+      if (this.y > 250) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  function UpSquare() {
+    this.x = Math.random() * 320;
+    this.y = 300 + Math.random() * 100;
+    this.speedX =
+      Math.random() *
+      (Math.ceil(Math.random() * 1) * (Math.round(Math.random()) ? 1 : -1));
+    this.speedY = Math.random() * 2 + 0.5;
+    this.size = Math.round(Math.random() * 5) + 5;
+    this.radius = 1;
+    this.ssi = Math.floor(Math.random() * colors.length);
+
+    this.Draw = function () {
+      ctx.strokeStyle = colors[2] + "dd";
+      ctx.lineWidth = this.size;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius, 0, 2 * Math.PI);
+      ctx.stroke();
+      ctx.strokeStyle = colors[1] + "dd";
+      ctx.lineWidth = this.size;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 5, 0, 2 * Math.PI);
+      ctx.stroke();
+      ctx.strokeStyle = colors[0] + "dd";
+      ctx.lineWidth = this.size;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 10, 0, 2 * Math.PI);
+      ctx.stroke();
+      this.x += this.speedX * (speedRaw / 5) * 0.5;
+      this.y -= this.speedY * (speedRaw / 5) * 0.5;
+      if (this.radius < 100 && speedRaw > 0) {
+        this.radius += Math.random() / 1.3;
+      }
+    };
+
+    this.IsFinished = function () {
+      if (this.y < 0) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  function InitSquare() {
+    this.x = Math.random() * 320;
+    this.y = Math.random() * 200;
+    this.speedX =
+      Math.random() *
+      (Math.ceil(Math.random() * 1) * (Math.round(Math.random()) ? 1 : -1));
+    this.speedY = Math.random() * 2 + 0.5;
+    this.size = Math.round(Math.random() * 5) + 5;
+    this.radius = 1;
+    this.ssi = Math.floor(Math.random() * colors.length);
+
+    this.Draw = function () {
+      ctx.strokeStyle = colors[2] + "dd";
+      ctx.lineWidth = this.size;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius, 0, 2 * Math.PI);
+      ctx.stroke();
+      ctx.strokeStyle = colors[1] + "dd";
+      ctx.lineWidth = this.size;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 5, 0, 2 * Math.PI);
+      ctx.stroke();
+      ctx.strokeStyle = colors[0] + "dd";
+      ctx.lineWidth = this.size;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 10, 0, 2 * Math.PI);
+      ctx.stroke();
+      this.x += this.speedX * (speedRaw / 50) * 0.5;
+      this.y -= this.speedY * (speedRaw / 50) * 0.5;
+      if (this.radius < 50 && speedRaw > 0) {
+        this.radius += Math.random() / 1.3;
+      }
+    };
+
+    this.IsFinished = function () {
+      if (this.y < 0) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  function plotSine(ctx, xOffset, yOffset) {
+    var width = ctx.canvas.width;
+    var height = ctx.canvas.height;
+    var scale = 20;
+
+    ctx.beginPath();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = color4;
+
+    var x = 4;
+    var y = 0;
+    var amplitude = 40;
+    var frequency = 20;
+    //ctx.moveTo(x, y);
+    ctx.moveTo(x, 50);
+    while (x < width) {
+      y = yOffset + amplitude * Math.sin((x + xOffset) / frequency);
+      ctx.lineTo(x, y);
+      x++;
+      // console.log("x="+x+" y="+y);
+    }
+    ctx.stroke();
+    ctx.save();
+
+    ctx.stroke();
+    ctx.restore();
+  }
+</script>

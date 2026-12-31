@@ -1,0 +1,209 @@
+<head>
+  <title>Asteroid Belt</title>
+  <meta
+    description="带着这段文字穿越柯伊伯带冰冷的黑暗."
+  />
+  <meta publisher="SignalRGB，言之" />
+  <meta
+    property="speedL"
+    label="大型小行星速度"
+    type="number"
+    min="0"
+    max="100"
+    default="35"
+  />
+  <meta
+    property="sizeL"
+    label="大型小行星尺寸"
+    type="number"
+    min="1"
+    max="40"
+    default="20"
+  />
+  <meta
+    property="speedS"
+    label="小行星小速度"
+    type="number"
+    min="0"
+    max="100"
+    default="50"
+  />
+  <meta
+    property="color1"
+    label="Color 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#787878"
+  />
+  <meta
+    property="color2"
+    label="Color 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#f4f5ff"
+  />
+  <meta
+    property="color3"
+    label="Color 3"
+    type="color"
+    min="0"
+    max="360"
+    default="#080099"
+  />
+  <meta
+    property="color4"
+    label="Color 4"
+    type="color"
+    min="0"
+    max="360"
+    default="#5c9ed1"
+  />
+  <meta
+    property="color5"
+    label="Color 5"
+    type="color"
+    min="0"
+    max="360"
+    default="#7000f4"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  const canvas = document.getElementById("exCanvas");
+  const ctx = canvas.getContext("2d");
+  var color1 = "#ffac60",
+    color2 = "#f4f5ff",
+    color3 = "#ffd27d",
+    color4 = "#ffa731",
+    color5 = "#a6a8ff",
+    speed = 50;
+
+  canvas.height = window.innerHeight;
+  canvas.width = window.innerWidth;
+
+  window.addEventListener("resize", function () {
+    canvas.height = window.innerHeight;
+    canvas.width = window.innerWidth;
+    star = [];
+    stars = [];
+    init();
+    init2();
+  });
+
+  var color = ["#ffac60", "#f4f5ff", "#ffd27d", "#ffa731", "#a6a8ff"];
+  class space {
+    constructor(x, y, r, dx, dy) {
+      this.x = x;
+      this.y = y;
+      this.r = r;
+      this.dx = dx;
+      this.dy = dy;
+      this.color = Math.floor(Math.random() * color.length);
+    }
+
+    update() {
+      this.draw();
+      if (this.x - this.r >= innerWidth) {
+        this.x = -this.r;
+        //this.y += 10;
+      }
+
+      if (this.y - this.r >= innerHeight) {
+        //this.y = -this.y;
+      }
+
+      this.x += this.dx * (speedS / 100);
+    }
+
+    draw() {
+      ctx.beginPath();
+      // console.log(this.color);
+      ctx.fillStyle = color[this.color];
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  star = [];
+  function init() {
+    for (let i = 0; i < 200; i++) {
+      x = Math.random() * innerWidth;
+      y = Math.random() * innerHeight;
+      r = Math.random() * 2;
+      dx = Math.random() * 2 + 1;
+      dy = Math.random() * 2 + 1;
+
+      star.push(new space(x, y, r, dx, dy));
+    }
+  }
+  init();
+  //For Planets
+
+  class space2 {
+    constructor(x, y, r, dx, dy) {
+      this.x = x;
+      this.y = y;
+      this.r = r;
+      this.s = 1;
+      this.dx = dx;
+      this.dy = dy;
+      this.color = Math.floor(Math.random() * color.length);
+    }
+
+    update() {
+      this.draw();
+      this.s = this.r + sizeL;
+      if (this.x - this.r >= innerWidth) {
+        this.x = -this.r;
+        //this.y += 10;
+      }
+
+      if (this.y - this.r >= innerHeight) {
+        //this.y = -this.y;
+      }
+      this.x += this.dx * (speedL / 100);
+    }
+
+    draw() {
+      ctx.beginPath();
+      ctx.fillStyle = color[this.color];
+      ctx.arc(this.x, this.y, this.s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  let stars = [];
+  function init2() {
+    for (let i = 0; i < 10; i++) {
+      x = Math.random() * innerWidth;
+      y = Math.random() * innerHeight;
+      r = Math.random() * 20;
+      dx = Math.random() * 2 + 0.1;
+      dy = Math.random() * 2 + 1;
+
+      stars.push(new space2(x, y, r, dx, dy));
+    }
+  }
+  init2();
+  // Calling both classes
+  function animate() {
+    requestAnimationFrame(animate);
+    color = [color1, color2, color3, color4, color5];
+    ctx.fillStyle = "rgba(0,0,0,0.5)";
+    ctx.fillRect(0, 0, innerWidth, innerHeight);
+    for (let j = 0; j < stars.length; j++) {
+      stars[j].update();
+    }
+    for (let i = 0; i < star.length; i++) {
+      star[i].update();
+    }
+  }
+  animate();
+  //engine.
+</script>

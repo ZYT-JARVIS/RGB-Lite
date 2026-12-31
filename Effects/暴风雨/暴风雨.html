@@ -1,0 +1,350 @@
+<head>
+  <title>暴风雨</title>
+  <meta
+    description="暴风雨就要来了。这种效果的特点是雨滴散布在闪电中."
+  />
+  <meta publisher="SignalRGB，言之" />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#002435"
+  />
+  <meta
+    property="rainColor1"
+    label="雨滴颜色 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#00fbff"
+  />
+  <meta
+    property="rainColor2"
+    label="雨滴颜色 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#008cff"
+  />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    default="50"
+    min="0"
+    max="100"
+  />
+  <meta
+    property="enableThunder"
+    label="打雷"
+    type="boolean"
+    default="1"
+  />
+  <meta
+    property="thunderSpeed"
+    label="雷声频率"
+    type="number"
+    default="4"
+    min="1"
+    max="8"
+  />
+  <meta
+    property="enableLightning"
+    label="启用闪电"
+    type="boolean"
+    default="1"
+  />
+  <meta
+    property="randomBolts"
+    label="随机闪电"
+    type="boolean"
+    default="1"
+  />
+  <meta
+    property="lightningThickness"
+    label="闪电宽度"
+    type="number"
+    default="7"
+    min="1"
+    max="10"
+  />
+  <meta
+    property="rainSize"
+    label="雨滴大小"
+    type="number"
+    default="10"
+    min="1"
+    max="40"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+
+  var width = 320;
+  var height = 200;
+
+  var i = 1;
+  var thunderSpeed;
+  var lightningThickness;
+  var enableThunder;
+
+  var thunderCounter = 1;
+
+  var drops = [];
+
+  var bolts = [];
+
+  var flashes = [];
+
+  //Color Pallete
+  var bgColor;
+  var lightningColor = "white";
+
+  function dropColor1(a) {
+    var rgbResult = hexToRgb(rainColor1);
+    return (
+      "rgba(" +
+      rgbResult.r +
+      ", " +
+      rgbResult.g +
+      ", " +
+      rgbResult.b +
+      "," +
+      a +
+      ")"
+    );
+  }
+
+  function dropColor2(a) {
+    var rgbResult = hexToRgb(rainColor2);
+    return (
+      "rgba(" +
+      rgbResult.r +
+      ", " +
+      rgbResult.g +
+      ", " +
+      rgbResult.b +
+      "," +
+      a +
+      ")"
+    );
+  }
+
+  //End Color Pallete
+
+  if (!enableThunder) {
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  function update() {
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, width, height);
+
+    if (drops.length < 200) {
+      var rnd = Math.floor(Math.random() * 100);
+      var bAddNew = Math.floor(Math.random() * 4) === 3;
+      if (bAddNew) {
+        drops.push(new Raindrop());
+      }
+    }
+
+    for (i = 0; i < drops.length; i++) {
+      drops[i].Draw();
+    }
+
+    for (j = 0; j < drops.length; j++) {
+      if (drops[j].IsFinished()) {
+        drops.splice(j, 1);
+      }
+    }
+
+    if (enableLightning) {
+      if (bolts.length < 1) {
+        var rnd = Math.floor(Math.random() * 100);
+        var bAddNew = Math.floor(Math.random() * 4) === 3;
+        if (bAddNew) {
+          bolts.push(new LightningBolt());
+        }
+      }
+
+      for (i = 0; i < bolts.length; i++) {
+        bolts[i].Draw();
+      }
+
+      for (k = 0; k < bolts.length; k++) {
+        if (bolts[k].IsFinished()) {
+          bolts.splice(k, 1);
+        }
+      }
+    }
+
+    if (enableThunder) {
+      if (thunderCounter > 1000 - thunderSpeed * 100) {
+        thunderCounter = 0;
+      }
+
+      thunderCounter += 1;
+
+      if (flashes.length < 1) {
+        if (thunderCounter == 50) {
+          if (speed > 0) {
+            flashes.push(new LightningFlash());
+          }
+        }
+      }
+
+      for (i = 0; i < flashes.length; i++) {
+        flashes[i].Draw();
+      }
+
+      for (l = 0; l < flashes.length; l++) {
+        if (flashes[l].IsFinished()) {
+          flashes.splice(l, 1);
+        }
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  function hexToRgb(hex) {
+    var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    return result
+      ? {
+          r: parseInt(result[1], 16),
+          g: parseInt(result[2], 16),
+          b: parseInt(result[3], 16),
+        }
+      : null;
+  }
+
+  window.requestAnimationFrame(update);
+
+  function Raindrop() {
+    this.x = Math.random() * width;
+    this.y = -10;
+    this.start = new Date().getTime();
+    this.speed = 0.5 + Math.random() * 2;
+    this.color1 = dropColor1();
+    this.color2 = dropColor2();
+    this.complete = false;
+    this.pos = [];
+
+    this.Draw = function () {
+      this.y += this.speed * (speed / 50);
+
+      if (this.y > 200) {
+        this.complete = true;
+      }
+
+      this.elapsed = new Date().getTime() - this.start;
+
+      if (this.start % 2 === 0) {
+        ctx.fillStyle = this.color1;
+      } else {
+        ctx.fillStyle = this.color2;
+      }
+      ctx.fillRect(this.x, this.y, rainSize, rainSize);
+
+      this.pos.push([this.x, this.y]);
+      if (this.pos.length > 15) {
+        this.pos.splice(0, 1);
+      }
+      for (let j = 0; j < this.pos.length; j++) {
+        var opacity = j / 15;
+        if (this.start % 2 === 0) {
+          ctx.fillStyle = dropColor1(0.1);
+          ctx.fillStyle = dropColor1(opacity);
+        }  else {
+          ctx.fillStyle = dropColor2(0.1);
+          ctx.fillStyle = dropColor2(opacity);
+        }
+        const coords = this.pos[j];
+        ctx.fillRect(coords[0], coords[1], rainSize, rainSize);
+      }
+    };
+
+    this.IsFinished = function () {
+      return this.complete;
+    };
+  }
+
+  function LightningBolt() {
+    this.x = 0;
+    this.y = Math.random() * width;
+    this.start = new Date().getTime();
+    this.speed = 0.5 + Math.random() * 2;
+    this.rand = Math.random();
+    this.posOrNeg = Math.round(Math.random()) * 2 - 1;
+    this.complete = false;
+    this.frames = 0;
+
+    this.Draw = function () {
+      if (this.complete) {
+      } else {
+        if (randomBolts) {
+          ctx.strokeStyle = lightningColor;
+          ctx.lineWidth = lightningThickness;
+          ctx.beginPath();
+          ctx.moveTo(this.y, 0);
+          ctx.lineTo(this.y + this.posOrNeg * 10, 50 * this.rand);
+          ctx.lineTo(this.y + this.posOrNeg * 15, 100);
+          ctx.lineTo(this.y + this.posOrNeg * 30, 175 * this.rand);
+          ctx.lineTo(this.y, 200);
+          ctx.stroke();
+          this.frames += 1 * (speed / 50);
+        } else {
+          ctx.fillStyle = lightningColor;
+          ctx.fillRect(this.y, 0, lightningThickness, 200);
+          this.frames += 1 * (speed / 50);
+        }
+      }
+
+      if (this.frames > 20) {
+        this.complete = true;
+      }
+    };
+
+    this.IsFinished = function () {
+      return this.complete;
+    };
+  }
+
+  function LightningFlash() {
+    this.x = 0;
+    this.y = 0;
+    this.complete = false;
+    this.frames = 0;
+
+    this.Draw = function () {
+      if (this.complete) {
+      } else {
+        var nAlpha = (1000 - this.frames * 20) / 1000;
+        var alphaChannel = nAlpha.toFixed(2);
+        ctx.fillStyle = "rgba(255,255,255," + alphaChannel + ")";
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      if (speed > 0) {
+        this.frames += 1;
+      }
+
+      if (this.frames > 50) {
+        this.complete = true;
+      }
+    };
+
+    this.IsFinished = function () {
+      return this.complete;
+    };
+  }
+</script>

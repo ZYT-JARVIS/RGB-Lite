@@ -1,0 +1,84 @@
+<head>
+    <title>AA水平尺</title>
+    <meta description="顾名思义，投射激光束，检验你的布局准确度。并没有其他效果，但 这是成为大佬必备的利刃！！">
+    <meta publisher="言之">
+  <meta property="globalRotate" label="旋转角度" type="number" min="0" max="360" default="0" />
+   <meta property="wPos" label="尺度" type="number" min="1" max="100" default="20" /> 
+    <meta
+    property="xPos"
+    label="水平位置"
+    type="number"
+    min="0"
+    max="320"
+    default="20"
+  />
+  <meta
+    property="yPos"
+    label="垂直位置"
+    type="number"
+    min="0"
+    max="400"
+    default="100"
+  />
+
+      <meta
+    property="color1"
+    label="颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#ff0000"
+  />
+</head>
+<body style="margin: 0; padding: 0;">
+    <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+                
+<script>
+    let c = document.getElementById("exCanvas");
+    let ctx = c.getContext("2d");
+    let prevTime = performance.now();
+
+    function rgbaToHex(r, g, b, a) {
+        return '#' + Math.round(r).toString(16).padStart(2, '0') + Math.round(g).toString(16).padStart(2, '0') + Math.round(b).toString(16).padStart(2, '0') + Math.round(a).toString(16).padStart(2, '0');
+    }
+    function getRandomInt(max) {
+        return Math.floor(Math.random() * max);
+    }
+    
+    function update() {
+        
+        ctx.fillStyle = 'black';
+        ctx.fillRect(0, 0, 320, 200);
+        let interpol = 0;
+        let elapsedTime = performance.now() - prevTime;
+        prevTime = performance.now();
+    
+        ctx.save();
+        interpol = ((performance.now())%1000)/1000;
+        
+        if(0 <= interpol && interpol < 1) {
+            ctx.translate(+160,+100);
+            ctx.rotate(globalRotate * Math.PI / 180);    
+          //  ctx.translate(-260,-10);
+        }
+    
+        interpol = ((performance.now())%1000)/1000;
+    
+        if(0<=interpol && interpol<1) {
+            ctx.fillStyle = color1; 
+        }
+    
+        interpol = ((performance.now())%1000)/1000;
+        
+        if(0<=interpol && interpol<1) {
+            ctx.fillRect(xPos-200, yPos-200,520,wPos);
+	    }
+        
+        ctx.restore();
+        
+        window.requestAnimationFrame(update);
+    }
+        
+    window.requestAnimationFrame(update);
+</script>

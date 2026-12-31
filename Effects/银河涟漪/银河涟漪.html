@@ -1,0 +1,156 @@
+<head>
+  <title>银河涟漪</title>
+  <meta description="美丽的空间主题是空间主题爱好者必备的." />
+  <meta publisher="Alex Krastev，言之" />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#160030"
+  />
+  <meta
+    property="color1"
+    label="颜色 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#7a00f7"
+  />
+  <meta
+    property="color2"
+    label="颜色 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#0008eb"
+  />
+  <meta
+    property="color3"
+    label="颜色 3"
+    type="color"
+    min="0"
+    max="360"
+    default="#9f45b0"
+  />
+  <meta
+    property="color4"
+    label="颜色 4"
+    type="color"
+    min="0"
+    max="360"
+    default="#e700f7"
+  />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="30"
+  />
+  <meta
+    property="bandSize"
+    label="宽度"
+    type="number"
+    min="1"
+    max="50"
+    default="20"
+  />
+  <meta
+    property="gapSize"
+    label="间距大小"
+    type="number"
+    min="1"
+    max="50"
+    default="15"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var hue = 1;
+  var effects = [];
+  var colors = [];
+  var prevId = 0;
+
+  function update() {
+    colors = [color1, color2, color3, color4];
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, 320, 200);
+
+    if (effects.length < 1) {
+      effects.push(new Ripple());
+    }
+
+    for (i = 0; i < effects.length; i++) {
+      effects[i].draw();
+    }
+
+    for (j = 0; j < effects.length; j++) {
+      if (effects[j].IsFinished()) {
+        effects.splice(j, 1);
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  window.requestAnimationFrame(update);
+
+  function Ripple() {
+    this.x = 160;
+    this.y = 100;
+    this.radius = 1;
+    this.colorId = getNewId();
+    this.replace1 = true;
+
+    prevId = this.colorId;
+
+    this.draw = function () {
+      this.radius += speed / 50;
+      ctx.strokeStyle = colors[this.colorId] + "66";
+      ctx.lineWidth = bandSize;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius, 0, 2 * Math.PI);
+      ctx.stroke();
+
+      if (this.radius > (gapSize + 20) && this.replace1) {
+        effects.push(new Ripple());
+        this.replace1 = false;
+      }
+    };
+
+    this.IsFinished = function () {
+      if (this.radius > 200) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  function getNewId() {
+    var idToCheck = Math.floor(Math.random() * colors.length);
+    if (idToCheck == prevId) {
+      var idToCheck = getNewId2();
+    }
+    return idToCheck;
+  }
+
+  function getNewId2() {
+    var idToCheck = Math.floor(Math.random() * colors.length);
+    if (idToCheck == prevId) {
+      var idToCheck = getNewId();
+    }
+    return idToCheck;
+  }
+</script>

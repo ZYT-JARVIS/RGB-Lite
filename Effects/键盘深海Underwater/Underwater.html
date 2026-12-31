@@ -1,0 +1,260 @@
+<head>
+  <title>Underwater</title>
+  <meta
+    description="蓝色的微光和波浪使这种效果看起来就像发生在热带海洋中. "
+  />
+  <meta publisher="SignalRGB，言之" />
+  <meta
+    property="speed"
+    label="Speed"
+    type="number"
+    min="0"
+    max="100"
+    default="50"
+  />
+  <meta
+    property="size"
+    label="Shimmer size"
+    type="number"
+    min="1"
+    max="5"
+    default="2"
+  />
+  <meta
+    property="tapEnable"
+    label="按键效果"
+    type="boolean"
+    min="0"
+    max="1"
+    default="1"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var hue = 1;
+
+  var droplets = [];
+  var ripples = [];
+
+  var gradTime = 0;
+
+  function color1() {
+    return "rgba(0,132,255," + Math.random() * 0.8 + ")";
+  }
+
+  function color2() {
+    return "rgba(0,255,243," + Math.random() * 0.8 + ")";
+  }
+
+  function color3() {
+    return "rgba(0,0,255," + Math.random() * 0.8 + ")";
+  }
+
+  function update() {
+    if (speed > 0) {
+      if (gradTime > 360) {
+        gradTime = 0;
+      } else {
+        gradTime++;
+      }
+    }
+
+    var grd = ctx.createLinearGradient(gradTime - 360, 0, gradTime + 360, 0);
+    grd.addColorStop(0, "#000041");
+    grd.addColorStop(0.25, "#002241");
+    grd.addColorStop(0.33, "#003441");
+    grd.addColorStop(0.66, "#000041");
+    grd.addColorStop(0.75, "#002241");
+    grd.addColorStop(1, "#003441");
+
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, width, height);
+
+    if (droplets.length < 1000) {
+      droplets.push(new Droplet());
+      droplets.push(new Droplet());
+      droplets.push(new Droplet());
+      droplets.push(new Droplet());
+      droplets.push(new Droplet());
+      droplets.push(new Droplet());
+      droplets.push(new Droplet());
+      droplets.push(new Droplet());
+      droplets.push(new Droplet());
+    }
+
+    if (ripples.length < 1) {
+      ripples.push(new Ripple());
+    }
+
+    for (i = 0; i < droplets.length; i++) {
+      droplets[i].Draw();
+    }
+
+    for (i = 0; i < ripples.length; i++) {
+      ripples[i].Draw();
+    }
+
+    for (j = 0; j < droplets.length; j++) {
+      if (droplets[j].IsFinished()) {
+        droplets.splice(j, 1);
+      }
+    }
+
+    for (j = 0; j < ripples.length; j++) {
+      if (ripples[j].IsFinished()) {
+        ripples.splice(j, 1);
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  window.requestAnimationFrame(update);
+
+  function Droplet() {
+    this.x = Math.random() * width;
+    this.y = Math.random() * height;
+    this.frames = 0;
+    this.color = color1();
+    this.color1 = color1();
+    this.color2 = color2();
+    this.color3 = color3();
+    this.direction = Math.round(Math.random() * 3);
+    this.complete = false;
+
+    this.Draw = function () {
+      if (this.frames < 10) {
+        this.color = "rgba(0,132,255," + this.frames / 16 + ")";
+      }
+
+      if (this.frames > 75) {
+        this.color = this.color2;
+      }
+
+      if (this.frames > 150) {
+        this.color = this.color3;
+      }
+
+      if (this.frames > 190) {
+        var alpha = (200 - this.frames) / 10;
+        this.color = "rgba(0,0,255," + alpha + ")";
+      }
+
+      if (this.frames > 200) {
+        this.complete = true;
+      }
+
+      if (this.direction == 1) {
+        this.x -= (0.08 * speed) / 10;
+      } else if (this.direction == 2) {
+        this.x += (0.08 * speed) / 10;
+      }
+
+      ctx.fillStyle = this.color;
+      ctx.fillRect(this.x, this.y, size * 3, size * 3);
+
+      this.frames += speed / 50;
+    };
+
+    this.IsFinished = function () {
+      return this.complete;
+    };
+  }
+  function Ripple() {
+    this.x = Math.random() * width;
+    this.y = Math.random() * height;
+    this.frames = 0;
+    this.color = color1();
+    this.color1 = color1();
+    this.color2 = color2();
+    this.color3 = color3();
+    this.colorRnd = Math.round(Math.random() * 3);
+    this.complete = false;
+
+    this.Draw = function () {
+      if (this.frames < 10) {
+        this.color = "rgba(0,255,255," + this.frames / 16 + ")";
+      } else if (this.colorRnd == 1) {
+        this.color = this.color1;
+      } else if (this.colorRnd == 2) {
+        this.color = this.color2;
+      } else if (this.colorRnd == 3) {
+        this.color = this.color3;
+      }
+
+      ctx.strokeStyle = this.color;
+      ctx.fillRect(this.x, this.y, 10, 10);
+      ctx.lineWidth = 40;
+
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.frames, 0, 2 * Math.PI);
+      ctx.stroke();
+
+      if (this.frames > 500) {
+        this.complete = true;
+      }
+
+      this.frames += speed / 25;
+    };
+
+    this.IsFinished = function () {
+      return this.complete;
+    };
+  }
+
+  function TapRipple(x, y) {
+    this.x = x;
+    this.y = y;
+    this.frames = 0;
+    this.color = color1();
+    this.color1 = color1();
+    this.color2 = color2();
+    this.color3 = color3();
+    this.colorRnd = Math.round(Math.random() * 3);
+    this.complete = false;
+
+    this.Draw = function () {
+      if (this.frames < 10) {
+        this.color = "rgba(0,255,255," + this.frames / 16 + ")";
+      } else if (this.colorRnd == 1) {
+        this.color = this.color1;
+      } else if (this.colorRnd == 2) {
+        this.color = this.color2;
+      } else if (this.colorRnd == 3) {
+        this.color = this.color3;
+      }
+
+      ctx.strokeStyle = this.color;
+      ctx.fillRect(this.x, this.y, 10, 10);
+      ctx.lineWidth = 10;
+
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.frames, 0, 2 * Math.PI);
+      ctx.stroke();
+
+      if (this.frames > 500) {
+        this.complete = true;
+      }
+
+      this.frames += speed / 25;
+    };
+
+    this.IsFinished = function () {
+      return this.complete;
+    };
+  }
+
+  function onCanvasTapped(x, y) {
+    if (tapEnable) {
+      ripples.push(new TapRipple(x, y));
+    }
+  }
+</script>

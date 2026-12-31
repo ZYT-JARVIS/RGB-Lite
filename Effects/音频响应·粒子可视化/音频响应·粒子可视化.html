@@ -1,0 +1,215 @@
+<head>
+  <title>音频响应·粒子可视化</title>
+  <meta description="粒子可视化工具，音乐的节拍将粒子向外推。这些设置将允许您根据自己的音乐品味进行完美定制" />
+  <meta publisher="Austin Powers，言之" />
+  <meta property="beatEnable" label="启用音乐检测" type="boolean" default="1" />
+  <meta
+  property="BgColor"
+  label="背景颜色"
+  type="color"
+  default="#000000"
+  min="0"
+  max="360"
+  />
+  
+  <meta property="randomColor" label="随机颜色" type="boolean" default="0" />
+  <meta property="rainbowMode" label="彩虹模式" type="boolean" default="1" />
+  <meta property="innerColor" label="内色" type="color" min="0" max="360" default="#FF0000" />
+  <meta property="outerColor" label="外色" type="color" min="0" max="360" default="#00FF00" />
+  <meta property="radialDarkness" label="外部变暗" type="number" min="0" max="100" default="100" />
+  <meta
+  property="smooth"
+  label="平滑不透明度"
+  type="number"
+  min="0"
+  max="10"
+  default="9"
+/>
+  <meta property="baseRadius" label="扩散半径" type="number" min="1" max="10" default="1" />
+  <meta property="ParticleCount" label="粒子数" type="number" min="0" max="255" default="100" />
+  <meta property="forceMod" label="扩散强度" type="number" min="0" max="10" default="2" />
+  <meta property="speedmod" label="旋转速度" type="number" min="0" max="10" default="3" />
+  <meta property="particleSize" label="大小 " type="number" min="0" max="10" default="5" />
+  
+</head>
+
+<body style="margin: 0; padding: 0; background: #000">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var canvas, ctx;
+  width = 320;
+  height = 200;
+  var particles = [];
+  var speed = 1;
+  var grd;
+  var shift = 0
+
+  function angle(cx, cy, ex, ey) {
+    var dy = ey - cy;
+    var dx = ex - cx;
+    var theta = Math.atan2(dy, dx); // range (-PI, PI]
+    theta *= 180 / Math.PI; // rads to degs, range (-180, 180]
+    //if (theta < 0) theta = 360 + theta; // range [0, 360)
+    return theta;
+    //engine,zone.saturation
+  }
+
+  function approxRollingAverage(avg, new_sample) {
+    avg -= avg / 10;
+    avg += new_sample / 10;
+
+    return avg;
+  }
+
+  function Particle(speedSensitivity, forceSensitivity) {
+    this.x = 160;
+    this.y = 100;
+    this.color = Math.random() * 360;
+
+    this.rad = Math.random() * 20;
+    this.xdir = (160 - this.x);
+    this.ydir = (100 - this.y);
+    this.frames = 0;
+    this.complete = false;
+    this.phaseGoal = Math.random() * 360;
+    this.complete = false;
+    this.forceSensitivity = forceSensitivity;
+    this.avgForce = 0;
+    this.directionmod = 1
+    this.speedSensitivity = 0.01 * speedSensitivity;
+    this.Draw = function (force) {
+    this.avgForce = approxRollingAverage(this.avgForce, force*this.forceSensitivity);
+      //console.log(this.avgForce)
+      //find target position
+      this.phaseGoal = this.phaseGoal < 360 ? this.phaseGoal + this.speedSensitivity * speedmod/2 * this.directionmod : this.phaseGoal%360;
+      //console.log(force);
+      newX = 160 + (this.rad+this.avgForce) * baseRadius * Math.cos(this.phaseGoal);
+      newY = 100 + (this.rad+this.avgForce) * baseRadius * Math.sin(this.phaseGoal);
+
+
+      let theta = 180 - angle(this.x, this.y, 160, 100)// + random(-5,5);
+
+      //console.log(theta)
+      //Move them to the target pos
+      forceHomeX = newX - this.x;
+      forceHomeY = newY - this.y;
+
+      //apply force on vector
+      let vtheta = theta % 90;
+      //console.log(`test theta ${vtheta}`)
+
+      forceAwayX = this.avgForce * Math.cos((vtheta * Math.PI) / 180);
+
+      if (270 > theta && theta > 90) {
+        forceAwayX *= -1;
+        //console.log("x negative")
+      }
+      //negative to account for y being inverted on the canvas
+      forceAwayY = this.avgForce * -Math.sin((vtheta * Math.PI) / 180);
+      if (360 > theta && theta > 180) {
+        forceAwayY *= -1;
+
+        //console.log("y negative")
+      }
+
+     //console.log(`theta ${theta}  force ${force} X ${forceAwayX} Y ${forceAwayY}`);
+      if (Math.random() < 0.02) {
+        //this.directionmod = this.directionmod * -1
+      }
+
+      
+      
+
+      this.x += forceHomeX + Math.max(Math.min(forceAwayX,5),-5);
+      this.y += forceHomeY + Math.max(Math.min(forceAwayY,5),-5);
+
+      //console.log(` home: x ${forceHomeX}  y ${forceHomeY}`)
+
+      //console.log(` avg: x ${this.avgX}  y ${this.avgY}`)
+
+      ctx.beginPath();
+      if(randomColor){
+         
+        ctx.fillStyle = 'hsl(' + Math.round(this.color) + ', 50%, 50%)';
+        
+      }
+      else if(rainbowMode){
+        var a = 160 - this.x;
+        var b = 100 - this.y;
+
+        var c = Math.sqrt( a*a + b*b )//+shift;
+        //console.log(c)
+        ctx.fillStyle = 'hsl(' + (c+shift%360) + ', '+ 50 +'%, '+ Math.max((50-(Math.round(c*radialDarkness/100))),15) +'%)';
+        //console.log(radialDarkness)
+      }
+      else{ctx.fillStyle = grd;}
+
+      ctx.arc(this.x, this.y, particleSize, 0, Math.PI * 2, true);
+      ctx.closePath();
+      ctx.fill();
+
+      if (this.x > 400 || this.x < -100 || this.y < -100 || this.y > 300) {
+        this.complete = true;
+      }
+    };
+  }
+
+  function onEngineReady() {
+    // Grab canvas and rendering context.
+    canvas = document.getElementById('exCanvas');
+    ctx = canvas.getContext('2d');
+
+    // Start updates *after* our engine is accessible and ready.
+    window.requestAnimationFrame(update);
+  }
+
+  function random(min, max) {
+    // if min = 10 max = 15 random var = 0.1544465; it will return approximately 10 because of math.floor
+    return Math.floor(Math.random() * (max - min)) + min;
+  }
+
+  function update() {
+    var iSm = (Math.round(((11-smooth)/11)*255)).toString(16)
+    var alpha = iSm < 16 ? '0' + iSm : iSm;
+    var BgColorOpacity = BgColor + alpha;
+    ctx.fillStyle = BgColorOpacity
+
+    ctx.fillRect(0, 0, 320, 200);
+    shift = shift%360 + 1
+    let freqs = new Int8Array(engine.audio.freq);
+
+    if (particles.length < Math.round(ParticleCount)) {
+      particles.push(new Particle(Math.random() * 2 + 1, Math.random()*2));
+    } else if (particles.length >  Math.round(ParticleCount)) {
+      particles.splice(0, 1);
+    }
+    let beat = (freqs[0] + freqs[1] + freqs[2] + freqs[3]) / 4;
+      if(beatEnable && engine.audio.level > -40) {
+        for (i = 0; i < particles.length; i++) {
+          particles[i].Draw((beat * forceMod* Math.random()))
+        }
+      } else {
+        let randomForce = 0
+        for (i = 0; i < particles.length; i++) {
+          randomForce = approxRollingAverage(randomForce, random(-5,5))
+          particles[i].Draw(randomForce)
+        }
+      }
+    
+    //console.log((1+engine.audio.density) * forceMod)
+
+    for (j = 0; j < particles.length; j++) {
+      if (particles[j].complete) {
+        particles.splice(j, 1);
+      }
+    }
+
+    grd = ctx.createRadialGradient(160, 100, 0, 160, 100, 130);
+    grd.addColorStop(0, innerColor);
+    grd.addColorStop(1, outerColor);
+    delete freqs;
+    window.requestAnimationFrame(update);
+  }
+</script>

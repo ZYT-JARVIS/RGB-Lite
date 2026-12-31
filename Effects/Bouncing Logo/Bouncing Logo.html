@@ -1,0 +1,210 @@
+<head>
+  <title>Bouncing Logo</title>
+  <meta description="Will it hit the corner?" />
+  <meta publisher="Naitoshedo, Julian Lang" />
+  <meta property="comboOption" label="Logo" type="combobox" values="SignalRGB,DVD" default="SignalRGB">
+  <meta property="color" label="Logo Color" type="color" min="0" max="360" default="#3f88c6"/>
+  <meta property="speed" label="Logo Speed" type="number" min="0" max="200" default="50"/>
+  <meta property="randomColors" label="Random Color" type="boolean" default="0"/>
+  <meta property="celebrationTime" label="Fireworks" type="boolean" default="1"/>
+  <meta property="alwaysCelebrate" label="Fireworks on all bounces" type="boolean" default="0"/>
+</head>
+
+<body style="margin: 0; padding: 0; background: #000000;">
+<canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+console.clear();
+
+const section = document.querySelector("#exCanvas");
+section.style.height = "200px";
+section.style.width = "320px";
+
+let c = document.getElementById("exCanvas");
+let ctx = c.getContext("2d");
+
+function getRandomInt(max)
+{
+  return Math.floor(Math.random() * (max + 1));
+}
+
+function clamp(x, min, max)
+{
+  if (x < min)
+  {return min;}
+
+  if (x > max)
+  {return max;}
+
+  return x;
+}
+
+function renderFirework(x, y, col)
+{
+  let interpol = 1 - (performance.now() - fireworks_startTime)/(1000*fireworks_length);
+  let lightness = interpol**0.5*50;
+  ctx.fillStyle = `hsl(${col}, 100%, ${lightness}%)`;
+  ctx.beginPath();
+
+  let main_rad = fireworks_indiv_radius*col/360;
+  ctx.arc(x, y, main_rad, 0, 360);
+
+  let radius = (1 - interpol)*fireworks_expl_radius*col/360;
+
+  for(let i = 0; i < N_subExpl; i++)
+  {
+    phase = 2*Math.PI*(i/N_subExpl + col/(360*N_subExpl));
+
+    let sub_x = x + radius*Math.cos(phase);
+    let sub_y = y + radius*Math.sin(phase);
+    ctx.arc(sub_x, sub_y, main_rad, 0, 360);
+  }
+
+  ctx.fill();
+}
+
+// Logo moving velocity Variables
+let xPosition = 10;
+let yPosition = 10;
+let hue = 0;
+let xDir = 1;
+let yDir = 1;
+
+// celebration fireworks
+const fireworks = [];
+let fireworks_startTime = -999999;
+const fireworks_length = 1.2; // seconds
+const N_fireworks = 45;
+const N_subExpl = 7;
+const fireworks_indiv_radius = 6;
+const fireworks_expl_radius = 60 / fireworks_length;
+
+//var absTime = performance.now();
+//var debugFirework = false;
+
+let prevTime = performance.now();
+
+function update()
+{
+  ctx.fillStyle = "#000000";
+  ctx.fillRect(0, 0, 320, 200);
+
+  // this is how you do speed
+  let elapsedT = performance.now() - prevTime; // in milliseconds
+  prevTime = performance.now();
+
+  deltaPos = speed*(elapsedT/1000.0); // distance = speed * time :P
+  xPosition += xDir * deltaPos;
+  yPosition += yDir * deltaPos;
+
+  let updateColor = false;
+  let hitCorner = 0;
+
+  if (comboOption === "SignalRGB")
+  {
+    // SignalRGB logo is a bit more complex
+    var pathlogo = new Path2D("M41.5,7.2c0-0.6-0.2-1.1-0.6-1.5l-0.2-0.2c-0.8-0.8-2.2-0.8-3.1,0l-6,6c-0.8,0.8-0.8,2.2,0,3.1l0.2,0.2c0.5,0.5,0.9,0.6,1.5,0.6s1.1-0.2,1.5-0.6l6-6C41.3,8.3,41.5,7.9,41.5,7.2z M41.5,19.7c0-0.6-0.3-1.2-0.6-1.7l-0.2-0.2c-0.5-0.5-1.1-0.6-1.7-0.6s-1.2,0.3-1.7,0.6L17.6,37.6c-0.9,0.9-0.9,2.3,0,3.2l0.2,0.2c0.5,0.5,1.1,0.6,1.7,0.6s1.2-0.3,1.7-0.6l19.7-19.7C41.2,21,41.5,20.4,41.5,19.7z M17.4,31.3c0-0.6-0.2-1.1-0.6-1.5l-0.2-0.2c-0.8-0.8-2.2-0.8-3.1,0l-8.2,8.2c-0.8,0.8-0.8,2.2,0,3.1L5.5,41c0.5,0.5,0.9,0.6,1.5,0.6s1.1-0.2,1.5-0.6l8.2-8.2C17.1,32.5,17.4,31.9,17.4,31.3z M40.9,30.5L40.9,30.5l-0.2-0.2c-0.5-0.5-1.1-0.6-1.7-0.6s-1.2,0.3-1.7,0.6l-7.2,7.2c-0.5,0.5-0.6,1.1-0.6,1.7c0,0.6,0.3,1.2,0.6,1.7l0.2,0.2c0.5,0.5,1.1,0.6,1.7,0.6s1.2-0.3,1.7-0.6l7.2-7.2C41.8,32.9,41.8,31.5,40.9,30.5z M24.5,0c0.6,0,0.9,0.3,0.9,0.9v4.3c0,0.6-0.3,1.1-0.9,1.1H8.3c-1.1,0-1.5,0.6-1.5,1.5v0.9c0,1.1,0.5,1.5,1.4,1.5h13.7c4.5,0,6.9,2.5,6.9,6.8v3.1c0,3.9-2.3,6.3-7.1,6.3H0.9c-0.6,0-0.9-0.3-0.9-0.9v-4.3c0-0.6,0.3-0.9,0.9-0.9h19.6c1.1,0,1.5-0.6,1.5-1.7v-1.2c0-1.1-0.5-1.5-1.5-1.5H6.8C2.3,16-0.2,13.4-0.2,9.3V6.5C-0.2,2.6,2.1,0,6.9,0H24.5z");
+  }
+
+  if (comboOption === "DVD")
+  {
+    // DVD Logo
+    var pathlogo = new Path2D("M25.1,16.7c-14,0-25.1,1.9-25.1,4.2C0,23.2,11.1,25,25.1,25s25.6-1.9,25.6-4.2C50.7,18.6,39.1,16.7,25.1,16.7zM24.6,22c-3.2,0-5.9-0.8-5.9-1.8c0-1,2.6-1.8,5.9-1.8s5.9,0.8,5.9,1.8C30.5,21.2,27.9,22,24.6,22z M45.2,0.1H32.9l-6.6,7.6l-3.1-7.5H3.9L3.2,3.4h7.7c0,0,3.5-0.5,3.6,2.4c0,4.9-8.1,4.5-8.1,4.5l1.5-5.1h-5l-2.3,8.3h9.1c0,0,9.6-0.8,9.6-7.5c0,0,0.4-1.9,0.2-2.8l4.7,12.5L35.8,3.5h8.8c0,0,2.7,0.2,2.7,2.3c0,4.9-8,4.4-8,4.4l1.2-5h-4.4l-2.5,8.3h8.3c0,0,10.4-0.6,10.4-7.7C52.5,5.7,52.3,0.1,45.2,0.1z");
+  }
+
+  if (xPosition >= 275 && comboOption === "SignalRGB" ||  comboOption === "SignalRGB" && xPosition <= 0)
+  {
+    updateColor = true;
+    hitCorner += 1;
+    xDir *= -1;
+
+    xPosition = clamp(xPosition, 0, 320);
+  }
+
+  if (yPosition >= 160 && comboOption === "SignalRGB" || comboOption === "SignalRGB" && yPosition <= 0)
+  {
+    updateColor = true;
+    hitCorner += 1;
+    yDir *= -1;
+
+    yPosition = clamp(yPosition, 0, 200);
+  }
+
+  if (xPosition >= 269 && comboOption === "DVD" || comboOption === "DVD" && xPosition <= 0)
+  {
+    updateColor = true;
+    hitCorner += 1;
+    xDir *= -1;
+
+    xPosition = clamp(xPosition, 0, 320);
+  }
+
+  if (yPosition >= 175 && comboOption === "DVD" || comboOption === "DVD" && yPosition <= 0)
+  {
+    updateColor = true;
+    hitCorner += 1;
+    yDir *= -1;
+
+    yPosition = clamp(yPosition, 0, 200);
+  }
+
+  //if(performance.now() - absTime > 3000 && debugFirework == false)
+  //{
+  //    debugFirework = true;
+  //    hitCorner = 2;
+  //}
+
+  if (randomColors === 1)
+  {
+    if(updateColor)
+    {hue = getRandomInt(359);}  // you called it random afterall...
+
+    ctx.translate(xPosition, yPosition);
+    ctx.beginPath();
+    ctx.moveTo(xPosition, yPosition);
+    ctx.fillStyle = `hsl(${hue}, 100%, 50%)`;
+    ctx.fill(pathlogo);
+    ctx.closePath();
+    ctx.translate(-xPosition, -yPosition);
+  }
+  else
+  {
+
+    ctx.translate(xPosition, yPosition);
+    ctx.beginPath();
+    ctx.moveTo(xPosition, yPosition);
+    ctx.fillStyle = color;
+    ctx.fill(pathlogo);
+    ctx.closePath();
+    ctx.translate(-xPosition, -yPosition);
+  }
+
+  if ( hitCorner === 1 && celebrationTime && alwaysCelebrate)
+  {
+    fireworks_startTime = performance.now();
+
+    for(let i = 0; i < N_fireworks; i++)
+    {fireworks[i] = [getRandomInt(320), getRandomInt(200), getRandomInt(359)];}
+  }
+
+  if (hitCorner === 2 && celebrationTime) // let's goooooo !!
+  {
+    fireworks_startTime = performance.now();
+
+    for(let i = 0; i < N_fireworks; i++)
+    {fireworks[i] = [getRandomInt(320), getRandomInt(200), getRandomInt(359)];}
+  }
+
+  if (performance.now() - fireworks_startTime < fireworks_length*1000)
+  {
+    for(let i = 0; i < N_fireworks; i++)
+    {renderFirework(fireworks[i][0], fireworks[i][1], fireworks[i][2]);}
+  }
+
+  window.requestAnimationFrame(update);
+}
+
+window.requestAnimationFrame(update);
+
+</script>

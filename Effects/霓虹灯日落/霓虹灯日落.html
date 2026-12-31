@@ -1,0 +1,384 @@
+<head>
+  <title>霓虹灯日落</title>
+  <meta description="各种霓虹灯/日落效果." />
+  <meta publisher="Alex Krastev，言之" />
+  <meta
+    property="colorScheme"
+    label="配色方案"
+    type="combobox"
+    values="Neon,Sunset,Custom"
+    default="Neon"
+  />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#001919"
+  />
+  <meta
+    property="color1"
+    label="颜色 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#ff0000"
+  />
+  <meta
+    property="color2"
+    label="颜色 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#0000ff"
+  />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="24"
+  />
+  <meta
+    property="size"
+    label="大小"
+    type="number"
+    min="1"
+    max="100"
+    default="33"
+  />
+  <meta
+    property="streakMax"
+    label="条纹计数"
+    type="number"
+    min="1"
+    max="100"
+    default="23"
+  />
+  <meta
+    property="bStreaks"
+    label="水平条纹"
+    type="boolean"
+    default="1"
+  />
+  <meta
+    property="vStreaks"
+    label="垂直条纹"
+    type="boolean"
+    default="0"
+  />
+  <meta property="bRain" label="Rain" type="boolean" default="0" />
+  <meta
+    property="gridTap"
+    label="Grid Keypress Effect"
+    type="boolean"
+    default="1"
+  />
+  <meta
+    property="rippleTap"
+    label="Ripple Keypress Effect"
+    type="boolean"
+    default="0"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var effects = [];
+  var taps = [];
+  var effectDelay = 0;
+  var cl1, cl2, bgC;
+
+  function update() {
+    if (colorScheme == "Neon") {
+      cl1 = "#ff00ff";
+      cl2 = "#00ffff";
+      bgC = "#001919";
+    } else if (colorScheme == "Sunset") {
+      cl1 = "#ff901f";
+      cl2 = "#ff2975";
+      bgC = "#080002";
+    } else {
+      cl1 = color1;
+      cl2 = color2;
+      bgC = bgColor;
+    }
+    ctx.fillStyle = bgC;
+    ctx.fillRect(0, 0, width, height);
+    if (effects.length < streakMax * 2) {
+      if (effectDelay > 0) {
+        effectDelay--;
+      } else {
+        if (bStreaks) {
+          effects.push(new Streak1());
+          effects.push(new Streak2());
+        }
+        if (vStreaks) {
+          effects.push(new VStreak1());
+          effects.push(new VStreak2());
+        }
+        if (bRain) {
+          effects.push(new Droplet());
+        }
+      }
+    }
+
+    for (i = 0; i < effects.length; i++) {
+      effects[i].draw();
+      effects[i].update();
+    }
+
+    for (i = 0; i < effects.length; i++) {
+      if (effects[i].lifetime <= 0) {
+        effects.splice(i, 1);
+      }
+    }
+
+    for (i = 0; i < taps.length; i++) {
+      taps[i].draw();
+      taps[i].update();
+    }
+
+    for (i = 0; i < taps.length; i++) {
+      if (taps[i].lifetime <= 0) {
+        taps.splice(i, 1);
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  function onCanvasTapped(x, y) {
+    if (gridTap) {
+      var ripple = new GridTap(x, y);
+      effects = [];
+      effectDelay = 60;
+      taps.push(ripple);
+    }
+    if (rippleTap) {
+      var ripple = new Ripple(x, y);
+      effects = [];
+      effectDelay = 60;
+      taps.push(ripple);
+    }
+  }
+
+  function GridTap(x, y) {
+    this.x = x;
+    this.y = y;
+    this.lifetime = 60;
+    this.radius = 1;
+
+    this.draw = function () {
+      ctx.fillStyle = cl2;
+      ctx.fillRect(this.x, 0, 10, 200);
+
+      ctx.fillStyle = cl1;
+      ctx.fillRect(0, this.y, 320, 10);
+    };
+
+    this.update = function () {
+      this.lifetime--;
+      this.radius += 10;
+    };
+  }
+
+  function Streak1() {
+    if (effects.length > 10) {
+      this.x = Math.random() * -200 - 50;
+    } else {
+      this.x = Math.random() * 200;
+    }
+    this.y = Math.random() * 200;
+    this.rnd = Math.round(Math.random() * 2.5);
+    this.lifetime = 1;
+
+    this.draw = function () {
+      if (bStreaks) {
+        ctx.fillStyle = cl1;
+        ctx.fillRect(this.x, this.y, 25 * (size / 50), 10 * (size / 50));
+        ctx.fillStyle = cl2;
+        ctx.fillRect(
+          this.x + 25 * (size / 50),
+          this.y,
+          25 * (size / 50),
+          10 * (size / 50)
+        );
+      }
+    };
+
+    this.update = function () {
+      if (this.x > 350) {
+        this.lifetime = 0;
+      }
+      this.x += speed / 10;
+    };
+  }
+
+  function Streak2() {
+    if (effects.length > 10) {
+      this.x = Math.random() * 200 + 380;
+    } else {
+      this.x = Math.random() * 200;
+    }
+    this.y = Math.random() * 200;
+    this.rnd = Math.round(Math.random() * 2.5);
+    this.lifetime = 1;
+
+    this.draw = function () {
+      if (bStreaks) {
+        ctx.fillStyle = cl1;
+        ctx.fillRect(this.x, this.y, 25 * (size / 50), 10 * (size / 50));
+        ctx.fillStyle = cl2;
+        ctx.fillRect(
+          this.x + 25 * (size / 50),
+          this.y,
+          25 * (size / 50),
+          10 * (size / 50)
+        );
+      }
+    };
+
+    this.update = function () {
+      if (this.x < -30) {
+        this.lifetime = 0;
+      }
+      this.x -= speed / 10;
+    };
+  }
+
+  function VStreak1() {
+    this.x = Math.random() * 320;
+    if (effects.length > 10) {
+      this.y = Math.random() * -75 - 75;
+    } else {
+      this.y = Math.random() * 200;
+    }
+    this.rnd = Math.round(Math.random() * 2.5);
+    this.rnd2 = Math.round(Math.random() * 2.5);
+    this.lifetime = 1;
+
+    this.draw = function () {
+      if (vStreaks) {
+        ctx.fillStyle = cl1;
+        ctx.fillRect(this.x, this.y, 10 * (size / 50), 15 * (size / 50));
+        ctx.fillStyle = cl2;
+        ctx.fillRect(
+          this.x,
+          this.y - 15 * (size / 50),
+          10 * (size / 50),
+          15 * (size / 50)
+        );
+      }
+    };
+
+    this.update = function () {
+      if (this.y > 250) {
+        this.lifetime = 0;
+      }
+      this.y += speed / 10;
+    };
+  }
+
+  function VStreak2() {
+    this.x = Math.random() * 320;
+    if (effects.length > 10) {
+      this.y = Math.random() * 200 + 200;
+    } else {
+      this.y = Math.random() * 200;
+    }
+    this.rnd = Math.round(Math.random() * 2.5);
+    this.rnd2 = Math.round(Math.random() * 2.5);
+    this.lifetime = 1;
+
+    this.draw = function () {
+      if (vStreaks) {
+        ctx.fillStyle = cl1;
+        ctx.fillRect(this.x, this.y, 10 * (size / 50), 15 * (size / 50));
+        ctx.fillStyle = cl2;
+        ctx.fillRect(
+          this.x,
+          this.y - 15 * (size / 50),
+          10 * (size / 50),
+          15 * (size / 50)
+        );
+      }
+    };
+
+    this.update = function () {
+      if (this.y < -50) {
+        this.lifetime = 0;
+      }
+      this.y -= speed / 10;
+    };
+  }
+
+  function Droplet() {
+    this.x = Math.random() * 320;
+    this.y = Math.random() * 50 - 65;
+    this.rnd = Math.round(Math.random() * 2.5);
+    this.rnd2 = Math.round(Math.random() * 2.5);
+    3;
+    this.lifetime = 1;
+    this.draw = function () {
+      if (bRain) {
+        if (this.rnd == 1) {
+          ctx.fillStyle = cl1;
+        } else {
+          ctx.fillStyle = cl2;
+        }
+        ctx.fillRect(this.x, this.y, 20, 20);
+      }
+    };
+
+    this.update = function () {
+      if (this.y > 220) {
+        this.lifetime = 0;
+      }
+      if (speed > 0) {
+        this.y += speed / 10;
+        if (this.rnd2 == 1) {
+          this.x += 0.5;
+        } else {
+          this.x -= 0.5;
+        }
+      }
+    };
+  }
+
+  function Ripple(x, y) {
+    this.x = x;
+    this.y = y;
+    this.lifetime = 100;
+    this.radius = 1;
+
+    this.draw = function () {
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = cl1;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius, 0, 2 * Math.PI);
+      ctx.stroke();
+
+      ctx.strokeStyle = cl2;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 10, 0, 2 * Math.PI);
+      ctx.stroke();
+    };
+
+    this.update = function () {
+      this.lifetime--;
+      this.radius += speed / 10;
+    };
+  }
+
+  window.requestAnimationFrame(update);
+</script>

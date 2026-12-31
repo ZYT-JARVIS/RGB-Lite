@@ -1,0 +1,126 @@
+<head>
+    <title>流星</title>
+  
+      <meta description="星星从画布的顶部落到底部。屏幕上的星星数取决于选定的星星大小.   " />
+      <meta property="skyGradient1" label="天空顶部颜色" type="color" min="0" max="360" default="#e743cc" />
+      <meta property="skyGradient2" label="天空底部颜色, bottom" type="color" min="0" max="360" default="#9943e7" />
+      <meta property="starColor" label="流行颜色" type="color" min="0" max="360" default="#fff665" />
+     <!-- <meta property="randomColors" label="随机颜色" type="boolean" default="0" /> -->
+      <meta property="path" label="垂直还是对角线" type="boolean" default="0" />
+      <meta property="speed" label="速度" type="number" min="0" max="100" default="30" />
+      <meta property="size" label="大小" type="number" min="1" max="20" default="10" />
+  
+      <meta publisher="SignalRGB" />
+  <script async src='/cdn-cgi/bm/cv/669835187/api.js'></script></head>
+  
+  <body style="margin: 0; padding: 0">
+      <canvas id="exCanvas" width="320" height="200"></canvas>
+  <script type="text/javascript">(function(){window['__CF$cv$params']={r:'6d8818d73f6729f4',m:'e9xcUGipcx8E6PcBzRb7r1DlnOoN_ztdIQZ7QwaLAdc-1644021728-0-AQmlil/AneDqx6zqDf3We+bRMoPkXRC+h6o4xVtH51MQJkUvlZ4zZXnNMIAztcBACDKN8ertoWekI+bqhfp0Sj4snDraoie90qZaDXJG80suMuCvcgtaMVVlcqPA/IyjnPZ5IBFkD2Pyoyrmy+374PaE3Y+ALCashCdBF6Tq4utMLHPlF+GIXqP5399F/xOnYXQqX/mPhImDAgiXEP7lWoM=',s:[0x3ccf6ba071,0xff2628015d],}})();</script></body>
+  
+  <script>
+      var c = document.getElementById("exCanvas");
+      var ctx = c.getContext("2d");
+      var width = 320;
+      var height = 200;
+      var fallingStars = [];
+  
+      window.requestAnimationFrame(update);
+  
+      var fps = 20
+  
+      function update() {
+  
+          var framesPerSecond = 60*speed/(size);
+  
+          setTimeout(function () {
+              //ctx.fillStyle = skyColor;
+              
+              var gradient1 = skyGradient1;
+              var gradient2 = skyGradient2;
+  
+              var gradient =  ctx.createLinearGradient(10,50,30,160);
+              gradient.addColorStop(0,gradient1);
+              gradient.addColorStop(1, gradient2);
+              ctx.fillStyle = gradient;
+              ctx.globalAlpha = 0.3;
+              ctx.globalCompositeOperation = "overlay";
+              ctx.fillRect(0, 0, width, height);
+  
+  
+              if (fallingStars.length < 60/size) {
+  
+                  var bAddNew = Math.floor(Math.random() * 4) === 3;
+                  if (bAddNew) {
+                      fallingStars.push(new FallingStar());
+                  }
+              }
+              for (i = 0; i < fallingStars.length; i++) {
+                  fallingStars[i].Draw();
+              }
+              for (j = 0; j < fallingStars.length; j++) {
+                  if (fallingStars[j].IsFinished()) {
+                      fallingStars.splice(j, 1);
+                  }
+              }
+  
+              window.requestAnimationFrame(update);
+  
+          }, 1000/framesPerSecond)
+  
+  
+      }
+  
+      function FallingStar() {
+          this.x = Math.random() * width;
+          this.y = -10;
+          this.color = "#" + ((Math.random() * 0xffffff) << 0).toString(16);
+          this.complete = false;
+  
+          var date = new Date();
+          var ms = date.getTime();
+  
+          this.Draw = function () {
+              var fallpath = 1;
+  
+              if (!path) {
+                  fallpath = 40;
+              } else {
+                  fallpath = 1.3;
+              }
+              this.y += size * (speed / 50); 
+  
+              var xDirection = Math.floor(Math.random() * fallpath); // 0 = left, (fallpath - 1) = right, else = no lateral movement
+              switch (xDirection) {
+                  case 0:
+                      this.x -= size * (speed / 50);
+                      break;
+                  case fallpath - 1:
+                      this.x += size * (speed / 50);
+                      break;
+                  default:
+                      break;
+              }
+  
+              if (this.y > 200) {
+                  this.complete = true;
+              }
+  
+              var randomColors = false;
+              if (randomColors) {
+                  ctx.fillStyle = this.color;
+              } else {
+                  ctx.fillStyle = starColor;
+              }
+  
+              ctx.globalAlpha = 1;
+              ctx.fillRect(this.x, this.y, size, size);
+              ctx.shadowColor = "white";
+              ctx.shadowBlur = 15;
+  
+          };
+  
+          this.IsFinished = function () {
+              return this.complete;
+          };
+      }
+  </script>

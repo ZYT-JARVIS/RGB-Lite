@@ -1,0 +1,177 @@
+<head>
+  <title>Hellfire</title>
+  <meta description="地狱之火充满你的设备." />
+  <meta publisher="SignalRGB，言之" />
+
+  <meta property="effectSpeed" label="动画速度" type="number" default="50" min="0" max="100">
+  <meta property="baseColor" label="火焰颜色" type="color" default="#ff1906" min="0" max="360" />
+  <meta property="backGColor" label="背景颜色" type="color" default="#010101" min="0" max="360" />
+  <meta property="colorCycle" label="颜色循环" type="boolean" default="0" />
+  <meta property="cycleSpeed" label="颜色循环速度" type="number" default="50" min="0" max="100" />
+  <meta property="particleAmount" label="粒子数量" type="number" default="50" min="0" max="100">
+  <meta property="gRadius" label="粒子大小" type="number" default="50" min="0" max="100">
+  <meta property="gAlpha" label="不透明度" type="number" default="50" min="0" max="100">
+</head>
+
+<body style="margin: 0; padding: 0; background: #000;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  //engine.
+  var canvas, ctx;
+  canvas = document.getElementById('exCanvas');
+  ctx = canvas.getContext('2d');
+  var width = 320;
+  var height = 200;
+  var effects = []
+  var effects2 = [];
+  var sparks = []
+  let rotation = 0
+  let backColor = [0, 0, 0]
+
+  var oldEffect = 0;
+  let frontCycle = 0;
+
+  
+  function update() {
+    if(colorCycle) frontCycle < 360 ? frontCycle += cycleSpeed / 50 : frontCycle = 0
+    else frontCycle = 0;
+    if(effectSpeed > 0){
+      DrawRect(0, 0, 320, 200, `hsla(${backColor[0] + frontCycle}, ${backColor[1]}%, ${backColor[2]}%, ${gAlpha / 100})`)
+      
+      if(effects.length + effects2.length < particleAmount * 2){
+        effects.push(new hellParticle(50))
+        effects.push(new hellParticle(50))
+        if(Math.random() > .5) effects2.push(new hellParticle2(100))
+        if(Math.random() > .9) sparks.push(new hellSpark())
+      } else {
+        effects.pop()
+        effects2.pop()
+      }
+      effects2.forEach((ele, i) => {
+        ele.draw()
+        if(ele.lifetime <= 0){
+          effects2.splice(i, 1)
+        }
+      })
+      effects.forEach((ele, i) => {
+        ele.draw()
+        if(ele.lifetime <= 0){
+          effects.splice(i, 1)
+        }
+      })
+      sparks.forEach((ele, i) => {
+        ele.draw()
+        if(ele.lifetime <= 0){
+          sparks.splice(i, 1)
+        }
+      })
+    }
+    
+    window.requestAnimationFrame(update);
+  };
+
+  let proColor = [0, 100, 50]
+  function onbaseColorChanged(){
+    proColor = hexToHSL(baseColor)
+  }
+
+  function onbackGColorChanged(){
+    backColor = hexToHSL(backGColor)
+  }
+
+  function hellSpark(){
+    this.x = Math.random() * 320
+    this.mod = Math.random()
+    this.y = 250
+    this.rad = 10 * gRadius / 50
+    this.draw = function(){
+      DrawCircle(this.x, this.y, this.rad, `hsla(${proColor[0] + frontCycle}, ${proColor[1]}%, ${proColor[2] * 1.5}%, ${.9 * gAlpha / 80})`)
+      this.x += Math.sin(Date.now() / (1000 * this.mod)) * 5 * effectSpeed / 50
+      this.y > -50 ? this.y -= 10 * effectSpeed / 50 : this.lifetime = 0
+    }
+  }
+
+  function hellParticle(rad){
+    this.x = Math.random() * 320
+    this.mod = Math.random()
+    this.y = 180 + Math.abs(160 - this.x) * .6
+    this.rad = rad * gRadius / 50
+    this.draw = function(){
+      DrawCircle(this.x, this.y, this.rad, `hsla(${this.rad * .8 + proColor[0] + frontCycle}, ${proColor[1]}%, ${proColor[2] * .2 + this.rad / 1.5}%, ${.75 * gAlpha / 80})`)
+      this.rad > effectSpeed / 50 ? this.rad -= effectSpeed / 50 : this.rad = .1
+      this.x += Math.sin(Date.now() / (1000 * this.mod)) * 5 * effectSpeed / 50
+      this.y > -50 ? this.y -= 5 * effectSpeed / 50 : this.lifetime = 0
+    }
+  }
+
+  function hellParticle2(rad){
+    this.x = Math.random() * 320
+    this.mod = Math.random()
+    this.y = 250
+    this.rad = rad * gRadius / 50
+    this.draw = function(){
+      DrawCircle(this.x, this.y, this.rad, `hsla(${proColor[0] + frontCycle}, ${proColor[1]}%, ${proColor[2] * .2}%, ${.75 * gAlpha / 80})`)
+      this.rad > effectSpeed / 50 ? this.rad -= effectSpeed / 50 : this.rad = .1
+      this.x += Math.sin(Date.now() / (1000 * this.mod)) * 5 * effectSpeed / 50
+      this.y > -50 ? this.y -= 5 * effectSpeed / 50 : this.lifetime = 0
+    }
+  }
+
+  function DrawCircle(x, y, radius, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.arc(x, y, radius, 0, 2 * Math.PI)
+    ctx.fill();
+  };
+
+  function DrawRect(x, y, width, height, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  };
+
+  function hexToHSL(hex) {
+    var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+
+    var r = parseInt(result[1], 16);
+    var g = parseInt(result[2], 16);
+    var b = parseInt(result[3], 16);
+
+    (r /= 255), (g /= 255), (b /= 255);
+    var max = Math.max(r, g, b),
+      min = Math.min(r, g, b);
+    var h,
+      s,
+      l = (max + min) / 2;
+
+    if (max === min) {
+      h = s = 0; // achromatic
+    } else {
+      var d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      switch (max) {
+        case r:
+          h = (g - b) / d + (g < b ? 6 : 0);
+          break;
+        case g:
+          h = (b - r) / d + 2;
+          break;
+        case b:
+          h = (r - g) / d + 4;
+          break;
+      }
+      h /= 6;
+    }
+
+    s = s * 100;
+    s = Math.round(s);
+    l = l * 100;
+    l = Math.round(l);
+    h = Math.round(360 * h);
+    return [h, s, l];
+  }
+
+  window.requestAnimationFrame(update);
+</script>

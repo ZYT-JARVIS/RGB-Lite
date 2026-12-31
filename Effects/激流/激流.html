@@ -1,0 +1,339 @@
+<head>
+  <title>激流</title>
+  <meta
+    description="在平静的海浪中覆盖你的设备，但要小心激流!"
+  />
+
+  <meta
+    property="waveColor"
+    label="水波颜色"
+    type="color"
+    default="#064273"
+    min="0"
+    max="360"
+  />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    default="#001a33"
+    min="0"
+    max="360"
+  />
+  <meta
+    property="waveHeight"
+    label="波高"
+    type="number"
+    min="0"
+    max="10"
+    default="5"
+  />
+  <meta
+    property="waveThickness"
+    label="波浪的厚度"
+    type="number"
+    min="0"
+    max="10"
+    default="5"
+  />
+  <meta
+    property="waveSpeed"
+    label="波浪速度"
+    type="number"
+    min="0"
+    max="100"
+    default="30"
+  />
+  <meta
+    property="waveNumber"
+    label="波浪数量"
+    type="number"
+    min="0"
+    max="10"
+    default="5"
+  />
+  <meta
+    property="RiptideTimer"
+    label="激流频率"
+    type="number"
+    min="0"
+    max="10"
+    default="5"
+  />
+
+  <meta publisher="Austin Powers,言之" />
+<script async src='/cdn-cgi/bm/cv/669835187/api.js'></script></head>
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+<script type="text/javascript">(function(){window['__CF$cv$params']={r:'6d87ff9fdf2c644a',m:'yc2Tp_dD7Em3IjVZu90iGxBFI.1WBct0IGHVftw2WDk-1644020695-0-ATPjcZ6k8fABT0/pCVpxGNgyLQQBS1+Atj87LfKtay31GlyRZmx1KBgN11FNdCs+ZNQyKSdJNjrvHiBoUHDgVsAzG8p8dDeFUfjNA+oXgJQ9AlbwKwf6V4kE72JoQitOZGgHWP+x7YfOPKIB587XtIyAOBt61+Fuw4aJwtsP9jbf4LTZesdSvTKYCDpqf5S//A==',s:[0x2c89cecd18,0x9f0e4ab1d9],}})();</script></body>
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var riptides = [];
+  var bubbles = [];
+  var waveOpacity = 0.6;
+  var waveSpeed = 1;
+  var timer = 0;
+  var reverseTide = false;
+  var waveMod = 0;
+  var colors = [
+    "rgb(6, 66, 115," + waveOpacity + ")",
+    "rgb(29, 162, 216," + waveOpacity + ")",
+    "rgb(1, 120, 189," + waveOpacity + ")",
+    "rgb(0, 88, 171," + waveOpacity + ")",
+    "rgb(0, 157, 196," + waveOpacity + ")",
+    "rgb(38, 211, 255," + waveOpacity + ")",
+    "rgb(71, 218, 255," + waveOpacity + ")",
+    "rgb(11, 53, 92," + waveOpacity + ")",
+    "rgb(50,200,255," + waveOpacity + ")",
+    "rgb(22,207,255," + waveOpacity + ")",
+    "rgb(6,203,255," + waveOpacity + ")",
+    // "rgb(0,180,228," + waveOpacity + ")",
+    // "rgb(53, 154, 253," + waveOpacity + ")",
+    // "rgb(20, 152, 204," + waveOpacity + ")",
+    // "rgb(54, 192, 235," + waveOpacity + ")",
+  ];
+
+  function update() {
+    if (waveSpeed > 0) {
+      //.fillStyle = "rgb(0, 26, 51,0.05)";
+      ctx.fillStyle = bgColor + "11";
+      ctx.fillRect(0, 0, width, height);
+      timer++;
+    }
+
+    if (reverseTide == true && timer >= 250) {
+      timer = 0;
+      reverseTide = false;
+    }
+
+    if (timer >= 1800 - 150 * RiptideTimer) {
+      timer = 0;
+      reverseTide = true;
+    }
+    if (reverseTide) {
+      waveMod = 30;
+    } else {
+      waveMod = 0;
+    }
+
+    if (riptides.length < waveNumber + waveMod) {
+      var bAddNew =
+        Math.floor((Math.random() * (50 - waveMod)) / waveNumber) === 1;
+      if (bAddNew) {
+        riptides.push(new tide());
+      }
+    }
+
+    for (i = 0; i < riptides.length; i++) {
+      if (waveSpeed > 0) {
+        riptides[i].Draw();
+      }
+    }
+
+    for (j = 0; j < riptides.length; j++) {
+      if (waveSpeed > 0) {
+        if (riptides[j].IsFinished()) {
+          riptides.splice(j, 1);
+        }
+      }
+    }
+
+    for (i = 0; i < bubbles.length; i++) {
+      if (waveSpeed > 0) {
+        bubbles[i].Draw();
+      }
+    }
+
+    for (j = 0; j < bubbles.length; j++) {
+      if (waveSpeed > 0) {
+        if (bubbles[j].IsFinished()) {
+          bubbles.splice(j, 1);
+        }
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+  window.requestAnimationFrame(update);
+  function hexToHSL(hex) {
+    var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+
+    var r = parseInt(result[1], 16);
+    var g = parseInt(result[2], 16);
+    var b = parseInt(result[3], 16);
+
+    (r /= 255), (g /= 255), (b /= 255);
+    var max = Math.max(r, g, b),
+      min = Math.min(r, g, b);
+    var h,
+      s,
+      l = (max + min) / 2;
+
+    if (max === min) {
+      h = s = 0; // achromatic
+    } else {
+      var d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      switch (max) {
+        case r:
+          h = (g - b) / d + (g < b ? 6 : 0);
+          break;
+        case g:
+          h = (b - r) / d + 2;
+          break;
+        case b:
+          h = (r - g) / d + 4;
+          break;
+      }
+      h /= 6;
+    }
+
+    s = s * 100;
+    s = Math.round(s);
+    l = l * 100;
+    l = Math.round(l);
+    h = Math.round(360 * h);
+
+    var colors = [];
+    colors["h"] = h;
+    colors["s"] = s;
+    colors["l"] = l;
+
+    return colors;
+  }
+
+  function tide() {
+    this.xoffset = Math.random() * 50;
+    this.yoffset = 200 + Math.random() * 50;
+    this.complete = false;
+    this.amplitude = waveHeight * 10;
+    this.amplitudeDirection = -1;
+    this.waveXDirection = -1 + Math.random() * 2;
+    this.color = colors[Math.floor(Math.random() * colors.length)];
+    this.waveThickness = Math.random() * waveThickness + waveThickness;
+    this.reverseWaveDirection = 1;
+    this.color = hexToHSL(waveColor);
+    this.color =
+      "hsl(" +
+      (this.color.h + Math.random() * 20 - 10) +
+      "," +
+      (this.color.s + Math.random() * 20 - 10) +
+      "%," +
+      (this.color.l + Math.random() * 20 - 10) +
+      "%," +
+      waveOpacity +
+      ")";
+
+    if (reverseTide) {
+      this.reverseWaveDirection = -2;
+      this.yoffset = -300 + Math.random() * 100;
+      this.amplitude += 30;
+    }
+
+    this.Draw = function () {
+      ctx.beginPath();
+      ctx.lineWidth = this.waveThickness;
+      ctx.strokeStyle = this.color;
+
+      var x = 0;
+      var y = this.yoffset;
+
+      if (this.amplitude > waveHeight * 10) {
+        this.amplitudeDirection = -1;
+      } else if (this.amplitude < -waveHeight * 10) {
+        this.amplitudeDirection = 1;
+      }
+
+      this.amplitude += (this.amplitudeDirection * Math.random()) / 4;
+
+      this.yoffset -=
+        (2 * Math.random() + waveSpeed / 10) * this.reverseWaveDirection;
+      this.xoffset += (Math.random() / 10) * this.waveXDirection;
+
+      if ((this.yoffset < -150 && reverseTide == false) || this.yoffset > 300) {
+        this.complete = true;
+      }
+
+      if (reverseTide) {
+        frequency = 85;
+        this.amplitude += this.amplitudeDirection * Math.random();
+      }
+      while (x < width + 10) {
+        y =
+          height / 2 +
+          this.amplitude * Math.sin(x / 150 + this.xoffset) +
+          this.yoffset;
+
+        ctx.lineTo(x, y);
+        x++;
+      }
+      ctx.stroke();
+      while (x < width + 10) {
+        y =
+          height / 2 +
+          this.amplitude * Math.sin(x / 150 + this.xoffset) +
+          this.yoffset +
+          15;
+
+        ctx.lineTo(x, y);
+        x++;
+
+        ctx.stroke();
+      }
+      if (bubbles.length < waveMod * 5) {
+        var bAddNew =
+          Math.floor((Math.random() * (120 - waveMod * 2)) / waveNumber) === 1;
+      }
+      if (bAddNew) {
+        bubbles.push(new bubble(this.waveXDirection, this.yoffset));
+      }
+
+      this.IsFinished = function () {
+        return this.complete;
+      };
+    };
+  }
+
+  function bubble(waveXDirection, iny) {
+    this.xoffset = Math.random() * width;
+    this.yoffset = iny + Math.random() * 50 + 50;
+    this.complete = false;
+    this.color = "rgb(255,255,255,0.3)";
+    this.reverseWaveDirection = 1;
+    this.bubbleDirection = waveXDirection;
+
+    if (reverseTide) {
+      this.reverseWaveDirection = -2;
+      this.yoffset = -300 + Math.random() * 100;
+    }
+
+    this.Draw = function () {
+      if (waveSpeed > 0) {
+        this.yoffset -=
+          (2 * Math.random() + waveSpeed) * this.reverseWaveDirection;
+
+        this.xoffset += Math.random() * 6 * this.bubbleDirection;
+
+        if (
+          (this.yoffset < -150 && reverseTide == false) ||
+          this.yoffset > 300
+        ) {
+          this.complete = true;
+        }
+      }
+
+      ctx.beginPath();
+      ctx.strokeStyle = this.color;
+      ctx.lineWidth = 4;
+      ctx.arc(this.xoffset, this.yoffset, waveThickness, 0, 2 * Math.PI, false);
+      ctx.stroke();
+    };
+
+    this.IsFinished = function () {
+      return this.complete;
+    };
+  }
+</script>

@@ -1,0 +1,287 @@
+<head>
+  <title>Planetary Orbits</title>
+  <meta description="享受您自己的RGB太阳系!" />
+  <meta publisher="SignalRGB" />
+
+  <meta property="generateRandom" label="Switch to reset system" type="boolean" default="1">
+  <meta property="colorCycle" label="Color Cycle On" type="boolean" default="0">
+  <meta property="cycleSpeed" label="Color Cycle Speed" type="number" default="50" min="0" max="100" />
+  <meta property="totalOrbitSize" label="Total system size" type="number" default="65" min="0" max="100" />
+  <meta property="starSize" label="Star Size" type="number" default="13" min="0" max="100" />
+  <meta property="backgroundColor" label="Background Color" type="color" min="0" max="360" default="#001024" />
+  <meta property="showPlanetName" label="Show Planet Names" type="boolean" default="0">
+  <meta property="showTrails" label="Show Planet Trails" type="boolean" default="0">
+  <meta property="trailLength" label="Trail length" type="number" default="30" min="1" max="100" />
+  <meta property="trailWidth" label="Trail Width" type="number" default="10" min="1" max="100" />
+  <meta property="showStars" label="Show Stars" type="boolean" default="1">
+
+</head>
+
+<body style="margin: 0; padding: 0; background: #000;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  //engine.
+
+  var canvas, ctx;
+  var planets = [];
+  let stars = [];
+  let prevOrbitSize = 0;
+  let prevStarSize = 0;
+  let prevRandomStartSystem = false;
+
+  let globalCycle = 0;
+
+  let oldBackColor = 0;
+  let proBackColor = []
+
+
+  function random(min, max) {
+    var num = Math.floor(Math.random() * (max - min)) + min;
+    // if min = 10 max = 15 random var = 0.1544465; it will return approzimately 10 because of math.floor
+    return num;
+  }
+
+
+
+
+
+  function update() {
+
+    ctx.beginPath();
+
+    if(colorCycle) globalCycle < 360 ? globalCycle += cycleSpeed / 50 : globalCycle %= 360;
+    else globalCycle = 0;
+
+    if(oldBackColor != backgroundColor){
+      oldBackColor = backgroundColor
+      proBackColor = hexToHSL(backgroundColor)
+    }
+
+    ctx.fillStyle = `hsl(${proBackColor[0] + globalCycle}, ${proBackColor[1]}%, ${proBackColor[2]}%)`;
+    ctx.fillRect(0, 0, 320, 200)
+
+
+
+    if (totalOrbitSize != prevOrbitSize || starSize != prevStarSize || generateRandom != prevRandomStartSystem) {
+      prevRandomStartSystem = generateRandom;
+      if (generateRandom == true) {
+        SetupRandomPlanets(totalOrbitSize);
+      } else {
+        SetupRandomPlanets(totalOrbitSize);
+      }
+
+      prevOrbitSize = totalOrbitSize;
+      prevStarSize = starSize;
+
+    }
+
+    if (showStars) {
+      stars.forEach(Star => {
+        Star.draw();
+      });
+    }
+    
+    planets.forEach(planet => {
+      planet.draw();
+    });
+
+    window.requestAnimationFrame(update);
+  }
+
+  function hexToHSL(H) {
+  // Convert hex to RGB first
+  let r = 0, g = 0, b = 0;
+  if (H.length == 4) {
+    r = "0x" + H[1] + H[1];
+    g = "0x" + H[2] + H[2];
+    b = "0x" + H[3] + H[3];
+  } else if (H.length == 7) {
+    r = "0x" + H[1] + H[2];
+    g = "0x" + H[3] + H[4];
+    b = "0x" + H[5] + H[6];
+  }
+  // Then to HSL
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  let cmin = Math.min(r,g,b),
+      cmax = Math.max(r,g,b),
+      delta = cmax - cmin,
+      h = 0,
+      s = 0,
+      l = 0;
+
+  if (delta == 0)
+    h = 0;
+  else if (cmax == r)
+    h = ((g - b) / delta) % 6;
+  else if (cmax == g)
+    h = (b - r) / delta + 2;
+  else
+    h = (r - g) / delta + 4;
+
+  h = Math.round(h * 60);
+
+  if (h < 0)
+    h += 360;
+
+  l = (cmax + cmin) / 2;
+  s = delta == 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+  s = +(s * 100).toFixed(1);
+  l = +(l * 100).toFixed(1);
+
+  return [h, s, l];
+}
+
+
+
+  function Planet(size, color, orbitSize, orbitSpeed, name = "nothing", planetBloom = 0, orbitColor = color, orbitPlanet = null) {
+    this.size = size;
+    this.color = color;
+    this.hsl = ""
+    this.orbitSize = orbitSize;
+    this.orbitSpeed = 100;
+    this.orbitColor = orbitColor;
+    this.planetBloom = planetBloom;
+    this.orbitPlanet = orbitPlanet;
+    this.name = name;
+    this.followPlanet = orbitPlanet;
+    this.x = 160;
+    this.y = 100;
+    this.mod = Math.random() * 10000
+    this.start = Date.now();
+    this.elapsed = Date.now();
+
+    this.draw = function () {
+      this.hsl = `hsl(${this.color + globalCycle},100%,50%)`
+      this.orbitColor = this.hsl
+      if (this.planetBloom != 0) {
+
+        ctx.beginPath();
+        let grad = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.planetBloom + this.size);
+        grad.addColorStop(0, this.hsl);
+        grad.addColorStop(1, "hsla(0,0%,10%,0)");
+        ctx.fillStyle = grad;
+        ctx.arc(this.x, this.y, this.size + this.planetBloom, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+      this.elapsed = Date.now() + this.mod - this.start;
+      ctx.beginPath();
+      ctx.fillStyle = this.hsl;
+      ctx.arc(this.x, this.y, this.size, 0, 2 * Math.PI);
+      ctx.fill();
+
+      if (showTrails && !this.orbitPlanet) {
+        ctx.beginPath();
+        ctx.save();
+        ctx.fillStyle = this.orbitColor;
+        ctx.lineWidth = 1;
+        ctx.translate(160, 100);
+        ctx.rotate(-this.elapsed / orbitSpeed + (1.6 + (0.15 * (trailLength / 100))))
+        ctx.arc(0, 0, this.orbitSize, 0, (trailLength / 50) * Math.PI);
+        ctx.strokeStyle = this.hsl;
+        ctx.lineWidth = trailWidth / 10;
+        ctx.stroke();
+        ctx.restore();
+      } else if (showTrails && this.orbitPlanet) {
+        ctx.beginPath();
+        ctx.save();
+        ctx.fillStyle = this.hsl;
+        ctx.lineWidth = 1;
+        ctx.translate(this.orbitPlanet.x, this.orbitPlanet.y);
+        ctx.rotate(-this.elapsed / orbitSpeed + (1.6 + (0.15 * (trailLength / 100))))
+        ctx.arc(0, 0, this.orbitSize, 0, (trailLength / 50) * Math.PI);
+        ctx.strokeStyle = this.hsl;
+        ctx.lineWidth = trailWidth / 10;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+
+
+
+      if (this.orbitSize > 0 && this.orbitPlanet == null) {
+        this.x = 160 + ((Math.sin(this.elapsed / orbitSpeed)) * (orbitSize));
+        this.y = 100 + ((Math.cos(this.elapsed / orbitSpeed)) * (orbitSize));
+      } else if (this.orbitPlanet != null) {
+        this.x = this.followPlanet.x + ((Math.sin(this.elapsed / orbitSpeed)) * (orbitSize));
+        this.y = this.followPlanet.y + ((Math.cos(this.elapsed / orbitSpeed)) * (orbitSize));
+      }
+
+      if (showPlanetName) {
+        ctx.beginPath();
+        ctx.font = "10px Arial";
+        ctx.fillStyle = "white";
+        ctx.fillText(this.name, this.x, this.y - (this.size / 2));
+      }
+
+    }
+  }
+
+
+  class star {
+    constructor(x, y, color, size) {
+      this.x = x;
+      this.y = y;
+      this.color = color;
+      this.offset = Math.random() * 2000;
+      this.size = size;
+    }
+
+    draw() {
+      ctx.beginPath();
+      let calcVal = Math.sin(Date.now() / 1000 + this.offset)
+      ctx.globalAlpha = calcVal < 0 ? 0 : calcVal;
+      ctx.fillStyle = `hsl(${this.color},0%,${calcVal * 100}%)`;
+      ctx.arc(this.x, this.y, this.size, 0, 2 * Math.PI)
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function SetupRandomPlanets(OrbitSize) {
+    planets.length = 0;
+    stars.length = 0;
+    let solarSystemSize = OrbitSize * 0.0125;
+    let planetCount = Math.floor(Math.random() * 10) + 4;
+    let characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+
+    planets.push(new Planet(25 * solarSystemSize, Math.random() * 40 + 20, 0 * solarSystemSize, 10, "Sun", 25 * solarSystemSize));
+    for (let i = 0; i < planetCount; i++) {
+      let randomName = "";
+      let randomAmount = Math.random() * 8;
+      for (var index = 0; index < Math.floor(randomAmount) + 1; index++) {
+        randomName += characters.charAt(Math.floor(Math.random() *
+          characters.length));
+      }
+      planets.push(new Planet((Math.random() * 5 + 2) * solarSystemSize, Math.random() * 360, (50 + i * 15) * solarSystemSize, (i * 200) + 1000, `${randomName}`, 10 * solarSystemSize, null));
+    }
+    let moons = Math.floor(Math.random() * 3);
+
+    for (let i = 0; i < moons; i++) {
+      planets.push(new Planet((Math.random() * 5 + 2) * solarSystemSize, Math.random() * 360, (10 + Math.random() * 20) * solarSystemSize, (Math.random() * 300) + 100, `moon`, 10 * solarSystemSize, null, planets[Math.floor(Math.random() * planets.length)]));
+
+    }
+
+
+    for (let index = 0; index < 130; index++) {
+      stars.push(new star(Math.random() * 320, Math.random() * 200, 0, (starSize / 10)));
+    }
+  }
+
+  function onEngineReady() {
+    // Grab canvas and rendering context.
+    canvas = document.getElementById('exCanvas');
+    ctx = canvas.getContext('2d');
+
+    console.log("Engine ready.");
+
+    window.requestAnimationFrame(update);
+  }
+
+
+  onEngineReady();
+
+</script>

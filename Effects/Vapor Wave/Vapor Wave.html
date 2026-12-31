@@ -1,0 +1,257 @@
+<head>
+  <title>Vapor Wave</title>
+  <meta description="蒸汽波充满你的设备." />
+  <meta publisher="SignalRGB，言之" />
+  <meta property="keyOn" label="按键效果" type="boolean" default="0" />
+  <meta property="col1" label="第一种颜色" type="color" min="0" max="360" default="#00c5ff" />
+  <meta property="col2" label="第二种颜色" type="color" min="0" max="360" default="#ff06f4" />
+  <meta property="backCol" label="轻触背景色" type="color" min="0" max="360" default="#150014" />
+  <meta property="barSpawn" label="条形繁殖速度" type="number" min="0" max="10" default="5" />
+  <meta property="effectSpeed" label="效果速度" type="number" min="1" max="20" default="5" />
+  <meta property="barWidth" label="条宽" type="number" min="5" max="50" default="25" />
+</head>
+
+<body style="margin: 0; padding: 0; background: #000;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var canvas, ctx;
+  var cubes = [];
+  var bgAlpha = 0.2;
+  var startTime = Date.now();
+  var tappedAlpha = 0;
+  var tappedCounter = 0;
+  var tapCubes = [];
+  var col1H = 0;
+  var col2H = 0;
+  var bgCol = 0;
+
+  function update() {
+    try{
+      col1H = hexToHSL(col1);
+      col2H = hexToHSL(col2);
+      bgCol = hexToHSL(backCol);
+    } catch {
+      console.log("sKIP TO AVOID CRASH ON RELAUNCH")
+    }
+    if (Date.now() > tappedCounter) {
+      tappedAlpha -= 0.01;
+    }
+    fillRect(0, 0, 320, 200, col2)
+
+    if (Math.random() > 1 - (barSpawn / 100)) {
+      let xOry = Math.random() > 0.5;
+      let direction = Math.random() > 0.5;
+      cubes.push(new stripe(xOry, { x: xOry ? direction ? -250 : 700 : -150, y: xOry ? -150 : direction ? -250 : 350 }, { x: xOry ? direction ? 500 : -150 : -150, y: xOry ? -150 : direction ? 350 : -150 }, 600, barWidth * 4, effectSpeed, col1, 15000));
+
+    }
+
+    cubes.forEach((cube, i) => {
+      cube.draw();
+      if (cube.lifetime <= 0) {
+        cubes.splice(i, 1)
+      }
+    });
+
+    fillRect(0, 0, 320, 200, `hsla(${bgCol.h},${bgCol.s}%,${bgCol.l}%,${tappedAlpha})`)
+
+    tapCubes.forEach((tabcube, i) => { 
+      if (tappedAlpha > 0) {
+        tabcube.draw();
+        if (tabcube.lifetime <= 0) {
+          tapCubes.splice(i, 1)
+        }
+      }
+    });
+
+
+
+    window.requestAnimationFrame(update);
+  }
+
+
+
+
+  function stripe(xOry, beginPoint, endPoint, width, height, speed, color, duration) {
+    this.x = beginPoint.x;
+    this.y = beginPoint.y;
+    this.endPoint = endPoint;
+    this.endX = endPoint.x;
+    this.endY = endPoint.y;
+    this.width = width;
+    this.height = height;
+    this.speed = speed;
+    this.color = color;
+    this.start = Date.now();
+    this.duration = duration;
+    this.randRotation = Math.random() > 0.5;
+    this.xOry = xOry;
+    this.noRot = Math.random() > 0.8;
+    let cubeRot = 0;
+    if (this.xOry) {
+      if (this.randRotation) {
+        cubeRot = 45;
+      } else {
+        cubeRot = 135;
+      }
+    } else {
+      if (this.randRotation) {
+        cubeRot = 25;
+      } else if (!this.noRot) {
+        cubeRot = -25;
+      } else {
+        cubeRot = 0;
+      }
+    }
+
+    this.rot = Math.atan2(this.endY - this.y, this.endX - this.x);
+    this.draw = function () {
+      ctx.beginPath();
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(cubeRot * (Math.PI / 180));
+      let gradient = ctx.createLinearGradient(0, 0, 0, this.height)
+      gradient.addColorStop(0, `hsla(${col2H.h},${col2H.s}%,${col2H.l}%,0)`);
+      gradient.addColorStop(0.5, col1)
+      gradient.addColorStop(1, `hsla(${col2H.h},${col2H.s}%,${col2H.l}%,0)`);
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, this.width, this.height);
+      ctx.restore();
+      this.x += this.speed * Math.cos(this.rot);
+      this.y += this.speed * Math.sin(this.rot);
+
+      if (Date.now() - this.start > this.duration) {
+        this.lifetime = 0;
+      }
+    }
+  }
+
+
+
+
+
+  function onCanvasTapped(x, y) {
+    if(keyOn){
+      tappedAlpha = SetRange(tappedAlpha + 0.2, 0, 1);
+      tappedCounter = Date.now() + 1500;
+      tapCubes.push(new RippleEffect(x, y, 4, 3000, 30, col2, "out", "stroke", 1, false))
+      setTimeout(() => {
+        tapCubes.push(new RippleEffect(x, y, 4, 3000, 10, col1, "out", "stroke", 1, false))
+      }, 100);
+    }
+  }
+
+  function SetRange(num, min, max) {
+    return Math.min(Math.max(num, min), max)
+  }
+
+
+
+  function fillRect(x, y, width, height, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  }
+
+
+  function hexToHSL(hex) {
+    var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+
+    var r = parseInt(result[1], 16);
+    var g = parseInt(result[2], 16);
+    var b = parseInt(result[3], 16);
+
+    (r /= 255), (g /= 255), (b /= 255);
+    var max = Math.max(r, g, b),
+      min = Math.min(r, g, b);
+    var h,
+      s,
+      l = (max + min) / 2;
+
+    if (max === min) {
+      h = s = 0; // achromatic
+    } else {
+      var d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      switch (max) {
+        case r:
+          h = (g - b) / d + (g < b ? 6 : 0);
+          break;
+        case g:
+          h = (b - r) / d + 2;
+          break;
+        case b:
+          h = (r - g) / d + 4;
+          break;
+      }
+      h /= 6;
+    }
+
+    s = s * 100;
+    s = Math.round(s);
+    l = l * 100;
+    l = Math.round(l);
+    h = Math.round(360 * h);
+
+    var colors = [];
+    colors['h'] = h;
+    colors['s'] = s;
+    colors['l'] = l;
+
+    return colors;
+  }
+
+
+  function RippleEffect(x, y, speed, duration, rippleWidth, color, inOrOut, fillOrStroke, amountOfRipples, background) {
+    this.col = color;
+    this.speed = speed;
+    this.dur = duration;
+    this.width = rippleWidth;
+    this.start = Date.now();
+    this.lifetime;
+    this.x = x;
+    this.y = y;
+    this.fill = fillOrStroke;
+    this.radius = 0;
+    this.amount = amountOfRipples;
+    this.background = background;
+    if (inOrOut == "in") {
+      this.radius = 200 + (this.width * (this.amount * 2));
+      this.speed = -this.speed
+    }
+    this.draw = function () {
+
+
+      ctx.lineWidth = this.width;
+      ctx.beginPath();
+      for (let i = 0; i < this.amount; i++) {
+        if (this.radius - i * (this.width * 2) > 0) {
+          ctx.arc(this.x, this.y, this.radius - i * (this.width * 2), 0, 2 * Math.PI);
+        }
+      }
+      if (this.fill == "fill") {
+        ctx.fillStyle = this.col;
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = this.col;
+        ctx.stroke();
+      }
+      this.radius += this.speed;
+      this.lifetime = this.dur - (Date.now() - this.start);
+      if (this.lifetime <= 0) {
+        utilityPlayed = false;
+      }
+    }
+  }
+
+  function onEngineReady() {
+    // Grab canvas and rendering context.
+    canvas = document.getElementById('exCanvas');
+    ctx = canvas.getContext('2d');
+
+    window.requestAnimationFrame(update);
+  }
+
+  onEngineReady();
+</script>

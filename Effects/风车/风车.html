@@ -1,0 +1,1311 @@
+<head>
+  <title>风车</title>
+    
+  <meta description="Infinite Pinwheel"/>
+  <meta publisher="Ngoc Doan"/>
+
+  <meta property="background" label="背景颜色" type="color" default="#FFB900" min="0" max="360"/>
+  <meta property="pinwheelColor" label="风车颜色" type="color" default="#A300F0" min="0" max="360"/>  
+  <meta property="rainbow" label="彩虹模式" type="boolean" default="0"/>
+  <meta property="num1" label="风车左右位置" type="number" default="160" min="0" max="320">
+  <meta property="num2" label="风车上下位置" type="number" default="100" min="0" max="200">
+  <meta property="lineThickness" label="中心大小" type="number" default="5" min="2" max="15">
+  <meta property="direction" label="旋转方向" type="combobox" values="Clockwise,Counter Clockwise" default="Clockwise">
+  <meta property="speed" label="速度" type="number" default="10" min="0" max="100">
+  <meta property="bounce" label="边到边模式" type="boolean" default="0"/>
+  <meta property="edgeToEdge" label="边缘方向" type="combobox" values="Clockwise,Counter Clockwise" default="Clockwise">
+  <meta property="bounceSpeed" label="边对边速度" type="number" default="40" min="1" max="100">
+
+  
+</head>
+
+<body style="margin: 0; padding: 0;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  console.clear();
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");  
+  var width = 320;
+  var height = 200;
+  var degree = 1;
+  var radians = 1;
+  var x = 0;
+  var y = 0;
+  var bouncingSpeed = 0;
+  var lines = [];
+  var pinSpeed = 0;
+  var pinwheelRainbow = 10;
+
+
+function xCoord(val, radius, angle) {
+    return val + Math.cos(angle) * radius;
+  }
+
+function yCoord(val, radius, angle) {
+    return val + Math.sin(angle) * radius;
+  }
+
+function degToRad(degrees) {
+    return degrees * (Math.PI / 180);
+  }
+
+  function update() 
+  {
+    bouncingSpeed = bounceSpeed/10;
+    pinSpeed = speed/20;
+    ctx.fillStyle = background;
+    ctx.fillRect(0, 0, 320, 200);
+    pinWheel();
+    window.requestAnimationFrame(update);
+  }
+
+  window.requestAnimationFrame(update);
+
+function pinWheel(){
+
+  ctx.strokeStyle = pinwheelColor;
+    ctx.fillStyle = pinwheelColor;
+    ctx.lineWidth = lineThickness;
+    if(bounce == 1){
+      ctx.beginPath();
+      ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 0 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' +0 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+10);
+  ctx.lineTo(
+  xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' +10 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 10 + ',' + 100 + '%,' + 50 + '%)';  
+    
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+20);
+  ctx.lineTo(
+  xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 20 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 20 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+30);
+  ctx.lineTo(
+  xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 30 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 30 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+40);
+  ctx.lineTo(
+  xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 40 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 40 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+50);
+  ctx.lineTo(
+  xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 50 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 50 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+60);
+  ctx.lineTo(
+  xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 60 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 60 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+70);
+  ctx.lineTo(
+  xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 70 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 70 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+80);
+  ctx.lineTo(
+  xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 80 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 80 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+90);
+  ctx.lineTo(
+  xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 90 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 90 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+100);
+  ctx.lineTo(
+  xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 100 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 100 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+110);
+  ctx.lineTo(
+  xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 110 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 110 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+120);
+  ctx.lineTo(
+  xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 120 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 120 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+130);
+  ctx.lineTo(
+  xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 130 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 130 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+140);
+  ctx.lineTo(
+  xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' +140 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 140 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+150);
+  ctx.lineTo(
+  xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 150 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 150 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+160);
+  ctx.lineTo(
+  xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 160 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 160 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+170);
+  ctx.lineTo(
+  xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 170 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 170 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+180);
+  ctx.lineTo(
+  xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 180 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 180 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+190);
+  ctx.lineTo(
+  xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 190 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 190 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+200);
+  ctx.lineTo(
+    xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' +200 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 200 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+210);
+  ctx.lineTo(
+    xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 210 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 210 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+220);
+  ctx.lineTo(
+    xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 220 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 220 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+230);
+  ctx.lineTo(
+    xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 230 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 230 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+240);
+  ctx.lineTo(
+    xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 240 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 240 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+250);
+  ctx.lineTo(
+    xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 250 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 250 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+260);
+  ctx.lineTo(
+    xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 260 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 260 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+260);
+  ctx.lineTo(
+    xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 270 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 270 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+270);
+  ctx.lineTo(
+    xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 280 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 280 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+280);
+  ctx.lineTo(
+    xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 290 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 290 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+290);
+  ctx.lineTo(
+    xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 300 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 300 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+300);
+  ctx.lineTo(
+    xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 310 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 310 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+310);
+  ctx.lineTo(
+    xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 320 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 320 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+320);
+  ctx.lineTo(
+    xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 330 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 330 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+330);
+  ctx.lineTo(
+    xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 340 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 340 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+340);
+  ctx.lineTo(
+    xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 350 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 350 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+350);
+  ctx.lineTo(
+    xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 360 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 360 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  radians = degToRad(degree+360);
+  ctx.lineTo(
+    xCoord(160,200, radians),
+  yCoord(160,200, radians)
+    );
+  ctx.stroke();
+
+  
+    
+    if(edgeToEdge == "Clockwise"){
+    if(x <= 320 && y <= 0){
+    x+=bouncingSpeed;
+    y=0;
+    }
+    if(x >=320 && y <=200){
+    y+=bouncingSpeed;
+    x=320;
+    
+    }
+    if(y >= 200 && x <=321){
+    x-=bouncingSpeed;
+    y=200; 
+    }
+    if(y <= 201 && x<=0){
+    y-=bouncingSpeed; 
+    x=0;
+    }
+  }else if(edgeToEdge == "Counter Clockwise"){
+    if(x <= 321 && y <= 0){
+    x-=bouncingSpeed;
+    y=0;
+    }
+    if(x >=320 && y <=201){
+    y-=bouncingSpeed;
+    x=320;
+    }
+    if(y >= 200 && x <=321){
+    x+=bouncingSpeed;
+    y=200;
+    }
+    if(y <= 201 && x<=0){
+    y+=bouncingSpeed;
+    x=0;
+    }
+  }
+  }else{
+  
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 0 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' +0 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+10);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' +10 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 10 + ',' + 100 + '%,' + 50 + '%)';  
+    
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+20);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 20 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 20 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+30);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 30 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 30 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+40);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 40 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 40 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+50);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 50 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 50 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+60);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 60 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 60 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+70);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 70 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 70 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+80);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 80 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 80 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+90);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 90 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 90 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+100);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 100 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 100 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+110);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 110 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 110 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+120);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 120 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 120 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+130);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 130 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 130 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+140);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' +140 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 140 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+150);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 150 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 150 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+160);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 160 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 160 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+170);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 170 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 170 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+180);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 180 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 180 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+190);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 190 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 190 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+200);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' +200 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 200 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+210);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 210 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 210 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+220);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 220 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 220 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+230);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 230 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 230 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+240);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 240 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 240 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+250);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 250 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 250 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+260);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 260 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 260 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+260);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 270 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 270 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+270);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 280 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 280 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+280);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 290 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 290 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+290);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 300 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 300 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+300);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 310 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 310 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+310);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 320 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 320 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+320);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 330 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 330 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+330);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 340 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 340 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+340);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 350 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 350 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+350);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(num1, num2, 5, 0, 2 * Math.PI);
+  if(rainbow == 1){
+    ctx.strokeStyle = 'hsl(' + 360 + ',' + 100 + '%,' + 50 + '%)';
+    ctx.fillStyle = 'hsl(' + 360 + ',' + 100 + '%,' + 50 + '%)';  
+    }
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(num1, num2);
+  radians = degToRad(degree+360);
+  ctx.lineTo(
+  xCoord(160, 200, radians),
+  yCoord(100, 200, radians)
+    );
+  ctx.stroke();
+  }
+
+  if (degree < 360) {
+      if(direction == "Clockwise"){
+        degree += pinSpeed;
+      }else if(direction == "Counter Clockwise"){
+        degree -= pinSpeed;
+      }
+    } else {
+      degree = 0;
+    }
+
+}
+
+</script>

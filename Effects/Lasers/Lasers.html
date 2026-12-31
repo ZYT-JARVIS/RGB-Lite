@@ -1,0 +1,303 @@
+<head>
+  <title>Lasers</title>
+  <meta description="欢迎收看节目" />
+  <meta publisher="SignalRGB，言之" />
+  
+  <meta property="backgroundColor" label="背景颜色" type="color" default="#000000" min="0" max="360"/>
+  <meta property="motionSpeed" label="激光速度" type="number" default="30" min="0" max="100">
+  <meta property="laserAmount" label="激光量" type="number" default="5" min="0" max="50">
+  <meta property="laserWidth" label="激光宽度" type="number" default="20" min="0" max="100">
+  <meta property="laserTrail" label="激光轨迹" type="number" default="20" min="0" max="100">
+  <meta property="origins" label="激光放置" type="combobox" values="Bottom Left,Top Left,Top Right,Bottom Right,All Bottom,All Left,All Right,All Top,All" default="All Bottom"/>
+  <meta property="movementMode" label="运动模式" type="combobox" values="Rotate 1,Rotate 2,Spread"
+    default="Rotate 1"/>
+  
+    <meta property="colorMode" label="颜色模式" type="combobox" values="Solid,ColorCycle,Gradient,Random"
+    default="Solid"/>
+    <meta property="pulses" label="豆类" type="boolean" default="0" >
+    <meta property="colorCycleSpeed" label="颜色速度" type="number" default="10" min="0" max="100">
+  
+    <meta property="BottomLeftColor" label="左下激光颜色" type="color" default="#ff0801" min="0" max="360"/>
+    <meta property="BottomRightColor" label="右下激光颜色" type="color" default="#0054f9" min="0" max="360"/>
+    <meta property="TopLeftColor" label="左上激光颜色" type="color" default="#23ff31" min="0" max="360"/>
+    <meta property="TopRightColor" label="右上激光颜色" type="color" default="#ba0eff" min="0" max="360"/>
+  
+  
+  
+  
+  
+  </head>
+  
+  <body style="margin: 0; padding: 0; background: #000;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+  </body>
+  
+  <script>
+    //engine.
+  let canvas, ctx;
+  let actualMotionSpeed = 10;
+  let pulsePos = 0;
+  const pulseSpeed = 0.1;
+  let pulseAlphas = [1,1,1,1];
+  
+  const colors = [];
+  
+  function onmotionSpeedChanged(){
+    console.log("motionSpeed changed to " + motionSpeed);
+    actualMotionSpeed = (motionSpeed *motionSpeed)/10;
+  }
+  
+  function oncolorModeChanged(){
+    updateColorArr();
+  }
+  
+  function onlaserAmountChanged(){
+    updateColorArr();
+  }
+  
+  function updateColorArr (){
+    if (colorMode == "Random"){
+      for (let index = 0; index < laserAmount*8; index++) {
+        colors[index] = {h:Math.random() * 360, s:100, l:50, timer:Math.random()*50};
+      }
+      
+    }
+  }
+  
+  
+  function SetRange(num, min, max) {
+        return Math.min(Math.max(num, min), max)
+      }
+  
+  
+  function update(){
+  
+    if (Math.random()>0.92 && pulses){
+      pulsePos = Math.floor((Math.random()*4));
+    } else if (!pulses){
+      pulsePos = -1;
+    }
+    ctx.globalAlpha = .25 - (laserTrail * .0025)
+    DrawRect(0,0,320,200, backgroundColor);
+    ctx.globalAlpha = 1
+    let rot = 0;
+    let spread = Math.PI * 2;
+    if (movementMode == "Rotate 1"){
+      rot = Date.now() / (5000/(actualMotionSpeed/100));
+    } else if (movementMode == "Rotate 2"){
+      rot = -(Date.now() / (5000/(actualMotionSpeed/100)));
+    } else if (movementMode == "Spread"){
+      rot = 0;
+      spread = ((Math.sin(Date.now() / (1000/(actualMotionSpeed/100)))-1)/2) * (Math.PI*2) - (Math.PI/2) ;
+    }
+    let actualLaserAmount = 2*laserAmount;
+    if (origins =="All Bottom" || origins =="All" || origins=="All Left" || origins=="Bottom Left")
+  {
+      ctx.globalAlpha = SetRange(pulseAlphas[0],0,1);
+      if (pulseAlphas[0] > 0 && pulsePos == 0){
+        pulseAlphas[0] -= pulseSpeed;
+      } else  if (pulsePos != 0 && pulseAlphas[0] < 1){
+        pulseAlphas[0] += pulseSpeed;
+      }
+      drawLaserOrigin(-30,230, (laserWidth + .001) / 2, BottomLeftColor, actualLaserAmount, spread / actualLaserAmount, rot,0);
+      ctx.globalAlpha =1;
+    }
+     
+    if (origins =="All Bottom" || origins =="All" || origins=="All Right" || origins=="Bottom Right"){
+    ctx.save();
+    ctx.translate(160, 100);
+    ctx.scale(-1, 1);
+    ctx.translate(-160, -100);
+    ctx.globalAlpha = SetRange(pulseAlphas[1],0,1);
+    if (pulseAlphas[1] > 0 && pulsePos == 1){
+        pulseAlphas[1] -= pulseSpeed;
+      } else  if (pulsePos != 1 && pulseAlphas[1] < 1){
+        pulseAlphas[1] += pulseSpeed;
+      }
+  
+    drawLaserOrigin(-30,230, (laserWidth + .001) / 2, BottomRightColor, actualLaserAmount, spread / actualLaserAmount, rot,1);
+    ctx.globalAlpha =1;
+    ctx.restore();
+  }
+  
+  if (origins =="All Top" || origins =="All" || origins=="All Left" || origins=="Top Left"){
+    ctx.save();
+    ctx.translate(160, 100);
+    ctx.scale(1, -1);
+    ctx.translate(-160, -100);
+    ctx.globalAlpha = SetRange(pulseAlphas[2],0,1);
+    if (pulseAlphas[2] > 0 && pulsePos == 2){
+        pulseAlphas[2] -= pulseSpeed;
+      } else  if (pulsePos != 2 && pulseAlphas[2] < 1){
+        pulseAlphas[2] += pulseSpeed;
+      }
+    drawLaserOrigin(-30,230, (laserWidth + .001) / 2, TopLeftColor, actualLaserAmount, spread / actualLaserAmount, rot,2);
+    ctx.globalAlpha =1;
+    ctx.restore();
+  }
+  
+  if (origins =="All Top" || origins =="All" || origins=="All Right" || origins=="Top Right"){
+    ctx.save();
+    ctx.translate(160, 100);
+    ctx.scale(-1, -1);
+    ctx.translate(-160, -100);
+    ctx.globalAlpha = SetRange(pulseAlphas[3],0,1);
+    if (pulseAlphas[3] > 0 && pulsePos == 3){
+        pulseAlphas[3] -= pulseSpeed;
+      } else  if (pulsePos != 3 && pulseAlphas[3] < 1){
+        pulseAlphas[3] += pulseSpeed;
+      }
+      drawLaserOrigin(-30,230, (laserWidth + .001) / 2, TopRightColor, actualLaserAmount, spread / actualLaserAmount, rot,3);
+     ctx.globalAlpha =1;
+    ctx.restore();
+  }
+  
+    window.requestAnimationFrame(update);
+  }
+  
+  function getColor(type,hexColor,index,pointIndex){
+    try {
+  
+    let hslColor = hexToHSL(hexColor);
+  
+    if (type == "Solid"){
+      return hexColor;
+    }else if (type == "ColorCycle"){
+      return `hsl(${hslColor.h + (Date.now() / ((100.1-colorCycleSpeed)))},${hslColor.s}%,${hslColor.l}%)`;
+    } else if (type == "Gradient"){
+      return `hsl(${hslColor.h + (((100/laserAmount*2) * index ))},${hslColor.s}%,${hslColor.l}%)`;
+    } else if (type == "Random"){
+      const actualIndex = (pointIndex * (laserAmount*2)) + index;
+      if(colors[actualIndex].timer < 0){
+        colors[actualIndex].timer = Math.random()*(100-colorCycleSpeed);
+        colors[actualIndex].h = Math.random() * 360;
+      }
+      colors[actualIndex].timer--;
+      return `hsl(${colors[actualIndex].h},${colors[actualIndex].s}%,${colors[actualIndex].l}%)`;
+    }
+  }  catch (e) {
+      return hexColor;
+    }
+  
+  }
+  
+  
+  function drawLaserOrigin(x, y, lineWidth, color, laserAmount, laserSpread, rotation, pointIndex) {
+    for (let i = 0; i < laserAmount; i++) {
+      const lineLength = 600;
+      const lineEndX = x + Math.cos(i * laserSpread + rotation) * lineLength;
+      const lineEndY = y + Math.sin(i * laserSpread + rotation) * lineLength;
+  
+      const rot = Math.atan2(lineEndY - y, lineEndX - x);
+      ctx.save();
+      ctx.translate(x, y-lineWidth/2);
+      ctx.rotate(rot);
+      const grad = ctx.createLinearGradient(0,0 , lineWidth, 0);
+  
+      grad.addColorStop(0, `hsla(0,0%,0%,0)`);
+      grad.addColorStop(0.5, getColor(colorMode, color, i, pointIndex));
+      grad.addColorStop(1, `hsla(0,0%,0%,0)`);
+  
+      DrawRect(0, 0, lineWidth, lineLength, grad);
+      ctx.restore();
+    }
+  }
+  
+  
+  
+  
+  
+  function DrawRect(x, y, width, height, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  };
+  
+  function DrawCircle(x, y, radius, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.arc(x, y, radius, 0, 2 * Math.PI)
+    ctx.fill();
+  };
+  
+  function StrokeCircle(x, y, width, height, color) {
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 30;
+    ctx.arc(x, y, width, 0, 2 * Math.PI);
+    ctx.stroke();
+  };
+  
+  function renderPath(x, y, path, color, size) {
+    ctx.fillStyle = color;
+    ctx.save();
+    ctx.transform(size / 10, 0, 0, size / 10, 160 - 10 * 16.5, 79 - size * 7.5);
+    ctx.translate(x, y);
+    let ex = new Path2D(path);
+    ctx.fill(ex);
+    ctx.restore();
+  
+    function getXAndYForPathPoint(point1, point2, percentage) {
+      let speed = { x: (point2.x - point1.x) * percentage, y: (point2.y - point1.y) * percentage }
+      return { x: point1.x + speed.x, y: point1.y + speed.y }
+    }
+  }
+  
+  function hexToHSL(H) {
+        // Convert hex to RGB first
+        let r = 0, g = 0, b = 0;
+        if (H.length == 4) {
+            r = "0x" + H[1] + H[1];
+            g = "0x" + H[2] + H[2];
+            b = "0x" + H[3] + H[3];
+        } else if (H.length == 7) {
+            r = "0x" + H[1] + H[2];
+            g = "0x" + H[3] + H[4];
+            b = "0x" + H[5] + H[6];
+        }
+        // Then to HSL
+        r /= 255;
+        g /= 255;
+        b /= 255;
+        let cmin = Math.min(r, g, b),
+            cmax = Math.max(r, g, b),
+            delta = cmax - cmin,
+            h = 0,
+            s = 0,
+            l = 0;
+  
+        if (delta == 0)
+            h = 0;
+        else if (cmax == r)
+            h = ((g - b) / delta) % 6;
+        else if (cmax == g)
+            h = (b - r) / delta + 2;
+        else
+            h = (r - g) / delta + 4;
+  
+        h = Math.round(h * 60);
+  
+        if (h < 0)
+            h += 360;
+  
+        l = (cmax + cmin) / 2;
+        s = delta == 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+        s = +(s * 100).toFixed(1);
+        l = +(l * 100).toFixed(1);
+  
+        return { h: h, s: s, l: l };
+    }
+  
+  
+  
+  
+  
+  
+  function onEngineReady() {
+    // Grab canvas and rendering context.
+    c = document.getElementById("exCanvas");
+    ctx = c.getContext("2d");
+    window.requestAnimationFrame(update);
+  }
+  onEngineReady()
+  </script>

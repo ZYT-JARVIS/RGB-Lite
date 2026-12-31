@@ -1,0 +1,229 @@
+<head>
+  <title>贪吃蛇</title>
+  <meta description="彩色管道在画布上蠕动." />
+  <meta publisher="SignalRGB，言之" />
+
+  <meta
+    property="nPipes"
+    label="数量"
+    type="number"
+    min="1"
+    max="50"
+    default="5"
+  />
+  <meta
+    property="nSpeed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="50"
+  />
+  <meta
+    property="nPipeLength"
+    label="长度"
+    type="number"
+    min="25"
+    max="250"
+    default="150"
+  />
+  <meta
+    property="color_mode"
+    label="颜色模式"
+    type="combobox"
+    values="Static,Rainbow,Color Cycle"
+    default="Static"
+  />
+  <meta
+    property="color1"
+    label="静态颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#ff0000"
+  />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#000000"
+  />
+  <meta property="bDecay" label="腐蚀" type="boolean" default="1" />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var bgColor = "#000000";
+
+  var pipes = [];
+
+  var hue = 0;
+
+  ctx.fillStyle = bgColor;
+  ctx.fillRect(0, 0, 320, 200);
+
+  function update() {
+    if (nSpeed > 0) {
+      if (hue < 360) {
+        hue++;
+      } else {
+        hue = 0;
+      }
+
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, 320, 200);
+
+      if (pipes.length < nPipes) {
+        pipes.push(new Pipe());
+      }
+
+      for (i = 0; i < pipes.length; i++) {
+        pipes[i].Draw();
+      }
+
+      for (j = 0; j < pipes.length; j++) {
+        if (pipes[j].IsFinished()) {
+          pipes.splice(j, 1);
+        }
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  window.requestAnimationFrame(update);
+
+  function Pipe() {
+    this.x = Math.random() * 320;
+    this.y = Math.random() * 200;
+    this.pos = [];
+    this.directionLength = 0;
+    this.directionLengthMax = Math.round(Math.random() * 50 + 50);
+    this.direction = Math.round(Math.random() * 3);
+
+    this.Draw = function () {
+      this.pos.push([this.x, this.y]);
+      switch (this.direction) {
+        case 0:
+          this.x += nSpeed / 50;
+          break;
+        case 1:
+          this.x -= nSpeed / 50;
+          break;
+        case 2:
+          this.y += nSpeed / 50;
+          break;
+        case 3:
+          this.y -= nSpeed / 50;
+          break;
+      }
+
+      for (let i = 0; i < this.pos.length; i++) {
+        const p = this.pos[i];
+        var opacity = i / 250;
+        if (color_mode == "Static") {
+          ctx.fillStyle = color1 + Math.round(opacity * 100).toString(16);
+        } else if (color_mode == "Rainbow") {
+          var posHue = Math.abs(p[0]);
+          if (posHue > 360) {
+            posHue = 360;
+          }
+          ctx.fillStyle =
+            HSLToHex(posHue, 100, 50) + Math.round(opacity * 100).toString(16);
+          console.log(posHue);
+        } else {
+          ctx.fillStyle =
+            HSLToHex(hue, 100, 50) + Math.round(opacity * 100).toString(16);
+        }
+        ctx.fillRect(p[0], p[1], 10, 10);
+      }
+
+      if (this.directionLength < this.directionLengthMax) {
+        this.directionLength++;
+      } else {
+        this.directionLength = 0;
+        this.directionLengthMax = Math.round(Math.random() * 30 + 10);
+        this.direction = Math.round(Math.random() * 3);
+      }
+
+      if (this.pos.length > 250) {
+        this.pos.splice(0, 1);
+      }
+    };
+
+    this.IsFinished = function () {
+      if (
+        this.pos[this.pos.length - 1][0] > 400 ||
+        this.x < -100 ||
+        this.y > 300 ||
+        this.y < -100
+      ) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  function randomColor() {
+    return "#" + ((Math.random() * 0xffffff) << 0).toString(16);
+  }
+
+  function HSLToHex(h, s, l) {
+    s /= 100;
+    l /= 100;
+
+    let c = (1 - Math.abs(2 * l - 1)) * s,
+      x = c * (1 - Math.abs(((h / 60) % 2) - 1)),
+      m = l - c / 2,
+      r = 0,
+      g = 0,
+      b = 0;
+
+    if (0 <= h && h < 60) {
+      r = c;
+      g = x;
+      b = 0;
+    } else if (60 <= h && h < 120) {
+      r = x;
+      g = c;
+      b = 0;
+    } else if (120 <= h && h < 180) {
+      r = 0;
+      g = c;
+      b = x;
+    } else if (180 <= h && h < 240) {
+      r = 0;
+      g = x;
+      b = c;
+    } else if (240 <= h && h < 300) {
+      r = x;
+      g = 0;
+      b = c;
+    } else if (300 <= h && h < 360) {
+      r = c;
+      g = 0;
+      b = x;
+    }
+    // Having obtained RGB, convert channels to hex
+    r = Math.round((r + m) * 255).toString(16);
+    g = Math.round((g + m) * 255).toString(16);
+    b = Math.round((b + m) * 255).toString(16);
+
+    // Prepend 0s, if necessary
+    if (r.length == 1) r = "0" + r;
+    if (g.length == 1) g = "0" + g;
+    if (b.length == 1) b = "0" + b;
+
+    return "#" + r + g + b;
+  }
+</script>

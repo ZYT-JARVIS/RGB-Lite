@@ -1,0 +1,456 @@
+<head>
+  <title>Party Parrot</title>
+  <meta description="由Sirocco带来的卡卡波鹦鹉." />
+  <meta publisher="SignalRGB，言之" />
+
+  <meta property="birdType" label="Bird Type" type="combobox" values="Classic,Headbang,Tippytap"
+    default="Classic"/>
+  <meta property="birdForm" label="Bird Formation" type="combobox" values="Single,Row,Column,Tile"
+    default="Single"/>
+  <meta property="birdSpeed" label="Bird Speed" type="number" default="70" min="0" max="100">
+  <meta property="xScale" label="Parrot Scale" type="number" default="100" min="-100" max="100">
+  <meta property="xPos" label="Horizontal Position" type="number" default="-53" min="-100" max="100">
+  <meta property="yPos" label="Vertical Position" type="number" default="-43" min="-100" max="100">
+  <meta property="colorCycle" label="Effects Color Cycle" type="boolean" default="1" />
+  <meta property="cycleSpeed" label="Color Cycle Speed" type="number" default="50" min="0" max="100">
+  <meta property="backColorCycle" label="Background Color Cycle" type="boolean" default="0" />
+  <meta property="backCycleSpeed" label="Background Cycle Speed" type="number" default="50" min="0" max="100">
+  <meta property="frontColor" label="Bird Color" type="color" default="#0000FF" min="0" max="360" />
+  <meta property="backColor" label="Background Color" type="color" default="#CCCCCC" min="0" max="360" />
+  <meta property="lightsOn" label="Show Background Spotlights" type="boolean" default="0" />
+  <meta property="lightsColor" label="(Optional) Spotlight Color" type="color" default="#999911" min="0" max="360" />
+  <meta property="confettiOn" label="Show Background Confetti" type="boolean" default="0" />
+  <meta property="confettiColor" label="(Optional) Confetti Color" type="color" default="#FF0000" min="0" max="360" />
+  <meta property="confettiRange" label="Confetti Color Range" type="number" default="50" min="0" max="100">
+</head>
+
+<body style="margin: 0; padding: 0; background: #000;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+
+<script>
+  //engine·zone
+  var canvas, ctx;
+  canvas = document.getElementById('exCanvas');
+  ctx = canvas.getContext('2d');
+  var width = 320;
+  var height = 200;
+  var effects = [];
+
+  var parrot1 = "M56.64,43.92H.72c1.46-1.62,2.77-3.4,4.4-4.83,3.05-2.68,6.41-5,9.39-7.76,1.83-1.69,3.44-3.76,4.69-5.92,3.6-6.25,6.68-12.81,10.49-18.92,4.83-7.75,17.43-7.26,21.95,.61,1.12,1.95,2.03,4.03,3.15,5.98,2.78,4.81,3.49,9.64,.55,14.67-.42,.72-.74,1.69-.64,2.49,.57,4.57,1.28,9.13,1.95,13.68Z"
+  var parrot2 = "M51.6,44.4H.72c.74-1.86,.95-4.35,2.31-5.48,5.16-4.32,5.41-10.53,7.03-16.24,.73-2.56,1.97-5.04,2.27-7.64,.65-5.5,5.49-11.77,10.85-13.11,11.88-2.97,16.48,2.37,20.94,12.82,.45,1.06,.1,2.44,.26,3.65,.72,5.31,1.07,10.71,2.39,15.87,.91,3.55,3.18,6.76,4.84,10.12Z"
+  var parrot3 = "M51.6,43.68H.72c.11-.62,.05-1.36,.37-1.84,3.26-4.81,1.59-9.75,.87-14.86-.64-4.51-.61-9.16,1.68-13.56,2.07-3.97,4.93-6.9,8.42-9.69,6.95-5.54,19.05-2.34,21.54,6.11,.27,.91,.68,1.77,.97,2.67,1.63,5.07,3.38,10.11,4.79,15.24,.74,2.7,1.71,4.88,4.57,5.81,4.72,1.53,7.4,5.1,7.68,10.11Z"
+  var parrot4 = "M59.52,41.28H4.06c-.6-4.15-1.23-8.3-1.8-12.46-.42-3.1-1.19-6.23-1.04-9.32,.22-4.58,2.29-8.31,5.72-11.71C10.88,3.91,15.42,1.48,20.6,1.13c8.97-.6,17.05,7.78,17.45,16.93,.1,2.23,.56,5.09,2,6.49,3.11,3.02,7.13,5.08,10.47,7.9,3.2,2.7,6.02,5.87,9,8.83Z"
+  var parrot5 = "M56.4,40.08H1.67c-.3-5.09-.93-10.19-.81-15.28,.09-3.84,.52-7.9,1.93-11.41,1.61-4.03,4.4-7.25,8.6-9.7C18.46-.44,29.23,1.6,32.55,9.1c1.98,4.49,2.79,9.47,4.5,14.1,.82,2.23,2.06,4.74,3.89,6.07,4.44,3.24,9.36,5.82,14.02,8.76,.65,.41,.98,1.35,1.45,2.04Z"
+  var parrot6 = "M52.08,37.92H.72c.97-1.55,1.95-3.1,2.92-4.66,.24-.38,.65-.75,.69-1.16,.55-5.76,1.09-11.52,1.55-17.29,.43-5.34,6.66-13.06,11.98-13.55,5.84-.54,11.5-.57,16.48,4.43,4.69,4.71,6.67,9.89,7.26,16.11,.38,4.12,.62,8.27,4.72,10.95,2.14,1.4,3.87,3.42,5.78,5.17Z"
+  var parrot7 = "M44.64,36H.72c.55-.98,1.13-1.94,1.64-2.94,.75-1.45,1.69-2.85,2.14-4.39,1.53-5.3,2.98-10.62,4.28-15.98,1.13-4.67,5.24-6.39,8.52-8.85,6.47-4.85,16.95-2.85,20.73,3.46,2.27,3.78,4.67,7.3,4.07,12.05-.24,1.92,.04,3.96,.37,5.9,.61,3.6,1.43,7.17,2.16,10.75Z"
+  var parrot8 = "M49.45,34.56H.72c.91-.91,1.87-1.78,2.71-2.75,2.63-3.03,5.88-5.76,7.66-9.24,2.17-4.27,2.8-9.06,6.15-13.11C22.08,3.62,28.04,1,35.14,1.15c3.05,.07,6.6,1.5,8.96,3.45,4.73,3.92,5.91,9.89,7.1,15.67,1.03,4.97,.69,9.74-1.75,14.28Z"
+  var parrot9 = "M51.14,35.76H.72c2.32-2.18,4.76-4.26,6.93-6.57,3.49-3.72,6.97-7.47,10.15-11.45,1.97-2.46,3.1-5.61,5.13-8.01,2.74-3.24,5.35-6.57,9.94-7.93,6.53-1.94,12.03,0,16.47,4.14,2.62,2.45,4.68,6.4,5.22,9.94,.71,4.61-.1,9.53-.74,14.25-.26,1.96-1.75,3.76-2.69,5.63Z"
+  var parrot10 = "M52.09,37.68H.72c.73-.75,1.49-1.48,2.2-2.25,3.71-3.98,7.93-7.6,10.97-12.03,4.47-6.51,7.67-13.78,14.15-18.94,4.46-3.56,14.52-5.08,19.13-1.64,1.44,1.08,2.45,2.75,3.61,4.19,2.92,3.65,4.19,7.85,3.92,12.49-.21,3.73-.36,7.48-.83,11.18-.3,2.37-1.16,4.67-1.76,7Z"
+
+  var bounce1 = "M19.45,27.96c-.41-2.04-.79-3.96-1.2-6.02-2.46-.95-5.17-.49-7.87-.1-2.97,.43-5.92,.98-8.88,1.43-.26,.04-.57-.2-.85-.31,.26-.2,.48-.5,.77-.6,2.69-.87,5.42-1.65,8.08-2.59,1.71-.6,3.41-1.32,5-2.19,1.3-.71,2.48-1.67,3.63-2.63,2-1.67,3.95-3.39,5.88-5.15,.83-.76,1.25-1.72,1.28-2.94,.04-1.66,.36-3.28,1.53-4.64,1.26-1.46,2.82-1.69,4.53-1.37,1.53,.29,2.12,1.52,2.53,2.87,1.08,3.48,.83,7.02-.14,10.4-.92,3.23-3.03,5.77-6.13,7.38-.4,.21-.59,.93-.77,1.45-.23,.66-.71,1.65-.45,1.97,.89,1.08,1.67,2.48,3.44,2.41,1.09-.05,2.19-.02,3.21,1.14-.52,.07-.79,.15-1.06,.14-1.49-.03-2.97-.07-4.46-.15-.35-.02-.69-.19-1.03-.29,.21-.27,.42-.53,.73-.92-1.51-1.3-2.94-2.81-2.6-5.19-1.3,.12-2.38,.21-3.6,.32-.05,.12-.11,.42-.3,.6-1.31,1.28-.96,2.64-.35,4.11,.27,.65,.57,.86,1.21,.77,.78-.11,1.57-.24,2.35-.25,.26,0,.53,.35,.79,.55-.28,.12-.55,.32-.84,.36-1.57,.2-3.13,.37-4.7,.51-.4,.03-.82-.12-1.23-.19,.32-.24,.63-.49,.96-.7,.16-.1,.37-.11,.55-.16Z"
+  var bounce2 = "M22.03,23.31c1.34,.29,2.35,.45,3.32,.74,.32,.1,.54,.54,.81,.82-.4,.12-.85,.44-1.18,.34-1.43-.45-2.79-.38-4.2,.1-.4,.13-.92-.1-1.38-.16,.33-.35,.65-.7,.99-1.05,.08-.08,.21-.11,.24-.13-.19-2.01-.37-3.98-.57-6.11-3.99-.8-8.05-2.17-12.44-1.05-1.93,.49-4.02,.37-6.04,.45-.3,.01-.62-.44-.92-.67,.29-.21,.57-.56,.88-.61,4.1-.61,8.04-1.75,11.75-3.59,1.45-.72,2.76-1.71,4.1-2.63,4.33-2.99,8.49-6.26,13.45-8.23,2.1-.83,4.27-.92,6.45-.55,2.19,.38,3.4,3.7,1.91,5.58-.85,1.07-2.09,1.93-3.33,2.55-.96,.48-1.53,1.11-1.83,2.01-.7,2.13-1.83,3.92-3.7,5.21-.8,.56-1.56,1.18-2.34,1.77-.09,.07-.21,.13-.26,.22-.6,1.03,.17,3.42,1.17,4.07,.99,.64,2.01,.94,3.18,.95,.6,0,1.21,.33,1.77,.62,.18,.09,.28,.54,.23,.79-.03,.14-.5,.35-.67,.28-1.63-.69-3.24-.62-4.89-.11-.22,.07-.78-.2-.78-.31,0-.37,.19-.73,.33-1.19-1.24-.59-1.67-1.74-1.93-3.1-.36-1.91-.74-2.17-2.31-2.23-1.32-.05-2.4,.85-2.35,2.18,.04,1.08,.37,2.15,.54,3.03Z"
+  var bounce3 = "M28.61,20.08c-.39-.32-.91-.57-1.16-.98-.38-.63-.58-1.37-.84-2.07-.04-.1,.03-.23,.05-.35,.19-1.92,.08-2.05-1.88-2.14-.24-.01-.48-.03-.72-.02-.64,.04-1.66-.12-1.85,.2-.46,.76-.56,1.75-.74,2.66-.07,.38,0,.79,.05,1.18,.23,1.7,.72,2.11,2.43,2.11q1.68,0,2.22,.78c-.34,.07-.62,.16-.91,.18-1.8,.15-3.59,.29-5.39,.41-.16,.01-.46-.14-.46-.23-.01-.21,.06-.52,.2-.61,.47-.28,.98-.47,1.52-.71-.58-1.58-.9-3.19-.46-4.93,.2-.79-.07-1.6-1.24-1.69-1.42-.11-2.82-.51-4.23-.53-4.09-.06-8.19,0-12.28,.03-.76,0-1.52,.14-2.39,.23,.23-1.14,1.03-1.07,1.69-1.1,3.49-.2,6.85-.97,9.98-2.49,2.03-.98,3.94-2.19,5.92-3.27,2.05-1.11,4.11-2.22,6.19-3.26,2.34-1.18,4.85-1.84,7.43-2.34,1.97-.38,3.77,0,5.58,.55,1.72,.52,2.8,1.73,3.34,3.44,.57,1.79-.62,3.77-2.49,3.93-2.07,.17-4.03,.49-5.66,1.96-1.28,1.16-2.7,2.16-3.99,3.3-.34,.3-.5,.84-.65,1.3-.17,.54-.26,1.12-.33,1.69-.03,.25,.01,.63,.17,.76,1.01,.84,1.87,1.93,3.36,1.98,.63,.02,1.3,.01,1.89,.2,.49,.15,.91,.55,1.32,.89,.08,.06,.03,.41-.07,.52-.09,.09-.39,.12-.51,.04-1.65-1.05-3.38-.87-5.13-.37-.19,.05-.39,.09-.58,.09-.11,0-.22-.08-.56-.22,.41-.38,.73-.69,1.16-1.09Z"
+  var bounce4 = "M18.61,21.36q-.1-.88,1.81-1.85c-2.17-1.54-1.24-3.66-1.14-5.56-1.24-.46-2.44-1.15-3.69-1.29-1.78-.2-3.61,.02-5.42,.01-3.08,0-6.16-.04-9.23-.08-.13,0-.26-.13-.78-.4,.68-.25,1.05-.49,1.43-.5,3.85-.08,7.52-1.05,11.1-2.31,3.55-1.24,6.81-3.13,10.04-5.04,1.94-1.14,3.91-2.35,6.03-3.05,3.29-1.08,6.6-.79,9.58,1.2,1.83,1.22,2.03,2.9,.78,4.69-.91,1.3-2.01,2.04-3.65,2.08-1.02,.03-1.82,.5-2.65,1.27-1.24,1.15-2.8,2.11-4.39,2.67-1.52,.53-1.25,1.73-1.66,2.69-.37,.86,.31,1.21,.82,1.72,1.27,1.25,2.95,1.34,4.51,1.84,.58,.19,1.04,.74,1.56,1.13-.7,.79-1.17-.17-1.76-.21-1.12-.08-2.24-.1-3.37-.16-.46-.02-.92-.05-1.38-.08,.28-.32,.57-.63,.93-1.04-.29-.21-.63-.46-.98-.69-1.06-.69-1.81-1.52-1.61-2.91,.12-.88-.38-1.21-1.22-1.15-.44,.03-.87,.02-1.31,.03-2.55,.05-2.2,.31-2.95,2.57-.26,.77,1.41,2.58,2.24,2.56,.64-.01,1.28-.06,1.91-.01,.4,.03,1.08,.17,1.12,.36,.09,.47-.12,.99-.21,1.49h-.72c-1.03-1.01-3.87-1.01-5.25,0h-.48Z"
+  var bounce5 = "M20.03,21.02c-2.26-1.56-.82-3.33-.54-4.93-1.6-.7-3.09-1.59-4.71-1.99-1.22-.3-2.6,.02-3.91,.06-3.17,.1-6.35,.21-9.52,.27-.26,0-.53-.33-.79-.51,.27-.19,.52-.49,.81-.54,3.12-.52,6.27-.94,9.38-1.53,1.26-.24,2.49-.76,3.69-1.24,1.4-.56,2.76-1.2,4.12-1.84,.96-.45,1.92-.92,2.83-1.47,2.58-1.54,5.1-3.18,7.71-4.67,2.46-1.41,5.05-2.28,7.97-1.48,2.65,.73,4.01,2.88,3.11,5.05-.43,1.04-1.15,1.77-2.28,2.09-1.91,.53-3.34,1.64-4.51,3.27-1.21,1.68-2.93,2.85-4.85,3.72-.48,.22-1.22,.6-1.25,.95-.08,.95-.6,2.09,.55,2.82,1.08,.68,2.04,1.58,3.5,1.42,.64-.07,1.35,.11,1.98,.34,.32,.12,.52,.57,.78,.87-.37,.12-.74,.34-1.11,.33-1.57-.03-3.14-.1-4.7-.19-.33-.02-.83-.08-.93-.28-.13-.26,.05-.69,.11-1.15-1.59-.86-2-2.31-1.42-4.22-1.7,0-3.24,0-4.77,0-.14,0-.37,.09-.4,.18-.25,.98-.82,2.05-.59,2.92,.23,.88,1.15,1.65,2.42,1.49,.7-.09,1.43,.01,2.13,.15,.26,.05,.46,.43,.69,.67-.26,.18-.51,.49-.79,.52-1.64,.19-3.28,.33-4.93,.44-.27,.02-.67-.12-.79-.31-.09-.16,.1-.55,.26-.77,.12-.17,.39-.24,.77-.45Z"
+  var bounce6 = "M19.82,25.84c-3-1.53-1.66-3.47-.65-5.67-3.12-.09-6.03-.23-8.93-.24-2.84,0-5.68,.16-8.53,.19-.35,0-.7-.33-1.05-.51,.35-.18,.69-.46,1.06-.52,2.51-.38,5.05-.56,7.52-1.11,1.55-.35,2.98-1.23,4.45-1.9,3.75-1.7,7.26-3.81,10.71-6.04,1.47-.96,2.29-2.25,2.3-4.04,0-.43,.09-.87,.16-1.3,.38-2.35,1.86-3.73,4.02-3.78,1.97-.04,3.83,1.45,4.02,3.65,.23,2.77,.79,5.56-.06,8.35-.73,2.4-1.93,4.42-4.05,5.8-1.05,.68-2.32,1.09-3.25,1.9-.63,.55-.91,1.57-1.16,2.43-.07,.23,.47,.73,.83,.98,1.1,.79,2.24,1.35,3.72,1.14,.68-.09,1.47,.44,2.16,.78,.2,.1,.25,.5,.37,.77-.3,.11-.73,.41-.89,.31-1.58-1-3.2-.54-4.83-.26-.93,.16-1.12-.15-.77-1.4-2.32-.7-2.18-2.49-1.72-4.35-1.36-.1-2.6-.21-3.85-.26-.25,0-.55,.19-.76,.37-.2,.18-.32,.45-.46,.69-1.02,1.72-.79,2.67,.96,3.63,.27,.15,.68,.07,1.02,.08,.99,.03,1.98,0,2.96,.11,.24,.03,.44,.5,.65,.76-.37,.3-.93,.92-1.09,.84-1.61-.88-3.16-.25-4.73,.03-.12,.02-.24,.11-.34,.08-.34-.1-.68-.23-1.02-.35,.17-.28,.33-.57,.53-.82,.08-.11,.26-.14,.7-.36Z"
+  var bounce7 = "M18.95,27.88c-2.5-1.53-1.89-3.41-.9-5.36-1.6-.77-3.21-.69-4.81-.47-3.85,.52-7.68,1.08-11.53,1.58-.3,.04-.64-.25-.96-.39,.26-.29,.48-.77,.79-.83,1.55-.33,3.11-.65,4.68-.79,3.8-.33,6.86-2.27,9.85-4.36,1.78-1.25,3.57-2.53,5.19-3.97,2.2-1.96,3.51-4.34,2.77-7.47-.52-2.22,.87-4.36,3.06-4.93,2.12-.55,4.24,.66,5.07,2.72,1.38,3.43,1.79,7,1.4,10.62-.41,3.89-2.91,6.34-6.35,7.78-1.51,.63-1.24,1.96-1.65,2.99-.11,.28,.85,1,1.34,1.5,1,1.01,2.26,.86,3.52,.84,.7,0,1.43,.12,2.08,.37,.27,.1,.36,.68,.53,1.05-.37,.05-.73,.15-1.1,.14-1.65-.03-3.3-.13-4.94-.12-1.31,0-1.4-.04-1.1-1.36-2.21-.75-1.68-2.72-1.85-4.58-.69,.05-1.34,.08-1.98,.16-.59,.07-1.18,.29-1.76,.24-.69-.06-1.25-.11-1.48,.71-.23,.79-.53,1.5,.16,2.31,.89,1.04,1.82,1.63,3.25,1.38,.56-.1,1.19,.07,1.74,.26,.24,.08,.38,.49,.56,.76-.26,.14-.55,.45-.76,.4-1.9-.45-3.68,.12-5.5,.48-.26,.05-.58-.24-.88-.37,.14-.26,.23-.57,.44-.76,.22-.2,.55-.27,1.11-.51Z"
+  var bounce8 = "M17.64,30c-.54-.99-.16-1.54,1.06-1.78-2.09-1.59-.54-3.59-.91-5.66-1.24-.07-2.61-.39-3.87-.16-3.93,.72-7.82,1.67-11.74,2.5-.52,.11-1.08,0-1.63-.02,.45-.34,.85-.83,1.36-1.01,3.32-1.19,6.74-2.12,9.96-3.51,3.32-1.43,6.13-3.72,8.53-6.46,.52-.6,1.11-1.13,1.67-1.69,1.62-1.64,2.33-3.48,1.66-5.82-.47-1.67-.03-3.24,1.25-4.47,2.01-1.94,5.22-1.3,6.56,1.17,1.15,2.12,1.94,4.32,2.19,6.72,.4,3.96-.66,7.4-3.49,10.28-1.06,1.08-2.06,2.11-3.63,2.56-.46,.13-.67,1.36-.84,2.13-.06,.29,.33,.68,.54,1,.08,.12,.31,.14,.39,.26,1.11,1.7,2.9,1.67,4.62,1.82,.2,.02,.44,.01,.57,.13,.33,.27,.61,.6,.92,.9-.4,.12-.8,.33-1.21,.34-1.45,.03-2.91,0-4.36-.04-.43-.01-.86-.17-1.29-.25,.19-.37,.37-.74,.64-1.26-.64-.5-1.72-.96-2.08-1.74-.35-.78,.01-1.89,.07-2.87h-4.79c-.26,.44-.5,.79-.69,1.17-.96,1.94,.02,3.63,2.2,3.86,.67,.07,1.32,.25,1.99,.35,1.44,.21,1.53,.38,.77,1.55h-1.19c-1.3-.89-3.57-.89-4.77,0h-.48Z"
+
+  var tip1 = "M5.42,29.72c.32-1.01,.39-1.79-.78-2.16-.36-.11-.75-.37-.95-.68-1.51-2.26-3.2-4.45-2.98-7.41,.09-1.26,.26-2.53,.31-3.79,.1-2.75,1.75-4.74,3.17-6.88,1.01-1.52,1.99-3.12,2.64-4.81,.58-1.53,1.25-2.76,2.92-3.07,1.77-.33,3.11,.43,3.93,1.99,.64,1.22,1.35,2.46,1.65,3.78,.51,2.26,2,4.01,2.78,6.09,1.59,4.28,1.61,8.49-1.02,12.69,.47,.38,1.07,.8,1.58,1.31,.25,.26,.33,.69,.49,1.04-.39,.09-.86,.36-1.14,.22-.66-.31-1.23-.82-1.89-1.28-.14,.34-.28,.73-.47,1.11-.44,.87-1.07,1.2-2.12,1.04-2.08-.31-4.18-.45-6.26-.66-.38,1.65-.23,1.84,1.43,1.83,.58,0,1.37-.2,1.26,.7-.04,.32-.86,.77-1.32,.76-1.57-.02-3.15-.18-4.71-.38-.32-.04-.58-.49-.87-.75,.31-.24,.59-.59,.94-.68,.43-.12,.92-.03,1.4-.03Z"
+  var tip2 = "M.24,18.1c0-.48,0-.95,0-1.43,.44-1.09,.75-2.26,1.34-3.25,1.06-1.79,2.12-3.64,3.52-5.15,1.32-1.43,2.03-3.09,2.72-4.79,.54-1.33,1.32-2.25,2.73-2.52,1.39-.27,2.91,.26,3.45,1.52,.88,2.07,2.66,3.82,2.36,6.34-.02,.14,.06,.32,.14,.44,1.57,2.3,1.64,5.01,2.06,7.61,.39,2.41-.21,4.66-1.34,6.77-.42,.78-1.02,1.47-1.49,2.13,.58,.82,1.2,1.56,1.64,2.39,.18,.34-.03,.89-.06,1.35-.44-.15-.98-.18-1.29-.47-.49-.46-.82-1.09-1.15-1.55-.57,.43-.99,.95-1.47,1.02-.27,.04-.66-.66-.95-.97H7.09c.03,.22-.03,.69,.15,.83,.6,.46,1.31,.77,1.94,1.18,.37,.24,.69,.58,1.03,.87-.35,.25-.71,.74-1.03,.72-.7-.06-1.46-.26-2.04-.64-1.03-.68-1.79-1.76-3.13-2.02-.26-.05-.43-.63-.64-.96,.38-.2,.75-.48,1.16-.58,.34-.08,.73,.06,1.1,.1-.07-.43-.2-.62-.38-.74-1.59-1.02-2.65-2.47-3.37-4.19-.56-1.33-1.1-2.67-1.65-4Z"
+  var tip3 = "M12.37,28.65c-2.4-1.31-4.81-2.62-7.34-4.01-.04,.6-.07,1.24-.14,1.87-.07,.67-.28,1.32-1.1,1.29-.81-.04-1.05-.67-.94-1.37,.2-1.23-.16-2.32-.64-3.43-.17-.39-.09-.9-.13-1.35-.04-.33-.01-.71-.16-.98C-.18,16.98,.37,13.52,2.84,10.26c.74-.97,1.55-1.91,2.46-2.72,1.02-.9,1.68-1.93,2.03-3.24,.69-2.6,1.95-3.58,4.34-3.46,1.69,.09,3,.84,3.51,2.52,.9,2.95,1.68,5.94,2.54,8.9,1.16,3.95,.53,7.68-1.26,11.29-.6,1.21-1.33,2.35-1.9,3.57-.22,.47-.38,1.39-.17,1.54,.44,.32,1.15,.29,1.75,.35,.17,.02,.39-.23,.54-.19,.38,.11,.91,.22,1.06,.5,.15,.28,.04,.95-.2,1.13-.48,.36-1.1,.63-1.69,.69-1.24,.12-2.49,.06-3.74,.1-.67,.02-1.35,0-1.49-.81-.15-.9,.51-1.13,1.23-1.24,.11-.02,.2-.09,.31-.14,.06-.13,.13-.26,.19-.39Z"
+  var tip4 = "M15.17,31.68h-.47c.03-.91-.67-.88-1.27-1.01-.35-.07-.69-.21-1.04-.32,.18-.32,.39-.63,.54-.96,.21-.45,.38-.91,.48-1.16-1.9-.55-3.55-1.21-5.26-1.46-2.01-.29-2.59-2.17-3.88-3.48-.43,2.09-.86,2.27-2.38,1.31-.55-.34-1.1-.68-1.65-1.02,0-.16,0-.32,0-.48,.82-.92,1.28-2.01,.89-3.21-.72-2.2,.12-4.19,.66-6.22,.26-.97,.61-1.99,1.19-2.79,.86-1.17,1.98-2.14,2.97-3.21,.23-.25,.44-.54,.57-.85,.58-1.37,1.07-2.79,1.73-4.13,.26-.52,.8-.98,1.32-1.28C11.99-.02,14.35,1.98,15.11,3.98c.93,2.47,1.76,4.99,2.64,7.48,.76,2.17,1.58,4.34,1.23,6.7-.2,1.36-.63,2.69-.85,4.05-.3,1.8-1.23,3.29-2.46,4.5-.88,.87-.45,1.69-.17,2.36,.3,.69,1.13,.64,1.88,.35,.35-.14,.82,.03,1.24,.06-.19,.43-.29,.97-.61,1.26-.27,.24-.82,.14-1.21,.27-.55,.18-1.08,.44-1.62,.66Z"
+  var tip5 = "M14.34,28.15c-2.2-.39-4.24-.71-6.26-1.13-.59-.12-1.14-.53-1.67-.85-.99-.59-1.95-1.21-3-1.86-.43,.82-.69,1.45-1.08,1.97-.19,.24-.65,.27-.98,.4-.09-.35-.37-.82-.24-1.03,1-1.55,.45-2.93,0-4.53-.38-1.35,.03-2.94,.15-4.42,.17-2.21,.21-4.45,1.36-6.45,.3-.51,.56-1.07,.97-1.48,1.23-1.22,1.8-2.73,2.1-4.38,.3-1.7,1.79-3.15,3.47-3.45,1.65-.3,3.02,1.3,4,3,1.45,2.53,2.9,5.05,4.38,7.57,1.57,2.67,2.42,5.43,1.7,8.58-.51,2.24-1.22,4.32-2.63,6.16-.22,.29-.03,.91-.03,1.71,.93-.47,1.53-.83,2.16-1.06,.31-.11,.7,0,1.06,.03-.11,.37-.1,.97-.33,1.08-1.87,.93-3.81,1.72-5.28,3.31-.12,.13-.36,.23-.54,.21-.5-.04-.99-.15-1.49-.23,.29-.39,.5-.93,.89-1.15,1.42-.81,1.6-1.06,1.31-2.01Z"
+  var tip6 = "M3.26,26.15c-2.33-1.68-1.92-4.4-2.1-6.94-.08-1.06-.19-2.12-.26-3.18-.15-2.09,.09-4.03,1.24-5.91,.98-1.59,1.57-3.43,2.3-5.17,.35-.83,.51-1.78,1.01-2.5,1.24-1.81,3.39-2.17,5.07-.78,1.02,.84,1.98,1.88,2.6,3.03,1.15,2.13,2.79,3.8,4.29,5.64,1.61,1.96,3.09,4.24,3,6.9-.06,1.9-.78,3.78-1.21,5.66-.04,.18-.13,.36-.01,.81,.53-.32,1.07-.61,1.58-.96,.43-.3,.83-1.01,1.33-.34,.18,.24-.09,1.08-.4,1.37-.67,.64-1.51,1.1-2.19,1.57-.18,1.01-.3,2.02-.55,3-.07,.27-.53,.45-.81,.67-.15-.36-.4-.7-.42-1.07-.06-.96-.02-1.93-.02-2.89-.11-.05-.22-.1-.34-.16-.35,.32-.69,.65-1.05,.97-.58,.52-1.15,1.07-1.76,1.56-1.93,1.5-4,1.96-6.32,.9-.55-.25-1.24-.17-1.83-.24,.1,.43,.18,.79,.26,1.15-.39,.04-.78,.13-1.17,.11-.31-.02-.63-.13-.9-.27-.64-.34-.93-.05-1.14,.54-.15,.41-.32,.84-.59,1.16-.19,.23-.58,.3-.88,.44-.12-.34-.41-.74-.32-1,.46-1.33,1.03-2.63,1.61-4.06Z"
+  var tip7 = "M5.22,27.64c-2.82-.95-3.43-1.94-3.36-4.84,.03-1.21-.31-2.42-.48-3.63-.19-1.37-.39-2.74-.58-4.11-.02-.12-.06-.24-.04-.35,.41-2.64,.71-5.3,2-7.73,.64-1.2,1.04-2.53,1.6-3.78,.7-1.56,1.91-2.42,3.65-2.34,1.69,.08,2.77,1.03,3.36,2.58,.28,.74,.51,1.5,.81,2.23,.43,1.08,.99,1.96,2.11,2.56,1.49,.79,2.73,1.88,3.6,3.48,1.46,2.71,2.58,5.42,2.31,8.57-.02,.24,.27,.63,.51,.73,.51,.21,1.1,.2,1.6,.4,.3,.12,.5,.47,.75,.72-.3,.19-.59,.51-.91,.55-.41,.05-.85-.22-1.27-.19-.56,.03-1.19,.08-1.64,.36-1.78,1.15-3.5,2.4-5.24,3.62-.52,.36-.99,.8-1.55,1.07-.51,.25-1.11,.45-1.66,.43-1.36-.04-2.71-.23-4.14-.36-.11,.62-.18,1.07-.28,1.65,.47,.1,.94,.14,1.35,.32,.28,.12,.47,.43,.71,.66-.28,.21-.54,.48-.86,.62-.19,.08-.46-.04-.7-.06-.97-.07-1.93-.12-2.9-.2-.31-.02-.69,.01-.92-.14-.35-.23-.6-.62-.89-.94,.39-.13,.8-.4,1.17-.36,1.26,.15,1.67-.13,1.87-1.55Z"
+  var tip8 = "M7.83,30.96h-.47c-.5-.19-.99-.51-1.5-.54-.69-.04-1.42,.27-2.09,.17-.46-.07-.86-.59-1.28-.9,.43-.13,.89-.42,1.3-.36,1.05,.15,1.04-.71,1.25-1.26,.19-.51,.74-1.1-.08-1.66-2.41-1.66-3.55-4.16-4-6.9-.51-3.13-.55-6.35,.56-9.39,.91-2.48,2.04-4.88,3.22-7.24,.83-1.66,3-2.44,4.79-1.87,1.02,.33,1.98,.83,2.29,2.03,.31,1.19,.52,2.42,.99,3.54,.36,.87,.92,1.75,1.62,2.36,3.22,2.81,4.91,6.26,4.61,10.57-.07,1.07-.53,2.11-.78,3.07,.79,.52,1.56,.99,2.28,1.53,.17,.13,.32,.5,.25,.69-.07,.19-.43,.44-.61,.4-.4-.08-.77-.32-1.15-.5-.27-.13-.59-.43-.79-.37-.89,.29-1.82,.58-2.61,1.07-2.2,1.36-4.46,2.38-7.14,1.93-.57-.1-1.16-.08-1.7-.12-.59,1.04-.56,1.73,.67,2.12,.92,.29,.92,.93,.36,1.63Z"
+
+  var parrotPaths = [
+    parrot1,
+    parrot2,
+    parrot3,
+    parrot4,
+    parrot5,
+    parrot6,
+    parrot7,
+    parrot8,
+    parrot9,
+    parrot10
+  ]
+
+  var bouncePaths = [
+    bounce1,
+    bounce2,
+    bounce3,
+    bounce4,
+    bounce5,
+    bounce6,
+    bounce7,
+    bounce8
+  ]
+
+  var tipPaths = [
+    tip1,
+    tip2,
+    tip3,
+    tip4,
+    tip5,
+    tip6,
+    tip7,
+    tip8,
+  ]
+
+  var theBird = new partyParrot(110, 60, 2)
+  var bounceBird = new bounceParrot(80, 40, 3.5)
+  var tipBird = new tipParrot(125, 55, 3)
+
+ /* var theLights = new lights()
+  var theConfetti = new confettiOrganizer()
+*/
+ // var proFrontColor = []
+  var oldFrontColor;
+  var proBackColor = []
+  var oldBackColor;
+  var frontCycle = 0
+  var backCycle = 0;
+
+  var proConfettiColor = []
+  var oldConfettiColor;
+
+  var proLightsColor = []
+  var oldLightsColor;
+
+  function update() {
+
+    if(oldFrontColor != frontColor){
+      proFrontColor = hexToHSL(frontColor)
+      oldFrontColor = frontColor
+    }
+
+    if(oldBackColor != backColor){
+      proBackColor = hexToHSL(backColor)
+      oldBackColor = backColor
+    }
+
+    if(oldConfettiColor != confettiColor){
+      proConfettiColor = hexToHSL(confettiColor)
+      oldConfettiColor = confettiColor
+    }
+
+    if(oldLightsColor != lightsColor){
+      proLightsColor = hexToHSL(lightsColor)
+      oldLightsColor = lightsColor
+    }
+
+    if(colorCycle) frontCycle < 360 ? frontCycle+=cycleSpeed/5 : frontCycle = frontCycle % 360
+    else frontCycle = 0;
+
+    if(backColorCycle) backCycle < 360 ? backCycle+=backCycleSpeed/50 : backCycle = backCycle % 360
+    else backCycle = 0;
+
+    if(birdSpeed > 0){
+      DrawRect(0, 0, 320, 200, `hsl(${proBackColor[0] + backCycle}, ${proBackColor[1]}%, ${proBackColor[2]}%)`)
+  
+      for (let i = 0; i < effects.length; i++) {
+        effects[i].draw();
+        if (effects[i].lifetime <= 0) {
+          effects.splice(i, 1);
+        }
+      };
+  
+      if(lightsOn) theLights.draw()
+      if(confettiOn) theConfetti.draw()
+  
+      ctx.save()
+      ctx.translate(xPos * 3, yPos * 2)
+      ctx.scale(xScale / 50, xScale / 50)
+      if(birdType == "Classic") theBird.draw()
+      else if(birdType == "Headbang") bounceBird.draw()
+      else if(birdType == "Tippytap") tipBird.draw()
+      ctx.restore()
+    }
+
+    window.requestAnimationFrame(update);
+  };
+
+  function confettiOrganizer(){
+    this.start = Date.now()
+    this.effects = []
+    this.draw = function(){
+      let elapsed = Date.now() - this.start;
+      if(elapsed > 1500){
+        this.start = Date.now()
+        let loopX = Math.random() * 100 + 110
+        let loopY = Math.random() * 50 + 25
+        for(let i = 0; i < 20; i++){
+          this.effects.push(new confettiParticle(loopX, loopY))
+        }
+      }
+      this.effects.forEach((ele, i)=>{
+        ele.draw()
+        if(ele.lifetime <= 0) this.effects.splice(i, 1)
+      })
+    }
+  }
+
+  function confettiParticle(x, y){
+    this.x = x;
+    this.y = y;
+    this.vx = 5 - Math.random() * 10
+    this.vy = 5 - Math.random() * 10
+    this.ay = .1;
+    this.ax = .95
+    this.lifetime = 10;
+    this.color = `hsl(${Math.random() * 360 * confettiRange / 100 + proConfettiColor[0] + frontCycle}, ${proConfettiColor[1]}%, ${proConfettiColor[2]}%)`
+    this.draw = function(){
+      DrawCircle(this.x, this.y, 10, this.color)
+      this.x+=this.vx;
+      this.y+=this.vy;
+      this.vx*=this.ax;
+      this.vy+=this.ay;
+      if(this.y > 210) this.lifetime = 0;
+    }
+  }
+
+  function lights(){
+    this.effects = []
+    this.draw = function(){
+      if(this.effects.length < 4){
+        this.effects.push(new spotlight(this.effects.length%2))
+      }
+      this.effects.forEach(ele=>ele.draw())
+    }
+  }
+
+  function spotlight(dir){
+    this.rotate = 0;
+    this.mod = 1000 * Math.random()
+    this.points = dir ? [50, 250] : [270, 250];
+    this.draw = function(){
+      ctx.save()
+      ctx.translate(this.points[0], this.points[1])
+      ctx.rotate(this.rotate)
+      ctx.translate(-this.points[0], -this.points[1])
+      DrawRect(this.points[0], this.points[1], 50, -500, `hsl(${proLightsColor[0] + frontCycle}, ${proLightsColor[1]}%, ${proLightsColor[2]}%)`)
+      this.rotate = Math.sin((Date.now() - this.mod) / 800)
+      ctx.restore()
+    }
+  }
+
+  function tipParrot(x, y, scale){
+    this.x = x;
+    this.y = y;
+    this.scale = scale;
+    this.count = 0;
+    this.start = Date.now()
+    this.draw = function(){
+      let elapsed = Date.now() - this.start
+      if(birdForm == "Single"){
+        DrawPath(this.x, this.y, tipPaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+      } else if (birdForm == "Row"){
+        DrawPath(this.x - 100, this.y, tipPaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+        DrawPath(this.x, this.y, tipPaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+        DrawPath(this.x + 100, this.y, tipPaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+      } else if (birdForm == "Column"){
+        DrawPath(this.x, this.y - 100, tipPaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+        DrawPath(this.x, this.y, tipPaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+        DrawPath(this.x, this.y + 100, tipPaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+      } else if (birdForm == "Tile"){
+        DrawPath(this.x, this.y - 100, tipPaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+        DrawPath(this.x, this.y, tipPaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+        DrawPath(this.x, this.y + 100, tipPaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+        DrawPath(this.x - 100, this.y - 100, tipPaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+        DrawPath(this.x - 100, this.y, tipPaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+        DrawPath(this.x - 100, this.y + 100, tipPaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+        DrawPath(this.x + 100, this.y - 100, tipPaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+        DrawPath(this.x + 100, this.y, tipPaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+        DrawPath(this.x + 100, this.y + 100, tipPaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+      }
+      if(elapsed > (100 - birdSpeed)){
+        this.start = Date.now()
+        this.count < 7 ? this.count++ : this.count = 0;
+      }
+    }
+  }
+
+  function bounceParrot(x, y, scale){
+    this.x = x;
+    this.y = y;
+    this.scale = scale;
+    this.count = 0;
+    this.start = Date.now()
+    this.draw = function(){
+      let elapsed = Date.now() - this.start
+      let loopY;
+      if(this.count == 0) loopY = 0;
+      else if(this.count == 1) loopY = 20
+      else if(this.count == 2) loopY = 35
+      else if(this.count == 3) loopY = 40
+      else if(this.count == 4) loopY = 35
+      else if(this.count == 5) loopY = 10
+      else if(this.count == 6) loopY = 0
+      else if(this.count == 7) loopY = 0
+      if(birdForm == "Single"){
+        DrawPath(this.x, this.y + loopY, bouncePaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+      } else if (birdForm == "Row"){
+        DrawPath(this.x - 110, this.y + loopY, bouncePaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+        DrawPath(this.x, this.y + loopY, bouncePaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+        DrawPath(this.x + 110, this.y + loopY, bouncePaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+      } else if (birdForm == "Column"){
+        DrawPath(this.x, this.y + loopY - 100, bouncePaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+        DrawPath(this.x, this.y + loopY, bouncePaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+        DrawPath(this.x, this.y + loopY + 100, bouncePaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+      } else if (birdForm == "Tile"){
+        DrawPath(this.x, this.y + loopY - 100, bouncePaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+        DrawPath(this.x, this.y + loopY, bouncePaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+        DrawPath(this.x, this.y + loopY + 100, bouncePaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+        DrawPath(this.x - 110, this.y + loopY - 100, bouncePaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+        DrawPath(this.x - 110, this.y + loopY, bouncePaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+        DrawPath(this.x - 110, this.y + loopY + 100, bouncePaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+        DrawPath(this.x + 110, this.y + loopY - 100, bouncePaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+        DrawPath(this.x + 110, this.y + loopY, bouncePaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+        DrawPath(this.x + 110, this.y + loopY + 100, bouncePaths[this.count], this.scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+      }
+      if(elapsed > (100 - birdSpeed)){
+        this.start = Date.now()
+        this.count < 7 ? this.count++ : this.count = 0;
+      }
+    }
+  }
+
+  function partyParrot(x, y, scale){
+    this.x = x;
+    this.y = y;
+    this.scale = scale;
+    this.count = 0;
+    this.start = Date.now()
+    this.draw = function(){
+      let elapsed = Date.now() - this.start
+      if(birdForm == "Single"){
+        partyHelper(this.x, this.y, this.count, this.scale)
+      } else if (birdForm == "Row"){
+        partyHelper(this.x - 110, this.y, this.count, this.scale)
+        partyHelper(this.x, this.y, this.count, this.scale)
+        partyHelper(this.x + 110, this.y, this.count, this.scale)
+      } else if (birdForm == "Column"){
+        partyHelper(this.x, this.y - 100, this.count, this.scale)
+        partyHelper(this.x, this.y, this.count, this.scale)
+        partyHelper(this.x, this.y + 100, this.count, this.scale)
+      } else if (birdForm == "Tile"){
+        partyHelper(this.x - 110, this.y - 100, this.count, this.scale)
+        partyHelper(this.x - 110, this.y, this.count, this.scale)
+        partyHelper(this.x - 110, this.y + 100, this.count, this.scale)
+        partyHelper(this.x, this.y - 100, this.count, this.scale)
+        partyHelper(this.x, this.y, this.count, this.scale)
+        partyHelper(this.x, this.y + 100, this.count, this.scale)
+        partyHelper(this.x + 110, this.y - 100, this.count, this.scale)
+        partyHelper(this.x + 110, this.y, this.count, this.scale)
+        partyHelper(this.x + 110, this.y + 100, this.count, this.scale)
+      }
+      if(elapsed > (100 - birdSpeed)){
+        this.start = Date.now()
+        this.count < 9 ? this.count++ : this.count = 0;
+      }
+    }
+  }
+
+  function partyHelper(x, y, count, scale){
+    let loopX = Math.cos(-(Math.PI * 2) / 10 * (count + 1)) * 20 + 55 + x
+    let loopY = Math.sin(-(Math.PI * 2) / 10 * (count + 1)) * 15 + 45 + y
+    DrawPath(x, y + count * scale, parrotPaths[count], scale, `hsl(${proFrontColor[0] + frontCycle}, ${proFrontColor[1]}%, ${proFrontColor[2]}%)`)
+    DrawTriangle(loopX + 5, loopY + 25, loopX - 5, loopY, loopX + 15, loopY, "grey")
+    DrawCircle(loopX + 5, loopY, 10, "grey")
+    DrawCircle(loopX - 12, loopY - 10, 6, `hsl(${proBackColor[0] + backCycle}, ${proBackColor[1]}%, ${20}%)`)
+    DrawCircle(loopX + 20, loopY - 10, 6, `hsl(${proBackColor[0] + backCycle}, ${proBackColor[1]}%, ${20}%)`)
+  }
+
+  function DrawPath(x, y, path, scale, color) {
+    ctx.fillStyle = color;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale)
+    let ex = new Path2D(path);
+    ctx.fill(ex);
+    ctx.restore();
+  };
+
+  function DrawTriangle(cord1X, cord1Y, cord2X, cord2Y, cord3X, cord3Y, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.moveTo(cord1X, cord1Y);
+    ctx.lineTo(cord2X, cord2Y);
+    ctx.lineTo(cord3X, cord3Y);
+    ctx.lineTo(cord1X, cord1Y);
+    ctx.fill();
+  };
+
+  function DrawCircle(x, y, radius, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.arc(x, y, radius, 0, 2 * Math.PI)
+    ctx.fill();
+  };
+
+  function DrawStroke(x, y, radius, color, stroke) {
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = stroke;
+    ctx.arc(x, y, radius, 0, 2 * Math.PI)
+    ctx.stroke();
+  };
+
+  function DrawRect(x, y, width, height, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  };
+
+  function hexToHSL(H) {
+  // Convert hex to RGB first
+  let r = 0, g = 0, b = 0;
+  if (H.length == 4) {
+    r = "0x" + H[1] + H[1];
+    g = "0x" + H[2] + H[2];
+    b = "0x" + H[3] + H[3];
+  } else if (H.length == 7) {
+    r = "0x" + H[1] + H[2];
+    g = "0x" + H[3] + H[4];
+    b = "0x" + H[5] + H[6];
+  }
+  // Then to HSL
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  let cmin = Math.min(r,g,b),
+      cmax = Math.max(r,g,b),
+      delta = cmax - cmin,
+      h = 0,
+      s = 0,
+      l = 0;
+
+  if (delta == 0)
+    h = 0;
+  else if (cmax == r)
+    h = ((g - b) / delta) % 6;
+  else if (cmax == g)
+    h = (b - r) / delta + 2;
+  else
+    h = (r - g) / delta + 4;
+
+  h = Math.round(h * 60);
+
+  if (h < 0)
+    h += 360;
+
+  l = (cmax + cmin) / 2;
+  s = delta == 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+  s = +(s * 100).toFixed(1);
+  l = +(l * 100).toFixed(1);
+
+  return [h, s, l];
+}
+
+  window.requestAnimationFrame(update);
+</script>

@@ -1,0 +1,837 @@
+<head>
+  <title>DC Universe</title>
+  <meta description="DC大学人物特效集。随着新电影的上映，更多的角色即将出现." />
+  <meta publisher="SignalRGB，言之" />
+
+  <meta property="profile" label="Profile selection" type="combobox"
+    values="AquaMan,Batman,Green Lantern,Joker,Shazam!,Superman,Wonder Woman" default="Shazam!" />
+  <meta property="movement" label="Movement" type="boolean" default="1" />
+  <meta property="keypressEffect" label="Keypress Effects" type="boolean" default="1" />
+  <meta property="animationSpeed" label="Animation Speed" type="number" default="50" min="0" max="100">
+
+</head>
+
+<body style="margin: 0; padding: 0; background: #000;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  //engine.
+  var canvas, ctx;
+  let lightning = [];
+  let tapParticles = [];
+  let tappedTimer = 0;
+
+
+  let aquamanTridentSVG = "m 435.55502,579 0,684.7224 c 18.17609,-1.1966 41.80322,-5.3848 59.74764,-9.2726 3.58731,73.57 23.92502,154.9156 81.64343,213.8332 -39.47615,-1.4945 -70.28051,-18.5427 -94.50342,-46.3555 7.62534,1.1966 16.89541,1.497 24.8212,0.7485 -21.53173,-35.8888 -34.69217,-87.4764 -39.47615,-132.3374 -8.6743,2.0928 -23.41074,3.7376 -32.2327,4.1857 l 0,137.8699 c 8.52156,-0.746 18.77442,-3.2895 27.51238,-7.1773 -16.51352,27.2145 -32.96343,58.0189 -46.12131,91.8149 -13.15788,-33.796 -29.60774,-64.6004 -46.12381,-91.8149 8.74051,3.8878 18.99081,6.4313 27.51488,7.1773 l 0,-137.8699 c -8.82196,-0.4479 -23.56091,-2.0929 -32.2327,-4.1857 -4.78398,44.861 -17.94437,96.4486 -39.47615,132.3374 7.92579,0.7485 17.19586,0.4479 24.82125,-0.7485 -24.22291,27.8128 -55.02732,44.861 -94.50347,46.3555 57.71846,-58.9176 78.05612,-140.2632 81.64348,-213.8332 17.94437,3.8878 41.5715,8.076 59.74759,9.2726 L 398.01232,579 Z"
+  let shazamLogo = " M 161 455 L 161 455 L 162 445 L 164 435 L 165 425 L 167 415 L 168 405 L 170 395 L 171 385 L 173 375 L 174 365 L 176 355 L 177 345 L 179 335 L 180 325 L 182 315 L 183 305 L 185 295 L 186 285 L 180 281 L 170 281 L 160 281 L 154 278 L 157 268 L 160 258 L 163 248 L 166 238 L 169 228 L 172 218 L 175 208 L 178 198 L 182 188 L 185 178 L 182 171 L 172 171 L 162 171 L 152 171 L 150 165 L 153 155 L 157 145 L 161 135 L 165 125 L 169 115 L 173 105 L 176 95 L 180 85 L 184 75 L 188 65 L 192 55 L 196 45 L 205 44 L 215 44 L 225 44 L 235 44 L 245 44 L 255 44 L 265 44 L 275 44 L 285 44 L 295 44 L 305 44 L 315 44 L 325 44 L 335 44 L 345 44 L 351 47 L 345 57 L 340 67 L 335 77 L 329 87 L 324 97 L 319 107 L 313 117 L 308 127 L 303 137 L 297 147 L 303 151 L 313 151 L 323 151 L 333 151 L 343 151 L 347 155 L 341 165 L 336 175 L 330 185 L 324 195 L 318 205 L 313 215 L 307 225 L 301 235 L 295 245 L 299 250 L 309 250 L 319 250 L 323 254 L 314 264 L 306 274 L 298 284 L 290 294 L 282 304 L 274 314 L 266 324 L 258 334 L 250 344 L 242 354 L 234 364 L 226 374 L 218 384 L 210 394 L 202 404 L 194 414 L 186 424 L 178 434 L 170 444 L 162 454";
+  let batarang = " M 256 371 L 256 371 L 248 359 L 239 347 L 229 336 L 217 324 L 205 314 L 193 307 L 181 302 L 169 301 L 157 302 L 145 303 L 133 307 L 122 309 L 119 297 L 113 285 L 107 273 L 95 262 L 83 254 L 71 250 L 59 247 L 47 246 L 35 246 L 23 247 L 11 250 L 16 238 L 24 226 L 33 214 L 44 202 L 56 191 L 68 181 L 80 173 L 92 166 L 104 161 L 116 156 L 128 152 L 140 148 L 152 146 L 159 156 L 170 168 L 181 176 L 193 182 L 205 187 L 217 189 L 225 182 L 233 170 L 241 165 L 248 176 L 260 175 L 264 163 L 274 171 L 282 183 L 293 187 L 305 183 L 317 178 L 329 171 L 340 160 L 349 149 L 357 143 L 369 146 L 381 148 L 393 153 L 405 158 L 417 163 L 429 170 L 441 177 L 453 187 L 465 198 L 476 209 L 485 221 L 493 233 L 495 241 L 483 240 L 471 239 L 459 240 L 447 241 L 435 245 L 423 250 L 411 258 L 401 270 L 395 282 L 390 294 L 388 306 L 377 302 L 365 300 L 353 298 L 341 298 L 329 300 L 317 305 L 305 312 L 294 322 L 284 332 L 274 344 L 266 356 L 258 368"
+  let greenLanternSVG = "M21.5,0.5h-19v3   h5.276062C4.6517334,5.0558472,2.5,8.2727051,2.5,12s2.1517944,6.9441528,5.276123,8.5H2.5v3h19v-3h-5.276123   C19.3482056,18.9441528,21.5,15.7272949,21.5,12s-2.1517334-6.9441528-5.276062-8.5H21.5V0.5z"
+
+  let supermanSVG = [
+    "M448 646L31 160 172 24h552l141 136-417 486z",
+    "M206.949 298.431L278.5 383c39.277-36.18 131.561-27.859 160.25 21.5 79.642 1.258 146.988 5.246 173.247-26.589 7.437-10.468 9.66-21.991-.295-29.753-47.004-32.067-215.51-15.164-404.753-49.727zM93 163.75c-1 .25 99.279-96.5 99.279-96.5h48.471c-49.449 39.559-84.132 94.132-99.345 153.714L93 163.75zM348.858 461.594L448 577.005l94.922-110.499c-48.188 11.315-101.739 16.908-194.064-4.912z",
+    "M593.75 67.25h42c.924 15.344-6.486 25.218-11.13 30.086-9.766-13.822-25.202-26.836-30.87-30.086z",
+    "M709.255 275.885L803 163.75l-67.964-67.224v75.661h-140.36c-3.222-73.174-77.331-104.613-163.592-103.643-79.243.892-145.398 20.85-151.584 64.956-6.041 24.915 21.4 66.906 187.5 58.5 132.198-2.923 213.238 26.099 242.255 83.885z"
+  ]
+
+  let wonderWomanSVG = ["m 295.89338,755.04541 -183.04275,0 c 0,0 -13.078238,-0.32567 -26.147641,-13.99928 C 73.85698,727.60537 60.807612,700.53764 60.807612,700.53764 l 213.713558,0 c 0,0 26.38946,0.64689 38.07568,24.01005 11.6946,23.36776 23.04643,43.48241 23.04643,43.48241 0,0 -17.36004,-12.98469 -39.7499,-12.98469"
+    , "m 704.10721,755.04541 183.05165,0 c 0,0 13.06847,-0.32567 26.13692,-13.99928 12.85415,-13.44076 25.89957,-40.50849 25.89957,-40.50849 l -213.71227,0 c 0,0 -26.38824,0.64689 -38.079,24.01005 -11.6911,23.36776 -23.04677,43.48241 -23.04677,43.48241 0,0 17.36877,-12.98469 39.7499,-12.98469"
+    , "m 702.00348,629.82926 c 0,0 -45.09736,-2.91806 -73.40747,50.24936 L 578.0395,772.11165 500.0057,629.95492 421.96074,772.11165 371.40842,680.07862 C 343.09517,626.9112 297.99641,629.82926 297.99641,629.82926 L 0,629.82926 c 0,0 13.045773,27.07239 25.8988,40.51318 13.069404,13.68279 26.140656,14.00392 26.140656,14.00392 l 224.158064,0 c 0,0 30.07279,0 46.44502,31.22374 l 65.20547,118.68655 34.13786,62.14036 34.11379,-62.15432 43.90604,-79.96984 43.89663,79.96984 34.11831,62.15432 34.13717,-62.14036 65.19361,-118.68655 c 16.38201,-31.22374 46.45168,-31.22374 46.45168,-31.22374 l 224.16494,0 c 0,0 13.06393,-0.32113 26.14147,-14.00392 C 986.95946,656.90165 1000,629.82926 1000,629.82926 l -297.99652,0"
+    , "m 710.70672,770.3059 c 0,0 -45.10225,-2.92271 -73.41236,50.24003 L 578.52328,927.90913 500.0057,784.87762 421.47695,927.90913 362.70728,820.54593 C 334.40345,767.38319 289.29945,770.3059 289.29945,770.3059 l -164.36657,0 c 0,0 13.05125,27.06306 25.89726,40.50386 13.07635,13.67347 26.1476,14.00856 26.1476,14.00856 l 90.52797,0 c 0,0 30.06346,0 46.43812,31.21909 l 73.39526,134.07711 34.07609,62.24758 34.14449,-62.21022 44.44603,-80.96129 44.43626,80.96129 34.1466,62.21022 34.07677,-62.24758 73.39352,-134.07711 c 16.37746,-31.21909 46.44259,-31.21909 46.44259,-31.21909 l 90.52981,0 c 0,0 13.05904,-0.33509 26.14146,-14.00856 12.8496,-13.4408 25.89503,-40.50386 25.89503,-40.50386 l -164.36102,0"
+  ]
+
+  let jokerBase = `M1355 4104 c-11 -2 -45 -9 -75 -15 -222 -45 -439 -166 -765 -424
+-233 -185 -325 -244 -384 -245 -23 0 -23 -1 -16 -72 20 -233 79 -501 150 -694
+51 -137 151 -344 216 -444 l54 -85 3 170 3 170 40 41 41 42 -32 65 c-46 93
+-58 186 -36 273 53 219 276 384 483 360 116 -13 261 -86 390 -195 l73 -61 77
+63 c248 200 444 243 637 139 127 -68 234 -226 243 -359 6 -81 -15 -176 -53
+-241 l-26 -44 41 -42 41 -42 0 -174 0 -175 51 78 c196 302 346 758 375 1134
+l7 90 -39 6 c-58 10 -144 65 -326 210 -356 283 -519 378 -753 444 -74 20 -118
+25 -245 28 -85 2 -164 2 -175 -1z`
+
+  let jokerBase2 = `M753 2439 c-52 -25 -88 -77 -108 -154 -8 -32 -15 -63 -15 -67 0 -4
+21 6 47 22 80 51 141 61 198 34 45 -21 187 -143 179 -155 -3 -5 -23 -9 -45 -9
+-40 0 -190 -28 -199 -36 -11 -11 47 -99 92 -139 57 -51 130 -79 208 -79 70 0
+119 17 176 60 24 19 52 34 62 34 15 1 14 2 -3 12 -57 31 -162 156 -239 285
+-50 85 -127 167 -179 192 -55 27 -120 27 -174 0z m277 -422 c0 -28 32 -65 64
+-73 24 -6 96 19 96 33 0 4 4 14 9 21 6 11 14 10 40 -6 l33 -20 -23 -16 c-71
+-49 -204 -41 -281 17 -58 45 -58 55 -1 60 26 2 51 4 56 5 4 1 7 -8 7 -21z`
+
+  let jokerBase3 = `M2072 2439 c-55 -27 -130 -113 -190 -214 -60 -103 -151 -217 -199
+-249 -21 -14 -31 -26 -23 -26 8 0 37 -16 65 -35 115 -82 237 -81 358 2 41 28
+122 142 110 154 -12 11 -147 39 -190 39 -72 0 -71 13 9 80 84 71 135 100 176
+100 41 0 109 -26 149 -56 18 -14 33 -21 33 -15 0 37 -26 116 -51 156 -51 80
+-157 108 -247 64z m-18 -409 l40 0 -30 -31 c-72 -76 -188 -96 -289 -51 l-49
+23 39 23 40 24 12 -29 c30 -73 153 -54 153 24 0 26 3 29 23 23 12 -3 40 -6 61
+-6z`
+
+  let jokerBase4 = `M776 1363 c216 -340 420 -588 558 -679 l59 -39 106 0 c99 0 109 2
+156 29 69 40 233 208 336 346 70 93 226 323 264 390 10 17 13 19 -85 -59 -142
+-114 -250 -158 -424 -171 -99 -8 -130 -15 -182 -39 l-62 -29 -58 29 c-50 25
+-78 31 -179 39 -138 10 -174 19 -269 67 -83 41 -113 61 -188 125 -31 26 -59
+48 -63 48 -3 0 11 -26 31 -57z m1235 -220 c-19 -34 -176 -203 -236 -254 -33
+-28 -87 -65 -120 -82 -55 -29 -68 -32 -155 -32 -90 0 -99 2 -159 35 -35 19
+-100 68 -144 110 -83 77 -210 220 -203 227 2 2 51 -12 110 -31 144 -48 320
+-86 396 -86 79 0 262 40 405 89 61 21 111 39 113 40 1 0 -2 -7 -7 -16z`
+
+
+  let aquaman = new AquaMan();
+  let batman = new Batman();
+  let joker = new Joker();
+  let greenLantern = new GreenLantern();
+  let shazam = new Shazam();
+  let superman = new Superman();
+  let wonderWoman = new WonderWoman();
+  let modifiedSpeed = 0;
+
+
+  function onanimationSpeedChanged() {
+    let timesValue = animationSpeed/100;
+     modifiedSpeed = animationSpeed * (timesValue*timesValue);
+
+  }
+
+
+
+  function update() {
+    switch (profile) {
+      case "AquaMan":
+        aquaman.draw();
+        drawTapParticles();
+        break;
+      case "Batman":
+        batman.draw();
+        drawTapParticles();
+        break;
+      case "Joker":
+        joker.draw();
+        drawTapParticles();
+        break;
+      case "Green Lantern":
+        greenLantern.draw();
+        drawTapParticles()
+        break;
+      case "Shazam!":
+        shazam.draw();
+        break;
+      case "Superman":
+        superman.draw();
+        drawTapParticles();
+        break;
+      case "Wonder Woman":
+        wonderWoman.draw();
+        drawTapParticles();
+        break;
+    }
+    window.requestAnimationFrame(update);
+  }
+
+  function drawTapParticles() {
+    tapParticles.forEach((tap, index) => {
+      tap.draw();
+      if (tap.lifetime <= 0) {
+        tapParticles.splice(index, 1);
+      }
+    });
+  }
+
+  let animSpeed = 20;
+  let actualAnimSpeed = 20;
+
+
+
+  //General Hero Class
+
+  function AquaMan() {
+    this.bubbles = [];
+    this.ripple = "null";
+    this.fishes = new schoolOfFish();
+    this.start = Date.now();
+    this.spinCounter = 0;
+    this.spin = 0;
+    this.draw = function () {
+      this.speed = animationSpeed / 50;
+      this.elapsed = Date.now() - this.start;
+      this.moveVal = Math.sin(this.elapsed / 1000);
+      console.log(this.speed)
+      if (this.spinCounter > 400) {
+        this.spin += 0.06 * this.speed;
+        this.spinCounter = 0;
+      }
+      this.spinCounter += 1 * this.speed;
+      if (Math.random() > 0.5)
+        this.bubbles.push(new movingCloud(Math.random() * 320, 230, { x: (Math.random() - 0.5) * 8 * this.speed, y: Math.random() * -2 * this.speed - 1 }, Math.random() * 30, "hsla(215, 60%, 48%, 0.8)", "hsla(0,0%,100%,0.5)", 1))
+      oceanBackground();
+      this.bubbles.forEach(bubble => {
+        bubble.draw();
+        if (bubble.y < -30) {
+          this.bubbles.splice(this.bubbles.indexOf(bubble), 1);
+        }
+      });
+      this.fishes.draw();
+      if (this.spin != 0) {
+        this.spin += 0.06 * this.speed;
+        if (this.spin > Math.PI * 2) {
+          this.spin = 0;
+          this.ripple = new ripple(160, 100, "yellow");
+        }
+      }
+      if (this.ripple != "null") {
+        this.ripple.draw();
+        if (this.ripple.radius > 360) {
+          this.ripple = "null";
+        }
+      }
+      ctx.beginPath();
+      ctx.save();
+      ctx.translate(160, 100 + (movement ? this.moveVal * 10 : 0));
+      ctx.rotate(Math.PI + this.spin);
+      DrawPath(0 - 58, -140, 0.14, aquamanTridentSVG, "yellow");
+      DrawPath(0 - 58, -140, 0.14, aquamanTridentSVG, "orange", "stroke", 10);
+      ctx.restore();
+    }
+  }
+
+  function Batman() {
+    this.start = Date.now();
+    this.elapsed = 0;
+    this.x = 160;
+    this.y = 100;
+    this.moveVal = 0;
+    this.startCounter = 0;
+    this.stars = [];
+    this.taps = [];
+    for (let index = 0; index < 100; index++) {
+      this.stars.push({ x: Math.random() * 320, y: Math.random() * 200, offset: Math.random() * 5000 });
+    }
+
+    this.draw = function () {
+      this.startCounter++;
+      this.moveVal = Math.sin(this.elapsed / 1000) * 400;
+      actualAnimSpeed = lerp(actualAnimSpeed, animSpeed, animationSpeed / 100)
+      if (this.moveVal < 60 && this.moveVal > -60 || !movement) {
+        animSpeed = animationSpeed / 25
+        this.elapsed += actualAnimSpeed;
+      } else {
+        animSpeed = animationSpeed / 2.5;
+        this.elapsed = this.elapsed += actualAnimSpeed;
+      }
+
+      DrawRect(0, 0, 320, 200, "hsla(215, 100%, 3%, 1)");
+      this.stars.forEach(star => {
+        ctx.beginPath();
+        ctx.arc(star.x, star.y, 3, 0, 2 * Math.PI);
+        ctx.fillStyle = `hsla(0, 0%, 100%, ${SetRange((Math.sin((this.elapsed / 200) + star.offset)) / 2, 0, 1)}`;
+        ctx.fill();
+      });
+      ctx.beginPath();
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      if (movement) ctx.rotate(this.elapsed / 100)
+      if (this.moveVal < 60 && this.moveVal > -60 || !movement) {
+        let gradient = getShineGradient(-100, 0, 640, 0, this.elapsed)
+        DrawPath(-100, -100, 0.4, batarang, gradient);
+      } else {
+        DrawPath(-100, -100, 0.4, batarang, "hsla(55, 100%, 40%,1)");
+      }
+      ctx.restore();
+      if (movement) {
+        this.x = 160 + this.moveVal;
+      } else {
+        this.x = 160;
+      }
+    }
+  }
+
+  function GreenLantern() {
+    this.pulsation = 0;
+    this.start = Date.now();
+    this.stripes = [];
+    this.stripesCounter = 0;
+
+    this.draw = function () {
+      this.speed = animationSpeed / 50;
+      this.stripesCounter += this.speed;
+      if (this.stripesCounter > 10) {
+        this.stripes.push(new fallingStripe(0, -20, 50, 20, "hsla(116, 100%, 30%, 1)"))
+        this.stripes.push(new fallingStripe(270, -20, 50, 20, "hsla(116, 100%, 30%, 1)"))
+        this.stripesCounter = 0;
+      }
+
+      DrawRect(0, -0, 320, 200, "hsla(116, 100%, 4%, 1)");
+      this.elapsed = Date.now() - this.start;
+      if (movement) {
+        this.pulsation = ((Math.sin(this.elapsed / ((2.0001 - (animationSpeed / 50)) * 1000)) + 1) / 2);
+      } else {
+        this.pulsation = 0;
+      }
+
+      ctx.beginPath();
+      ctx.save();
+      ctx.translate(160, 100);
+      ctx.scale(1 - this.pulsation, 1)
+      DrawPath(112 - 160, 52 - 100, 4, greenLanternSVG, `hsla(116, 100%, ${40 + this.pulsation * 50}%, 1)`, "stroke", 3)
+      ctx.beginPath();
+      ctx.arc(0, 0, 80, 0, 2 * Math.PI);
+      ctx.strokeStyle = "hsla(116, 100%, 51%, 1)";
+      ctx.lineWidth = 10;
+      ctx.stroke();
+      ctx.restore();
+      this.stripes.forEach((stripe, index) => {
+        if (movement || this.stripes.length < 10) {
+          stripe.draw(true);
+        } else {
+          stripe.draw(false);
+        }
+
+        if (stripe.y > 240) {
+          this.stripes.splice(index, 1);
+        }
+      });
+    }
+  }
+
+  function Joker() {
+    this.counter = 0;
+    this.spin = 0;
+    this.radius = 0.8;
+    this.waveSize = 5;
+    this.draw = function () {
+      this.counter++;
+      DrawRect(0, 0, 320, 200, "purple");
+
+
+      ctx.beginPath();
+      ctx.moveTo(160, 100);
+      for (let index = 0; index < 400; index++) {
+        ctx.lineTo(160 + Math.sin(index / 10 + (this.spin / 10)) * index / this.radius, 100 + Math.cos(index / 10 + (this.spin / 10)) * index / this.radius)
+      }
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = `hsla(122, 100%, 50%, 1)`;
+      ctx.stroke();
+      if (movement) {
+        this.spin += animationSpeed / 50;
+      }
+
+      ctx.beginPath();
+      ctx.save();
+      ctx.translate(160, 100);
+      ctx.rotate(Math.PI);
+      ctx.translate(-60, -80 + Math.sin(this.counter / 30) * 10);
+      ctx.beginPath();
+      ctx.lineTo(0 + 100, 140);
+      ctx.lineTo(0 + 20, 140);
+      ctx.lineTo(0 + 20, 40);
+      ctx.lineTo(50, 10);
+      ctx.lineTo(70, 10);
+      ctx.lineTo(100, 40);
+      ctx.lineTo(100, 140);
+      ctx.fillStyle = "white";
+      ctx.fill();
+      DrawPath(0, 0, 0.04, jokerBase, "green")
+      DrawPath(0, 0, 0.04, jokerBase2, "orange")
+      DrawPath(0, 0, 0.04, jokerBase3, "orange")
+      DrawPath(0, 0, 0.04, jokerBase4, "red", "stroke", 130)
+      ctx.restore();
+    }
+  }
+
+  function drawTriangle(x, y, xSize, ySize, rotation, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rotation * Math.PI / 180);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0 + xSize, 0 + ySize);
+    ctx.lineTo(0 - xSize, 0 + ySize);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function Shazam() {
+    this.draw = function () {
+      while (lightning.length > 150) lightning.pop();
+      if (Date.now() - tappedTimer < 1000) {
+        DrawRect(0, 0, 320, 200, `hsl(0, 100%, ${50 + (300 - ((Date.now() - tappedTimer))) / 30}%)`)
+      } else {
+        DrawRect(0, 0, 320, 200, "red")
+      }
+      DrawPath(60, 0, 0.4, shazamLogo, "yellow");
+      if (Math.random() > 0.9 + (0.1- (animationSpeed / 1000))) {
+        let leftRight = Math.random() > 0.5 ? -1 : 1;
+        lightning.push(new PathStreak([{ x: 160, y: 100 }, { x: 160 + Math.random() * 20 * leftRight, y: 100 + (Math.random() - 0.5) * 20 }], (101 - animationSpeed) * 4, 100, 1, "yellow", 5, true, { x: leftRight * 50, y: Math.random() * 70 + 10 }));
+      }
+      for (let index = 0; index < lightning.length; index++) {
+        lightning[index].draw();
+        if (lightning[index].lifetime == 0) lightning.splice(index, 1);
+      }
+    }
+  }
+
+  function Superman() {
+    this.x = 160;
+    this.y = 100;
+    this.size = 0.2;
+    this.clouds = [];
+    this.start = Date.now();
+    this.actualRotateVal = 0;
+    this.dir = 1;
+    this.prevMoveAmount = 0;
+    this.rotateVal = 0;
+
+    this.draw = function () {
+      this.elapsed = Date.now() - this.start;
+      this.moveVal = Math.sin(this.elapsed / 1000);
+      this.dir = this.moveVal - this.prevMoveAmount > 0 ? 1 : -1;
+      this.prevMoveAmount = this.moveVal;
+      this.actualRotateVal = this.dir / 5;
+      this.rotateVal = lerp(this.rotateVal, this.actualRotateVal, 0.05)
+      console.log(this.rotateVal)
+      this.clouds.push(new movingCloud(Math.random() * 320, -50, { x: Math.random() * 2 - 1, y: (Math.random() * 10 + 5) * (animationSpeed / 50) + 2 }, Math.random() * 30 + 10, "hsla(0,0%,100%,0.5)"))
+      DrawRect(0, 0, 320, 200, "hsla(215, 100%, 20%, 1)");
+      this.clouds.forEach((cloud, index) => {
+        cloud.draw();
+        if (cloud.y > 250) {
+          this.clouds.splice(index, 1);
+        }
+      });
+      ctx.beginPath();
+      ctx.save();
+      ctx.translate(this.x + this.moveVal * 30, this.y);
+      ctx.rotate(this.rotateVal);
+      drawSuperMan(this.size);
+      ctx.restore();
+    }
+  }
+
+  function WonderWoman() {
+    this.x = 60;
+    this.y = -60;
+    this.start = Date.now();
+    this.draw = function () {
+      this.elapsed = Date.now() - this.start;
+      drawWonderWoman(this.x, this.y, movement ? this.elapsed / ((101 - (animationSpeed)) * 20) : 0);
+    }
+  }
+
+  //helper classes
+
+  function ripple(x, y, color) {
+    this.x = x;
+    this.y = y;
+    this.color = color;
+    this.radius = 0;
+    this.draw = function () {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = this.color;
+      ctx.stroke();
+      this.radius += 4;
+      if (this.radius > 400) {
+        this.lifetime = 0;
+      }
+    }
+  }
+
+  function schoolOfFish() {
+    this.fish = [];
+
+    this.draw = function () {
+      if (Math.random() > 1 - 10 / 1000) {
+        let dir = Math.random() > 0.5;
+
+        for (let index = 0; index < 5; index++) {
+          let path = [];
+          let yOffset = Math.random() * 200;
+          let xOffset = Math.random() * 200;
+          for (let index = 0; index < 30; index++) {
+
+            path.push({
+              x: dir ? 400 + xOffset - index * 25 : -100 - xOffset + index * 25,
+              y: Math.sin(index / 2 + yOffset) * 10 + yOffset
+            });
+          }
+          this.fish.push(new PathStreak(path, 7000, 15, 1, `hsl(${128 + Math.random() * 40},${62}%,${Math.random() * 40 + 30}%)`, 14))
+        }
+      }
+      for (let index = 0; index < this.fish.length; index++) {
+        this.fish[index].draw();
+      }
+    }
+  }
+
+  function fallingStripe(x, y, width, height, color) {
+    this.x = x;
+    this.y = y;
+    this.width = width;
+    this.height = height;
+    this.speed = animationSpeed / 50 * 4;
+    this.color = color;
+    this.draw = function (shouldMove) {
+      if (shouldMove)
+        this.y += this.speed;
+      DrawRect(this.x, this.y, this.width, this.height, this.color);
+    }
+  }
+
+  function movingCloud(x, y, speed, size, color, strokeColor = "null", strokeSize = 5) {
+    this.x = x;
+    this.y = y;
+    this.speed = speed;
+    this.size = size;
+    this.color = color;
+    this.strokeColor = strokeColor;
+    this.strokeSize = strokeSize;
+    this.draw = function () {
+      if (this.strokeColor != "null") {
+        DrawCircle(this.x, this.y, this.size + this.strokeSize, this.strokeColor);
+      }
+      DrawCircle(this.x, this.y, this.size, this.color);
+      this.x += this.speed.x;
+      this.y += this.speed.y;
+    }
+  }
+
+
+  let randColorArr = ["yellow", "green", "purple", "orange", "orange", "white"]
+  let contColorArr = ["red", "purple", "green", "red", "yellow", "red"]
+  let randomdWords = ["BOOM!", "POW!", "BAM!", "KAPOW!", "AHH!", "WHAM!"]
+  function cartoonCloud(x, y, size, word, bgCol, textCol) {
+    this.startX = x;
+    this.startY = y;
+    this.x = x;
+    this.y = y;
+    this.size = size;
+    this.word = word;
+    this.bgCol = bgCol;
+    this.textCol = textCol;
+    this.start = Date.now();
+    this.randomOffsets = [];
+    for (let index = 0; index < 30; index++) {
+      this.randomOffsets.push(index % 2 == 0 ? Math.random() * 30 + 10 : 0);
+    }
+    this.draw = function () {
+      ctx.beginPath();
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      this.totalNum = 30;
+      for (let index = 0; index < this.totalNum; index++) {
+        ctx.rotate((Math.PI * 2) / this.totalNum);
+        if (index == 0) {
+          ctx.moveTo(this.size + this.randomOffsets[index], 0);
+        } else {
+          ctx.lineTo(this.size + this.randomOffsets[index], 0);
+        }
+      }
+      ctx.globalAlpha = 1 - (Date.now() - this.start) / 1000;
+      if (this.bgCol == "Joker") {
+        ctx.fillStyle = `hsl(130,100%,${100 - (Date.now() - this.start) / 8}%)`
+      } else {
+        ctx.fillStyle = this.bgCol;
+      }
+
+      ctx.fill();
+      ctx.restore();
+      ctx.beginPath();
+      ctx.fillStyle = this.textCol
+      ctx.font = `${this.size / 2}px Arial bold`;
+      ctx.textAlign = "center";
+      ctx.fillText(this.word, this.x, this.y + 5);
+      ctx.globalAlpha = 1;
+      if (Date.now() - this.start > 800) {
+        this.lifetime = 0;
+      }
+    }
+  }
+
+
+  function explosionParticle(x, y, speed, size, color, lifetime, star = false) {
+    this.x = x;
+    this.y = y;
+    this.speed = speed;
+    this.size = size;
+    this.color = color;
+    this.lifetime = lifetime;
+    this.draw = function () {
+      this.x += this.speed.x;
+      this.y += this.speed.y;
+      this.lifetime -= 1;
+      ctx.beginPath();
+      ctx.globalAlpha = this.lifetime / 10;
+      if (star) {
+        strokeStar(this.x, this.y, this.size, 5, 0.3, this.color)
+      } else {
+        DrawCircle(this.x, this.y, this.size, this.color);
+      }
+
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function tapRing(x, y) {
+    this.x = x;
+    this.y = y;
+    this.size = 0;
+    this.start = Date.now();
+    this.draw = function () {
+      this.size += 1
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = `hsla(134, 100%, 58%, ${1 - ((Date.now() - this.start) / 1000)})`;
+      ctx.stroke();
+      if (Date.now() - this.start > 1500) {
+        this.lifetime = 0;
+      }
+    }
+  }
+
+
+
+  function PathStreak(path, duration, quality, length, color, lineWidth, remove = false, lightningDir = { x: 1, y: 1 },canvasTap) {
+    this.points = path;
+    this.start = Date.now();
+    let pointAmount = path.length
+    this.betweenPoint = 1 / pointAmount + 2
+    this.duration = duration;
+    this.quality = quality;
+    this.length = length;
+    this.totalDistance = 0;
+    this.color = color;
+    this.lineWidth = lineWidth;
+    this.child = false;
+    this.random = Math.random() * 360;
+    this.lightningDir = lightningDir;
+    this.elapsed = 0
+    this.value = 0;
+    this.canvasTap = canvasTap
+    this.draw = function () {
+      this.elapsed = Date.now() - this.start;
+
+      ctx.beginPath();
+      if(this.canvasTap){
+        this.value +=0.1
+      } else {
+        this.value += modifiedSpeed/200;
+      }
+  
+      ctx.moveTo(this.points[0].x, this.points.y)
+      for (let index = 0; index < this.quality; index++) {
+        let pointVal = Math.floor((  (SetRange(this.value,0,1))* pointAmount) - (index * (this.length / this.quality)));
+        if (pointVal >= 1) {
+          if (pointVal < pointAmount) {
+            let movePoint = getXAndYForPathPoint(this.points[pointVal - 1], this.points[pointVal], (((SetRange(this.value,0,1)) * pointAmount) - (index * (this.length / this.quality))) - pointVal);
+            ctx.lineTo(movePoint.x, movePoint.y)
+          }
+        }
+      }
+      ctx.lineWidth = this.lineWidth;
+      ctx.strokeStyle = this.color;
+      ctx.stroke();
+      console.log(this.value)
+      if (  this.value > 0.5) {
+        if (remove == true) {
+          if (this.lineWidth > 1 && this.child == false) {
+            this.child = true;
+            for (let index = 0; index < 2; index++) {
+              lightning.push(new PathStreak([{ x: this.points[this.points.length - 1].x, y: this.points[this.points.length - 1].y }, { x: this.points[this.points.length - 1].x + Math.random() * this.lightningDir.x, y: this.points[this.points.length - 1].y + (Math.random() - 0.5) * this.lightningDir.y }],
+                (101 - animationSpeed) * 4, 100, 1, "yellow", this.lineWidth - 1, true, this.lightningDir,this.canvasTap));
+            }
+          }
+          if(this.value >= 2) this.lifetime = 0;
+        } else if (  this.value >= 1) {
+          this.lifetime = 0;
+        }
+      }
+
+    }
+  }
+
+  //helper functions
+  function getShineGradient(x, y, width, height, elapsed, baseCol = "null") {
+    let gradient = ctx.createLinearGradient(x, y, width, height)
+    let calculateVal = -1660 * Math.floor((elapsed / 1660) / 0.1) + ((elapsed / 1660) * (1660 / 0.1));
+    gradient.addColorStop(SetRange((-0 + (calculateVal)), 0, 1000) / 1000, baseCol != "null" ? baseCol : "hsla(55, 100%, 40%,1)");
+    gradient.addColorStop(SetRange((-200 + (calculateVal)), 0, 1000) / 1000, "hsla(55, 0%, 100%,1)");
+    gradient.addColorStop(SetRange((-400 + (calculateVal)), 0, 1000) / 1000, baseCol != "null" ? baseCol : "hsla(55, 100%, 40%,1)");
+    return gradient;
+  }
+
+
+  function oceanBackground() {
+    let color = { h: 201, s: 62, l: 18 };
+    let grad = ctx.createRadialGradient(160, 170, 0, 160, 170, 300);
+    grad.addColorStop(0, `hsla(${color.h}, ${color.s}%, ${color.l}%, 1)`);
+    grad.addColorStop(0.4, `hsla(${color.h + 20}, ${color.s + 20}%, ${color.l + 20}%, 1)`);
+    grad.addColorStop(0.90, `hsla(${color.h + 20}, ${color.s + 20}%, ${color.l}%, 1)`);
+    grad.addColorStop(1, `hsla(${color.h + 20}, ${color.s + 20}%, ${color.l - 20}%, 1)`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, -1000, 320, 4000);
+  }
+
+  function drawWonderWoman(x, y, starRot) {
+    DrawRect(0, 0, 320, 205, "hsla(200, 100%, 10%, 1)");
+    DrawCircle(160, 100, 135, "hsla(0, 100%, 50%, 1)", "black", 2);
+    DrawCircle(160, 100, 125, "hsla(0, 100%, 50%, 0)", "black", 2);
+    DrawCircle(160, 100, 125, "hsla(0, 100%, 50%, 0)", "#1F9BDE", 10);
+    DrawCircle(160, 100, 120, "hsla(0, 100%, 50%, 1)", "black", 2);
+    DrawCircle(160, 100, 90, "yellow", "black", 2);
+    DrawCircle(160, 100, 80, "#1F9BDE", "black", 2);
+
+    ctx.beginPath();
+    ctx.save();
+    ctx.translate(160, 100);
+    ctx.rotate(starRot);
+    ctx.translate(-160, -100);
+    for (let index = 0; index < 8; index++) {
+      ctx.beginPath();
+      ctx.save();
+      ctx.translate(160, 100);
+      ctx.rotate(Math.PI / 4 * index);
+      strokeStar(0, 105, 15, 5, 0.3);
+      ctx.restore();
+    }
+    ctx.restore();
+    let gradient = getShineGradient(x - 100, y, 1400, 0, starRot * 100, "yellow")
+    for (let index = 0; index < 4; index++) {
+      DrawPath(x, y, 0.2, wonderWomanSVG[index], gradient);
+      DrawPath(x, y, 0.2, wonderWomanSVG[index], "black", "stroke", 10);
+    }
+  }
+
+  function strokeStar(x, y, r, n, inset) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.translate(x, y);
+    ctx.moveTo(0, 0 - r / 4);
+    for (var i = 0; i < n; i++) {
+      ctx.rotate(Math.PI / n);
+
+      ctx.lineTo(0, 0 - (r * inset));
+      ctx.rotate(Math.PI / n);
+
+      ctx.lineTo(0, 0 - r);
+    }
+    ctx.closePath();
+    ctx.fillStyle = "white"
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawSuperMan(size) {
+    DrawPath(-450 * size, -280 * size, size, supermanSVG[0], "red");
+    DrawPath(-450 * size, -280 * size, size, supermanSVG[0], "black", "stroke");
+    for (let index = 0; index < 3; index++) {
+      DrawPath(-450 * size, -280 * size, size, supermanSVG[index + 1], "yellow");
+      DrawPath(-450 * size, -280 * size, size, supermanSVG[index + 1], "black", "stroke");
+    }
+  }
+
+  function lerp(a, b, speed) {
+    return a + speed * (b - a)
+  }
+
+  function SetRange(num, min, max) {
+    return Math.min(Math.max(num, min), max)
+  }
+
+  function getXAndYForPathPoint(point1, point2, percentage) {
+    let speed = { x: (point2.x - point1.x) * percentage, y: (point2.y - point1.y) * percentage }
+    return { x: point1.x + speed.x, y: point1.y + speed.y }
+  }
+
+  function DrawRect(x, y, width, height, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  };
+
+
+  function DrawPath(x, y, scale, path, color, type = "fill", linewidth = 5) {
+    ctx.lineWidth = linewidth;
+    if (type == "stroke")
+      ctx.strokeStyle = color;
+    else
+      ctx.fillStyle = color;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale)
+    let ex = new Path2D(path);
+    if (type == "stroke") {
+      ctx.stroke(ex);
+    } else
+      ctx.fill(ex);
+    ctx.restore();
+  };
+
+  function DrawCircle(x, y, radius, color, strokeColor = "null", linewidth) {
+    ctx.beginPath();
+    ctx.lineWidth = linewidth;
+    ctx.strokeStyle = strokeColor;
+    ctx.fillStyle = color;
+    ctx.arc(x, y, radius, 0, 2 * Math.PI)
+    if (strokeColor != "null")
+      ctx.stroke();
+    ctx.fill();
+  };
+
+
+  function onEngineReady() {
+    // Grab canvas and rendering context.
+    canvas = document.getElementById('exCanvas');
+    ctx = canvas.getContext('2d');
+
+    console.log("Engine ready.");
+
+    window.requestAnimationFrame(update);
+  }
+
+  function onCanvasTapped(x, y) {
+    if (keypressEffect)
+      switch (profile) {
+        case "AquaMan":
+          tapParticles.push(new ripple(x, y, "yellow"))
+          break;
+        case "Shazam!":
+          tappedTimer = Date.now();
+          for (let index = 0; index < 3; index++) {
+            let leftRight = Math.random() > 0.5 ? -1 : 1;
+            lightning.push(new PathStreak([{ x: x, y: y }, { x: x + Math.random() * 20 * leftRight, y: y + (Math.random() - 0.5) * 40 }], 100, 100, 1, "yellow", 5, true, { x: leftRight * 50, y: Math.random() * 70 + 10 },true));
+          }
+          break;
+        case "Batman":
+          let randomNumber = Math.floor(Math.random() * randColorArr.length);
+          tapParticles.push(new cartoonCloud(x, y, 20, randomdWords[Math.floor(Math.random() * randomdWords.length)], randColorArr[randomNumber], contColorArr[randomNumber]));
+          break;
+        case "Superman":
+          for (let index = 0; index < 10; index++) {
+            let rotateAmount = Math.PI * 2 / 10;
+            setTimeout(() => {
+              tapParticles.push(new explosionParticle(x, y, { x: Math.sin((rotateAmount * index)) * 2, y: Math.cos(rotateAmount * index) * 2 }, 10, "orange", 20));
+            }, index * 50);
+          }
+          break;
+        case "Green Lantern":
+          tapParticles.push(new tapRing(x, y))
+          break;
+        case "Joker":
+          tapParticles.push(new cartoonCloud(x, y, 20, "HAHA", "Joker", "green"));
+          break;
+        case "Wonder Woman":
+          for (let index = 0; index < 10; index++) {
+            let rotateAmount = Math.PI * 2 / 10;
+            setTimeout(() => {
+              tapParticles.push(new explosionParticle(x, y, { x: Math.sin((rotateAmount * index)) * 3, y: Math.cos(rotateAmount * index) * 3 }, 20, "orange", 20, true));
+            }, index * 80);
+          }
+          break;
+      }
+  }
+
+
+  onEngineReady();
+
+</script>

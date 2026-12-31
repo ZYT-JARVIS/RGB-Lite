@@ -1,0 +1,178 @@
+<head>
+  <title>Dark Magic</title>
+  <meta description="黑暗魔法" />
+  <meta publisher="SignalRGB，言之" />
+  <meta property="keyOn" label="键盘按键响应" type="boolean" default="1" />
+  <meta property="col1" label="First color" type="color" min="0" max="360" default="#ff001c" />
+  <meta property="col2" label="Second color" type="color" min="0" max="360" default="#3a0073" />
+  <meta property="effectSpeed" label="Effect Speed" type="number" min="0" max="100" default="30" />
+  <meta property="hexWidth" label="Hexagon Size" type="number" min="5" max="100" default="25" />
+</head>
+
+<body style="margin: 0; padding: 0; background: #000;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var canvas, ctx;
+  var cubes = [];
+  var bgAlpha = 0.2;
+  var startTime = Date.now();
+  var tappedAlpha = 0;
+  var tappedCounter = 0;
+  var tapCubes = [];
+  var grid = [];
+  const a = 2 * Math.PI / 6;
+  var color1, color2;
+  var currentSize = 15;
+
+
+  function update() {
+    if (Date.now() > tappedCounter) {
+      tappedAlpha -= 0.01;
+    }
+
+    if (grid.length == 0 || currentSize != hexWidth) {
+      currentSize = hexWidth;
+      grid = MakeGrid(320 / hexWidth, 200 / hexWidth, hexWidth)
+    }
+    color1 = hexToRgb(col1);
+    color2 = hexToRgb(col2);
+    grid.forEach((hexagon, i) => {
+      hexagon.draw();
+    });
+
+    fillRect(0, 0, 320, 200, `hsla(0,0%,10%,${tappedAlpha})`)
+
+    tapCubes.forEach((cube, i) => {
+      if (tappedAlpha > 0) {
+        cube.draw();
+        if (cube.lifetime <= 0) {
+          tapCubes.splice(i, 1)
+        }
+      }
+    });
+
+    window.requestAnimationFrame(update);
+  }
+
+
+
+  function onCanvasTapped(x, y) {
+    if(keyOn){
+      tappedAlpha = SetRange(tappedAlpha + 0.2, 0, 1);
+  
+      tapCubes.push(new fadeCube(x, y, 10, 10, 3500, 1500, 0.03))
+  
+      tappedCounter = Date.now() + 2000;
+    }
+  }
+
+  function SetRange(num, min, max) {
+    return Math.min(Math.max(num, min), max)
+  }
+
+
+  function MakeGrid(width, height, size) {
+    this.hexagons = []
+
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        if (x % 2 != 1) {
+          this.offset = size * 0.8;
+        } else {
+          this.offset = 0;
+        }
+        this.hexagons.push(new hexagon(x * (size * 1.5), y * (size * 1.5) + this.offset, `hsl(230,${50 + this.offset}%,50%)`, size, x, y))
+      }
+    }
+    return this.hexagons;
+  }
+
+  function hexagon(x, y, color, size, xpos, ypos) {
+    this.x = x;
+    this.y = y;
+    this.color = color;
+    this.size = size;
+    this.xpos = xpos;
+    this.ypos = ypos;
+    this.counter = 0 + Math.random() * 20;
+
+
+    this.draw = function () {
+      this.colorVal = (Math.sin(this.counter) + 1) / 2
+      ctx.beginPath();
+      for (var i = 0; i < 7; i++) {
+        ctx.lineTo(this.x + this.size * Math.cos(a * i), this.y + this.size * 0.9 * Math.sin(a * i));
+      }
+      ctx.fillStyle = rgbInterpolate(color1, color2, this.colorVal);
+      ctx.fill();
+      this.counter += Math.random() * (effectSpeed / 200);
+    }
+  }
+
+  function fadeCube(x, y, width, height, duration = 10000, fadeTime = 1000, fadesSpeed = 0.01) {
+    this.x = x
+    this.y = y
+    this.width = width
+    this.height = height
+    this.fadeTime = fadeTime;
+    this.fadeSpeed = fadesSpeed;
+    this.duration = duration;
+    this.alpha = 1;
+    this.start = Date.now();
+    this.lifetime = 1;
+
+    this.draw = function () {
+      this.color = rgbInterpolate(color1, color2, (fadeTime - (Date.now() - this.start)) / fadeTime)
+      if (Date.now() - this.start > this.fadeTime) {
+        this.alpha -= this.fadeSpeed;
+      }
+      ctx.globalAlpha = SetRange(this.alpha, 0, 1);
+      fillRect(this.x, this.y, this.width, this.height, this.color);
+      ctx.globalAlpha = 1;
+      if ((Date.now() - this.start > this.duration) || this.alpha <= 0) {
+        this.lifetime = 0;
+      }
+
+    }
+  }
+
+  function fillRect(x, y, width, height, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  }
+
+  function rgbInterpolate(colorA, colorB, percentage) {
+    let finalColor = [];
+    for (let index = 0; index < 3; index++) {
+      finalColor.push(Math.round(colorA[index] * (1 - percentage) + colorB[index] * percentage));
+    }
+    return `rgb(${finalColor[0]},${finalColor[1]},${finalColor[2]})`
+  }
+
+  function hexToRgb(hex) {
+    var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    return result ? [
+      parseInt(result[1], 16),
+      parseInt(result[2], 16),
+      parseInt(result[3], 16)
+    ] : null;
+  }
+
+
+  function onEngineReady() {
+    // Grab canvas and rendering context.
+    canvas = document.getElementById('exCanvas');
+    ctx = canvas.getContext('2d');
+
+    console.log("Engine ready.");
+
+    window.requestAnimationFrame(update);
+  }
+
+
+  onEngineReady();
+
+</script>

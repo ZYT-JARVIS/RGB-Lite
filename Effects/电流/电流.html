@@ -1,0 +1,376 @@
+<head>
+  <title>电流</title>
+  <meta description="覆盖设备的电流!" />
+  <meta publisher="SignalRGB，言之" />
+  <meta
+    property="color_mode"
+    label="颜色模式"
+    type="combobox"
+    values="Static,Rainbow,Color Cycle"
+    default="Static"
+  />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="10"
+  />
+  <meta
+    property="waveHue"
+    label="水平波色调"
+    type="hue"
+    min="0"
+    max="360"
+    default="200"
+  />
+  <meta
+    property="circleHue"
+    label="圆形色调"
+    type="hue"
+    min="0"
+    max="360"
+    default="210"
+  />
+  <meta
+    property="sparkHue"
+    label="火花色调"
+    type="hue"
+    min="0"
+    max="360"
+    default="180"
+  />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#000000"
+  />
+  <meta
+    property="colorRandomness"
+    label="随机颜色变化"
+    type="number"
+    min="0"
+    max="10"
+    default="5"
+  />
+  <meta
+    property="waveThickness"
+    label="电波厚度"
+    type="number"
+    min="0"
+    max="10"
+    default="5"
+  />
+  <meta
+    property="waveCount"
+    label="电波计数"
+    type="number"
+    min="0"
+    max="5"
+    default="1"
+  />
+  <meta
+    property="sparkThickness"
+    label="电火花厚度"
+    type="number"
+    min="0"
+    max="20"
+    default="8"
+  />
+  <meta
+    property="SparkRandomness"
+    label="电火花随机性"
+    type="number"
+    min="0"
+    max="10"
+    default="5"
+  />
+  <meta
+    property="SparkNumber"
+    label="电火花量"
+    type="number"
+    min="0"
+    max="10"
+    default="5"
+  />
+  <meta
+    property="SparkletNumber"
+    label="垂直电火花量"
+    type="number"
+    min="0"
+    max="10"
+    default="5"
+  />
+
+<script async src='/cdn-cgi/bm/cv/669835187/api.js'></script></head>
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+<script type="text/javascript">(function(){window['__CF$cv$params']={r:'6d8e451edc0b2db6',m:'kXdreSvDr.b638PYRpfS1ubMAz0laj8Hx6WoAPPnucs-1644086456-0-Ace+0OFCORvGw9IelLy6ImFFdCvh6ZrMRTftk2mjVcLmSOpE9EvGpLoIBw/c6l2C9Ch6Gvu/tRuCiGRYRZJ4/5A7k9wG00GH4JkR8Ngn7zzMw9e9fCm727GNw79Kgcckhs25MTNkzc0EFXCs3ld8USfeoj27wCvDl1gTHZBVDPlEmJRSm9nWEe3Z/hvWNEnDzCMtiYanmRLmA0cjneTW4dU=',s:[0x3a27351023,0x7486080568],}})();</script></body>
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var waves = [];
+  var circles = [];
+  var sparks = [];
+  var cycleHue = 0;
+
+  ctx.fillStyle = "rgb(0,0,0,1)";
+  ctx.fillRect(0, 0, width, height);
+
+  function update() {
+    if (speed > 0) {
+      if (cycleHue >= 360) {
+        cycleHue = 0;
+      } else {
+        cycleHue++;
+      }
+
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, width, height);
+
+      if (waves.length < waveCount) {
+        var bAddNew = Math.floor(Math.random() * 40) === 1;
+        if (bAddNew) {
+          waves.push(new wave());
+        }
+      }
+
+      for (i = 0; i < waves.length; i++) {
+        waves[i].Draw();
+      }
+
+      for (j = 0; j < waves.length; j++) {
+        if (waves[j].IsFinished()) {
+          waves.splice(j, 1);
+        }
+      }
+
+      if (circles.length < waveCount) {
+        var bAddNew = Math.floor(Math.random() * 30) === 1;
+        if (bAddNew) {
+          circles.push(new circle());
+        }
+      }
+
+      for (i = 0; i < circles.length; i++) {
+        circles[i].Draw();
+      }
+
+      for (j = 0; j < circles.length; j++) {
+        if (circles[j].IsFinished()) {
+          circles.splice(j, 1);
+        }
+      }
+
+      if (sparks.length < SparkNumber * 6) {
+        var bAddNew = Math.floor(Math.random() * 2) === 1;
+        if (bAddNew) {
+          sparks.push(
+            new spark(
+              Math.random() * width,
+              Math.random() * height,
+              0,
+              sparkHue
+            )
+          );
+        }
+      }
+
+      for (i = 0; i < sparks.length; i++) {
+        sparks[i].Draw();
+      }
+
+      for (j = 0; j < sparks.length; j++) {
+        if (sparks[j].IsFinished()) {
+          sparks.splice(j, 1);
+        }
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+  window.requestAnimationFrame(update);
+
+  function wave() {
+    this.y = 220;
+    this.color = waveHue;
+    this.width = 0;
+    this.sparkles = [];
+    this.direction = -1;
+    if (Math.floor(Math.random() * 2) == 0) {
+      this.direction = 1;
+      this.y = 0;
+    }
+    for (i = 0; i < width; i = i + 30 - waveThickness * 2) {
+      this.sparkles.push(new spark(i, this.y, this.direction, this.color));
+    }
+    this.Draw = function () {
+      this.width += 2 * (speed / 50);
+
+      if (this.width > 250) {
+        this.complete = true;
+      }
+
+      for (j = 0; j < this.sparkles.length; j++) {
+        this.sparkles[j].Draw();
+      }
+
+      this.IsFinished = function () {
+        return this.complete;
+      };
+    };
+  }
+  function circle() {
+    this.y = Math.random() * height;
+    this.x = Math.random() * width;
+    this.width = 0;
+    this.color = Math.random() * 360;
+    this.Draw = function () {
+      this.width += 3 * (speed / 50);
+
+      if (this.width > 350) {
+        this.complete = true;
+      }
+
+      ctx.beginPath();
+      ctx.lineWidth = waveThickness * 2;
+      if (color_mode == "Static") {
+        ctx.strokeStyle =
+          "hsl(" +
+          (circleHue + Math.random() * 5 * colorRandomness - colorRandomness) +
+          ", 100%, 50%)";
+      } else if (color_mode == "Color Cycle") {
+        ctx.strokeStyle =
+          "hsl(" +
+          (cycleHue + Math.random() * 5 * colorRandomness - colorRandomness) +
+          ", 100%, 50%)";
+      } else {
+        ctx.strokeStyle =
+          "hsl(" +
+          (this.color + Math.random() * 5 * colorRandomness - colorRandomness) +
+          ", 100%, 50%)";
+      }
+
+      ctx.arc(this.x, this.y, this.width, 0, Math.PI * 2);
+      ctx.stroke();
+    };
+
+    this.IsFinished = function () {
+      return this.complete;
+    };
+  }
+  function spark(inx, iny, direction, color) {
+    this.y = iny;
+    this.x = inx;
+    this.color = color;
+    this.width = 0;
+    this.direction = direction;
+    this.sparkles = [];
+    this.colorRnd = Math.random() * 360;
+
+    this.Draw = function () {
+      this.width += (4 * speed) / 100;
+      this.y +=
+        Math.random() * SparkRandomness * 2 - SparkRandomness + direction * 2;
+      this.x += Math.random() * SparkRandomness * 2 - SparkRandomness;
+
+      if (this.width > 250) {
+        this.complete = true;
+      }
+      ctx.beginPath();
+
+      if (color_mode == "Static") {
+        ctx.fillStyle =
+          "hsl(" +
+          (this.color + Math.random() * 5 * colorRandomness - colorRandomness) +
+          ", 100%, 50%)";
+      } else if (color_mode == "Color Cycle") {
+        ctx.fillStyle =
+          "hsl(" +
+          (cycleHue + Math.random() * 5 * colorRandomness - colorRandomness) +
+          ", 100%, 50%)";
+      } else {
+        ctx.fillStyle =
+          "hsl(" +
+          (this.colorRnd + Math.random() * 5 * colorRandomness - colorRandomness) +
+          ", 100%, 50%)";
+      }
+      ctx.fillRect(
+        this.x,
+        this.y,
+        sparkThickness * 2 + sparkThickness * Math.random(),
+        sparkThickness * 2 + sparkThickness * Math.random()
+      );
+      ctx.fill();
+      if (this.sparkles.length < SparkletNumber) {
+        this.sparkles.push(
+          new sparklet(this.x, this.y, this.direction, this.color)
+        );
+      }
+
+      for (w = 0; w < this.sparkles.length; w++) {
+        this.sparkles[w].Draw();
+      }
+    };
+
+    this.IsFinished = function () {
+      return this.complete;
+    };
+  }
+
+  function sparklet(x, y, direction, color) {
+    this.y = y;
+    this.x = x;
+    this.direction = direction;
+    this.color = color;
+    this.width = 0;
+    this.colorRnd = Math.random() * 360;
+
+
+    this.Draw = function () {
+      this.width += 4;
+      this.y +=
+        (Math.random() * SparkRandomness * 2 - SparkRandomness) / 2 +
+        direction * 2;
+      this.x += (Math.random() * SparkRandomness * 2 - SparkRandomness) / 2;
+
+      ctx.beginPath();
+
+      ctx.fillStyle =
+        "hsl(" +
+        (this.color + Math.random() * 5 * colorRandomness - colorRandomness) +
+        ", 100%, 50%)";
+
+      if (color_mode == "Static") {
+        ctx.fillStyle =
+          "hsl(" +
+          (this.color + Math.random() * 5 * colorRandomness - colorRandomness) +
+          ", 100%, 50%)";
+      } else if (color_mode == "Color Cycle") {
+        ctx.fillStyle =
+          "hsl(" +
+          (cycleHue + Math.random() * 5 * colorRandomness - colorRandomness) +
+          ", 100%, 50%)";
+      } else {
+        ctx.fillStyle =
+          "hsl(" +
+          (this.colorRnd + Math.random() * 5 * colorRandomness - colorRandomness) +
+          ", 100%, 50%)";
+      }
+
+      ctx.fillRect(
+        this.x,
+        this.y,
+        sparkThickness + sparkThickness * Math.random(),
+        sparkThickness + sparkThickness * Math.random()
+      );
+      ctx.fill();
+    };
+  }
+</script>

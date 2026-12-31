@@ -1,0 +1,279 @@
+<head>
+  <title>键盘触发·珊瑚</title>
+  <meta
+    description="以珊瑚为灵感，打造美丽的橙色和海蓝色轮廓."
+  />
+  <meta publisher="Alex Krastev，言之" />
+  <meta
+    property="bgColor1"
+    label="背景颜色 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#ff201e"
+  />
+  <meta
+    property="bgColor2"
+    label="背景颜色 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#ff4b00"
+  />
+  <meta
+    property="fgColor1"
+    label="前景颜色 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#2ecdff"
+  />
+  <meta
+    property="keypressColor"
+    label="按键颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#ffffff"
+  />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="10"
+  />
+  <meta
+    property="rndDirection"
+    label="粒子运动"
+    type="boolean"
+    default="1"
+  />
+  <meta
+    property="fgColor2"
+    label="前景颜色 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#039ee2"
+  />
+  <meta
+    property="size"
+    label="粒子大小"
+    type="number"
+    min="1"
+    max="100"
+    default="30"
+  />
+  <meta
+    property="tapEffects"
+    label="按键模式"
+    type="boolean"
+    default="1"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var hue = 1;
+
+  var effects = [];
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+  effects.push(new ForegroundParticle());
+
+  function update() {
+    ctx.fillStyle = bgColor1;
+    ctx.fillRect(0, 0, width, height);
+
+    if (effects.length < 200) {
+      effects.push(new BgZone());
+      effects.push(new BgZone());
+    }
+
+    if (speed > 0) {
+      effects.push(new ForegroundParticle());
+      effects.push(new ForegroundParticle());
+    }
+
+    for (i = 0; i < effects.length; i++) {
+      effects[i].Draw();
+    }
+
+    for (j = 0; j < effects.length; j++) {
+      if (effects[j].IsFinished()) {
+        effects.splice(j, 1);
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  function onCanvasTapped(x, y) {
+    if (tapEffects) {
+      var ripple = new Ripple(x, y);
+      effects.push(ripple);
+    }
+  }
+
+  function Ripple(x, y) {
+    this.x = x;
+    this.y = y;
+    this.lifetime = 100;
+    this.radius = 1;
+
+    this.Draw = function () {
+      this.alpha -= speed / 5;
+      if (speed > 0) {
+        this.lifetime--;
+      }
+      this.radius += speed / 20;
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = keypressColor;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius, 0, 2 * Math.PI);
+      ctx.stroke();
+    };
+
+    this.IsFinished = function () {
+      if (this.lifetime < 0) {
+        return true;
+      } else {
+        return false;
+      }
+    };
+  }
+
+  function BgZone() {
+    this.x = Math.random() * width;
+    this.y = Math.random() * height;
+    this.speed = Math.random() * 1;
+    this.size = Math.random() * 15 + 10;
+    this.alpha = Math.random() * 100;
+
+    this.Draw = function () {
+      this.alphaHex = Math.round(this.alpha).toString(16);
+      if (speed > 0) {
+        if (this.alpha < 1) {
+          this.alpha = 255;
+        } else {
+          this.alpha--;
+        }
+      }
+
+      ctx.fillStyle = bgColor2 + this.alphaHex;
+      ctx.fillRect(this.x, this.y, this.size, this.size);
+    };
+
+    this.IsFinished = function () {
+      return false;
+    };
+  }
+
+  function ForegroundParticle() {
+    this.x = Math.random() * width;
+    this.y = Math.random() * height;
+    this.speed = Math.random() * 1;
+    this.sizeRndSeed = Math.random();
+    this.alpha = Math.random() * 255;
+    this.finished = false;
+    this.rndSeed = Math.round(Math.random() * 4);
+    this.color = Math.round(Math.random() * 2);
+
+    this.Draw = function () {
+      this.alphaHex = Math.round(this.alpha).toString(16);
+      if (this.color == 1) {
+        ctx.fillStyle = fgColor1 + this.alphaHex;
+      } else {
+        ctx.fillStyle = fgColor2 + this.alphaHex;
+      }
+      if (this.alpha < 1) {
+        this.finished = true;
+      }
+      if (rndDirection) {
+        if (this.rndSeed == 1) {
+          this.x += speed / 40;
+          this.y += speed / 40;
+        } else if (this.rndSeed == 2) {
+          this.x -= speed / 40;
+          this.y += speed / 40;
+        } else if (this.rndSeed == 3) {
+          this.x += speed / 40;
+          this.y -= speed / 40;
+        } else {
+          this.x -= speed / 40;
+          this.y -= speed / 40;
+        }
+      } else {
+      }
+      if (speed > 0) {
+        this.alpha -= speed / 5;
+      }
+      ctx.fillRect(
+        this.x,
+        this.y,
+        this.sizeRndSeed * size + 20,
+        this.sizeRndSeed * size + 15
+      );
+    };
+
+    this.IsFinished = function () {
+      return this.finished;
+    };
+  }
+
+  window.requestAnimationFrame(update);
+</script>

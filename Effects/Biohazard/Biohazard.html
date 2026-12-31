@@ -1,0 +1,212 @@
+<head>
+  <title>Biohazard</title>
+  <meta
+    description="戴上防毒面具！放射性废物的快速飞溅和波动肯定会使这成为最致命的LightScripts之一."
+  />
+  <meta publisher="Alex Krastev，言之" />
+  <meta
+    property="bgColor"
+    label="Background Color"
+    type="color"
+    min="0"
+    max="360"
+    default="#001e01"
+  />
+  <meta
+    property="color1"
+    label="Color 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#00aa00"
+  />
+  <meta
+    property="speedRaw"
+    label="Speed"
+    type="number"
+    min="0"
+    max="100"
+    default="50"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  const canvas = document.getElementById("exCanvas");
+  const ctx = canvas.getContext("2d");
+  const dotCount = 5000;
+  const size = 4;
+  const f = 3;
+  const dots = [];
+  const rot = 80;
+  let w = 0;
+  let h = 0;
+  let cX = 0;
+  let cY = 0;
+  let mD = 0;
+  let mouseDown = false;
+
+  let nX = 0;
+  let nY = 0;
+  let sX = 0;
+  let sY = 0;
+
+  var speedRaw = 50;
+
+  let waves = [];
+
+  var bgColor = "#000000";
+  var color1 = "#00aa00";
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+    cX = w / 2;
+    cY = h / 2;
+    mD = Math.sqrt(cX * cX + cY * cY);
+
+    nX =
+      Math.sqrt((w / h) * dotCount + ((w - h) * (w - h)) / (4 * h * (4 * h))) -
+      (w - h) / (2 * h);
+    nY = dotCount / nX;
+    sX = w / (nX - 1);
+    sY = h / (nY - 1);
+
+    for (let i = 0; i < dotCount; i++) {
+      //const x = Math.random() * w;
+      //const y = Math.random() * h;
+      const x = sX * (i % nX);
+      const y = sY * ((i / nX) | 0);
+      const t = Math.random() * 3000;
+      const c = (Math.random() * 360) | 0;
+      dots[i] = { x, y, oX: x, oY: y, t, c };
+    }
+  }
+  resize();
+
+  function draw(time = 0) {
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, 320, 200);
+
+    var rgbColor1 = hexToRgb(color1);
+
+    if (waves.length < 1) {
+      if (Math.round(Math.random()) == 1) {
+        waves.push(new HorizWave());
+      } else {
+        waves.push(new Wave());
+      }
+    }
+
+    for (let i = 0; i < dotCount; i++) {
+      const d = dots[i];
+      var t;
+      if (speedRaw > 0) {
+        t = (d.t + time) * 0.005 * ((speedRaw + 15) / 25);
+      } else {
+        t = d.t;
+      }
+
+      //const a = 1;
+      const a = Math.sin(t);
+
+      ctx.fillStyle = `rgba(${rgbColor1.r}, ${rgbColor1.g}, ${rgbColor1.b}, ${a})`;
+
+      ctx.fillRect(d.x, d.y, size, size);
+    }
+
+    for (i = 0; i < waves.length; i++) {
+      waves[i].draw();
+      waves[i].update();
+    }
+
+    for (i = 0; i < waves.length; i++) {
+      if (waves[i].lifetime <= 0) {
+        waves.splice(i, 1);
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+
+  draw();
+
+  function Wave() {
+    this.x = 0;
+    this.y = 0;
+    this.lifetime = 50;
+    this.rnd = Math.round(Math.random() * 1);
+    if (this.rnd == 0) {
+      this.x = 320;
+    } else if (this.rnd == 1) {
+      this.x = 0;
+    }
+
+    this.draw = function () {
+      if (this.rnd == 0) {
+        ctx.fillStyle = color1;
+        ctx.fillRect(this.x, this.y, 30, 200);
+      } else if (this.rnd == 1) {
+        ctx.fillStyle = color1;
+        ctx.fillRect(this.x + 10, this.y, 30, 200);
+      }
+    };
+
+    this.update = function () {
+      if (this.rnd == 0) {
+        this.x -= 5 * (speedRaw / 50);
+      } else if (this.rnd == 1) {
+        this.x += 5 * (speedRaw / 50);
+      }
+      if (this.x < -20 || this.x > 340) {
+        this.lifetime--;
+      }
+    };
+  }
+
+  function HorizWave() {
+    this.x = 0;
+    this.y = 0;
+    this.lifetime = 50;
+    this.rnd = Math.round(Math.random() * 1);
+    if (this.rnd == 0) {
+      this.y = 200;
+    } else if (this.rnd == 1) {
+      this.y = 0;
+    }
+
+    this.draw = function () {
+      if (this.rnd == 0) {
+        ctx.fillStyle = color1;
+        ctx.fillRect(this.x, this.y + 10, 320, 30);
+      } else if (this.rnd == 1) {
+        ctx.fillStyle = color1;
+        ctx.fillRect(this.x, this.y - 30, 320, 30);
+      }
+    };
+
+    this.update = function () {
+      if (this.rnd == 0) {
+        this.y -= 5 * (speedRaw / 50);
+      } else if (this.rnd == 1) {
+        this.y += 5 * (speedRaw / 50);
+      }
+      if (this.y < -20 || this.y > 240) {
+        this.lifetime--;
+      }
+    };
+  }
+
+  function hexToRgb(hex) {
+    var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    return result
+      ? {
+          r: parseInt(result[1], 16),
+          g: parseInt(result[2], 16),
+          b: parseInt(result[3], 16),
+        }
+      : null;
+  }
+</script>

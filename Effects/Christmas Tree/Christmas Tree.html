@@ -1,0 +1,221 @@
+<head>
+  <title>Christmas Tree</title>
+  <meta description="A Christmas tree-inspired effect with either multicolored or white twinkling lights." />
+  <meta publisher="WhirlwindFX" />
+  <meta
+    property="size"
+    label="Light size"
+    type="number"
+    min="1"
+    max="20"
+    default="10"
+  />
+  <meta
+    property="number"
+    label="Number of lights"
+    type="number"
+    min="1"
+    max="100"
+    default="50"
+  />
+  <meta
+    property="multicolor"
+    label="Multicolored lights"
+    type="boolean"
+    min="0"
+    max="1"
+    default="1"
+  />
+  <meta
+    property="kelvin"
+    label="White light color temperature"
+    type="number"
+    min="2200"
+    max="15000"
+    default="5500"
+  />
+  <meta
+    property="number"
+    label="Number of lights"
+    type="number"
+    min="1"
+    max="250"
+    default="50"
+  />
+  <meta
+    property="color1"
+    label="Light Color 1"
+    type="color"
+    min="1"
+    max="359"
+    default="#ff0000"
+  />
+  <meta
+    property="color2"
+    label="Light Color 2"
+    type="color"
+    min="1"
+    max="359"
+    default="#001db3"
+  />
+  <meta
+    property="color3"
+    label="Light Color 3"
+    type="color"
+    min="1"
+    max="359"
+    default="#ff4000"
+  />
+  <meta
+    property="color4"
+    label="Light Color 4"
+    type="color"
+    min="1"
+    max="359"
+    default="#4100eb"
+  />
+  <meta
+    property="color5"
+    label="Light Color 5"
+    type="color"
+    min="1"
+    max="359"
+    default="#039609"
+  />
+  <meta
+    property="enableBackground"
+    label="Enable background"
+    type="boolean"
+    min="0"
+    max="1"
+    default="1"
+  />
+  <meta
+    property="bgColor"
+    label="Background Color"
+    type="color"
+    min="1"
+    max="359"
+    default="#000600"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var lamps = [];
+  var color1, color2, color3, color4, color5, bgColor;
+
+  function update() {
+    var colors = [color1, color2, color3, color4, color5];
+
+    if (enableBackground) {
+      ctx.fillStyle = bgColor;
+    } else {
+      ctx.fillStyle = "black";
+    }
+
+    ctx.fillRect(0, 0, 320, 200);
+
+    if (lamps.length < number) {
+      lamps.push(new Light(colors[Math.floor(Math.random() * colors.length)]));
+    }
+
+    for (i = 0; i < lamps.length; i++) {
+      lamps[i].draw();
+    }
+
+    for (i = 0; i < lamps.length; i++) {
+      if (lamps[i].lifetime <= 0) {
+        lamps.splice(i, 1);
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  function Light(color) {
+    this.x = Math.random() * width;
+    this.y = Math.random() * height;
+    this.color = color;
+    this.lifetime = 100;
+    this.bright;
+
+    this.draw = function () {
+      if (this.lifetime < 50) {
+        this.bright = 1.25 - (100 - this.lifetime) / 100;
+      } else {
+        this.bright = 2 * ((100 - this.lifetime) / 100);
+      }
+      if (enableBackground) {
+        ctx.fillStyle = bgColor;
+      } else {
+        ctx.fillStyle = "black";
+      }
+      ctx.fillRect(this.x, this.y, size * 0.75, size);
+      if (multicolor) {
+        ctx.fillStyle = this.color + Math.round(this.bright * 255).toString(16);
+      } else {
+        ctx.fillStyle =
+          colorTemperatureToRGB(kelvin) +
+          Math.round(this.bright * 255).toString(16);
+      }
+      ctx.fillRect(this.x, this.y, size * 0.75, size);
+      this.lifetime--;
+    };
+  }
+
+  function colorTemperatureToRGB(kelvin) {
+    var temp = kelvin / 100;
+
+    var red, green, blue;
+
+    if (temp <= 66) {
+      red = 255;
+
+      green = temp;
+      green = 99.4708025861 * Math.log(green) - 161.1195681661;
+
+      if (temp <= 19) {
+        blue = 0;
+      } else {
+        blue = temp - 10;
+        blue = 138.5177312231 * Math.log(blue) - 305.0447927307;
+      }
+    } else {
+      red = temp - 60;
+      red = 329.698727446 * Math.pow(red, -0.1332047592);
+
+      green = temp - 60;
+      green = 288.1221695283 * Math.pow(green, -0.0755148492);
+
+      blue = 255;
+    }
+
+    return (
+      "#" +
+      Math.round(clamp(red, 0, 255)).toString(16) +
+      Math.round(clamp(green, 0, 255)).toString(16) +
+      Math.round(clamp(blue, 0, 255)).toString(16)
+    );
+  }
+
+  function clamp(x, min, max) {
+    if (x < min) {
+      return min;
+    }
+    if (x > max) {
+      return max;
+    }
+
+    return x;
+  }
+
+  window.requestAnimationFrame(update);
+</script>

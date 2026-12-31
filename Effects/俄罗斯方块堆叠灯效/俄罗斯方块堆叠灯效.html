@@ -1,0 +1,366 @@
+<head>
+    <title>俄罗斯方块堆叠</title>
+    <meta description="像俄罗斯方块一样下落，堆叠，等待堆叠完成后清零，并随机颜色，随机速度.">
+    <meta publisher="言之">
+  <meta    property="randomColors"    label="随机颜色"    type="boolean"    default="0"  />
+  <meta    property="color1"    label="颜色 1"    type="color"    min="0"    max="360"    default="#f40000"  />
+  <meta    property="color2"    label="颜色 2"    type="color"     min="0"    max="360"    default="#ffe600"  />
+  <meta   property="color3"   label="颜色 3"   type="color"   min="0"   max="360"   default="#35ff00"  />
+  <meta   property="color4"   label="颜色 4"   type="color"   min="0"   max="360"   default="#00ffe7"  />
+  <meta   property="color5"   label="颜色 5"   type="color"   min="0"   max="360"   default="#009cff"  />
+  <meta   property="color6"   label="颜色 6"   type="color"   min="0"   max="360"   default="#0047ff"  />
+  <meta   property="color7"   label="颜色 7"   type="color"   min="0"   max="360"   default="#7700ff"  />
+  <meta   property="color8"   label="颜色 8"   type="color"   min="0"   max="360"   default="#d600ff"  />
+  <meta   property="color9"   label="颜色 9"   type="color"   min="0"   max="360"   default="#ff0091"  />
+  <meta   property="color10"   label="颜色 10"   type="color"   min="0"   max="360"   default="#ff000f"  />
+  <meta   property="color11"   label="颜色 11"   type="color"   min="0"   max="360"   default="#ffa400"  />
+  <meta   property="color12"   label="颜色 12"   type="color"   min="0"   max="360"   default="#ffe600"  />
+  <meta   property="color13"   label="颜色 13"   type="color"   min="0"   max="360"   default="#77ff00"  />
+  <meta   property="color14"   label="颜色 14"   type="color"   min="0"   max="360"   default="#00ffe7"  />
+  <meta   property="color15"   label="颜色 15"   type="color"   min="0"   max="360"   default="#0076ff"  />
+  <meta   property="color16"   label="颜色 16"   type="color"   min="0"   max="360"   default="#3e00ff"  />
+
+</head>
+<body style="margin: 0; padding: 0;">
+    <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+                
+<script>
+    let c = document.getElementById("exCanvas");
+    let ctx = c.getContext("2d");
+    var W = 20 ;
+    var H = 20;
+    var X = 0;
+    var X2 = 10;
+    var X3 = 20;
+    var X4 = 30;
+    var X5 = 40;
+    var X6 = 50 ;
+    var X7 = 60 ;
+    var X8 = 70 ;
+    var X9 = 80 ;
+    var X10 = 90 ;
+    var X11 = 100 ;
+    var X12 = 110 ;
+    var X13 = 120 ;
+    var X14 = 130 ;
+    var X15 = 140 ;
+    var X16 = 150 ;
+    var color91=10;
+    var color92=80;
+    var color93=50;
+    var color94=340;
+    var color95=250;
+    var color96=130;
+    var color97=70;
+    var color98=180;
+    var color99=290;
+    var color910=200;
+    var color911=110;
+    var color912=20;
+    var color913=190;
+    var color914=340;
+    var color915=250;
+    var color916=160;
+    var Y = -H;
+    var time = 0;
+       var intervalS = 1+((1+Math.random()*48)/120);
+       var intervalS2 = 1+((1+Math.random()*(48-1+1))/120);
+       var intervalS3 = 1+((1+Math.random()*48)/120);
+       var intervalS4 = 1+((1+Math.random()*48)/120);
+       var intervalS5 = 1+((1+Math.random()*48)/120);
+       var intervalS6 = 1+((1+Math.random()*48)/120);
+       var intervalS7 = 1+((1+Math.random()*48)/120);
+       var intervalS8 = 1+((1+Math.random()*48)/120);
+       var intervalS9 = 1+((1+Math.random()*48)/120);
+       var intervalS10 = 1+((1+Math.random()*(48-1+1))/120);
+       var intervalS11 = 1+((1+Math.random()*48)/120);
+       var intervalS12 = 1+((1+Math.random()*48)/120);
+       var intervalS13 = 1+((1+Math.random()*48)/120);
+       var intervalS14 = 1+((1+Math.random()*48)/120);
+       var intervalS15 = 1+((1+Math.random()*48)/120);
+       var intervalS16 = 1+((1+Math.random()*48)/120);
+
+    function rgbaToHex(r, g, b, a) {
+        return '#' + Math.round(r).toString(16).padStart(2, '0') + Math.round(g).toString(16).padStart(2, '0') + Math.round(b).toString(16).padStart(2, '0') + Math.round(a).toString(16).padStart(2, '0');    }
+    function getRandomInt(max) {
+        return Math.floor(Math.random() * max);    }   
+    function update() {     
+        ctx.fillStyle = 'black';
+        ctx.fillRect(0, 0, 320, 200);
+        let interpol = 0;
+       for ( var i=0; i < 12; i++)  {
+       var interval = intervalS - i*0.1;
+       var time =  (interval + intervalS)*(i+1)/2;
+       var timei = time - interval;
+       var times = 10 - i;
+       var HS = 20 * times;
+        ctx.save();
+       interpol = ((performance.now())%10000)/1000;
+       if (interpol < 0.035) {   color91=Math.floor(Math.random()*36)*10;
+       intervalS = 1+((1+Math.random()*48)/120);  }    
+       if(timei <= interpol && interpol < time) {          ctx.translate(X,(+Y)*(1-(interpol - timei)/interval) + (+HS)*(interpol - timei)/interval);    }
+       if(time <= interpol && interpol < 11) {     ctx.translate(X,HS);    }
+       if (randomColors) { 
+        ctx.fillStyle = 'hsl('+color91+', 100%, 50%)'; } 
+       else{ ctx.fillStyle = color1; }
+       ctx.fillRect(X, Y,W,H); 
+       ctx.restore();            }
+       for (var i = 0; i < 10; i++)  {
+       var interval = intervalS2 - i*0.1;
+       var time =  (interval + intervalS2)*(i+1)/2;
+       var timei = time - interval;
+       var times = 10 - i;
+       var HS = 20 * times;
+       ctx.save();
+       interpol = ((performance.now())%10000)/1000;
+       if (interpol < 0.035) {   color92=Math.floor(Math.random()*36)*10;
+       intervalS2 = 1+((1+Math.random()*48)/120);  }
+       if(timei <= interpol && interpol < time) {   ctx.translate(X2,(+Y)*(1-(interpol - timei)/interval) + (+HS)*(interpol - timei)/interval);    }
+       if(time <= interpol && interpol < 11) {     ctx.translate(X2,HS);    }
+       if (randomColors) { ctx.fillStyle = 'hsl('+color92+', 100%, 50%)'; } 
+       else{ ctx.fillStyle = color2; }
+       ctx.fillRect(X2, Y,W,H);
+       ctx.restore();            }
+       for (var i = 0; i < 16; i++)  {
+       var interval = intervalS3 - i*0.1;
+       var time =  (interval + intervalS3)*(i+1)/2;
+       var timei = time - interval;
+       var times = 10 - i;
+       var HS = 20 * times;
+        ctx.save();
+       interpol = ((performance.now())%10000)/1000;
+       if (interpol < 0.035) {   color93=Math.floor(Math.random()*36)*10;
+       intervalS3 = 1+((1+Math.random()*48)/120);  }   
+        if(timei <= interpol && interpol < time) {   ctx.translate(X3,(+Y)*(1-(interpol - timei)/interval) + (+HS)*(interpol - timei)/interval);    }
+       if(time <= interpol && interpol < 11) {     ctx.translate(X3,HS);    }
+       if (randomColors) { ctx.fillStyle = 'hsl('+color93+', 100%, 50%)'; } 
+       else{ ctx.fillStyle = color3; }
+        ctx.fillRect(X3, Y,W,H);
+        ctx.restore();  
+          }
+       for (var i = 0; i < 16; i++)  {
+       var interval = intervalS4 - i*0.1;
+       var time =  (interval + intervalS4)*(i+1)/2;
+       var timei = time - interval;
+       var times = 10 - i;
+       var HS = 20 * times;
+        ctx.save();
+       interpol = ((performance.now())%10000)/1000;
+       if (interpol < 0.035) {   color94=Math.floor(Math.random()*36)*10;
+       intervalS4 = 1+((1+Math.random()*48)/120);  }   
+        if(timei <= interpol && interpol < time) {   ctx.translate(X4,(+Y)*(1-(interpol - timei)/interval) + (+HS)*(interpol - timei)/interval);    }
+       if(time <= interpol && interpol < 11) {     ctx.translate(X4,HS);    }
+       if (randomColors) { ctx.fillStyle = 'hsl('+color94+', 100%, 50%)'; } 
+       else{ ctx.fillStyle = color4; }
+        ctx.fillRect(X4, Y,W,H);
+        ctx.restore();  
+          }
+       for (var i = 0; i < 16; i++)  {
+       var interval = intervalS5 - i*0.1;
+       var time =  (interval + intervalS5)*(i+1)/2;
+       var timei = time - interval;
+       var times = 10 - i;
+       var HS = 20 * times;
+        ctx.save();
+       interpol = ((performance.now())%10000)/1000;
+       if (interpol < 0.035) {   color95=Math.floor(Math.random()*36)*10;
+       intervalS5 = 1+((1+Math.random()*48)/120);  }  
+        if(timei <= interpol && interpol < time) {   ctx.translate(X5,(+Y)*(1-(interpol - timei)/interval) + (+HS)*(interpol - timei)/interval);    }
+       if(time <= interpol && interpol < 11) {     ctx.translate(X5,HS);    }
+       if (randomColors) { ctx.fillStyle = 'hsl('+color95+', 100%, 50%)'; } 
+       else{ ctx.fillStyle = color5; }
+        ctx.fillRect(X5, Y,W,H);
+        ctx.restore();  
+          }
+       for (var i = 0; i < 16; i++)  {
+       var interval = intervalS6 - i*0.1;
+       var time =  (interval + intervalS6)*(i+1)/2;
+       var timei = time - interval;
+       var times = 10 - i;
+       var HS = 20 * times;
+        ctx.save();
+       interpol = ((performance.now())%10000)/1000;
+       if (interpol < 0.035) {   color96=Math.floor(Math.random()*36)*10;
+       intervalS6 = 1+((1+Math.random()*48)/120);  }  
+        if(timei <= interpol && interpol < time) {   ctx.translate(X6,(+Y)*(1-(interpol - timei)/interval) + (+HS)*(interpol - timei)/interval);    }
+       if(time <= interpol && interpol < 11) {     ctx.translate(X6,HS);    }
+       if (randomColors) { ctx.fillStyle = 'hsl('+color96+', 100%, 50%)'; } 
+       else{ ctx.fillStyle = color6; }
+        ctx.fillRect(X6, Y,W,H);
+        ctx.restore();  
+          }
+       for (var i = 0; i < 16; i++)  {
+       var interval = intervalS7 - i*0.1;
+       var time =  (interval + intervalS7)*(i+1)/2;
+       var timei = time - interval;
+       var times = 10 - i;
+       var HS = 20 * times;
+        ctx.save();
+       interpol = ((performance.now())%10000)/1000;
+       if (interpol < 0.035) {   color97=Math.floor(Math.random()*36)*10;
+       intervalS7 = 1+((1+Math.random()*48)/120);  }  
+        if(timei <= interpol && interpol < time) {   ctx.translate(X7,(+Y)*(1-(interpol - timei)/interval) + (+HS)*(interpol - timei)/interval);    }
+       if(time <= interpol && interpol < 11) {     ctx.translate(X7,HS);    }
+       if (randomColors) { ctx.fillStyle = 'hsl('+color97+', 100%, 50%)'; } 
+       else{ ctx.fillStyle = color7; }
+        ctx.fillRect(X7, Y,W,H);
+        ctx.restore();  
+          }
+       for (var i = 0; i < 16; i++)  {
+       var interval = intervalS8 - i*0.1;
+       var time =  (interval + intervalS8)*(i+1)/2;
+       var timei = time - interval;
+       var times = 10 - i;
+       var HS = 20 * times;
+        ctx.save();
+       interpol = ((performance.now())%10000)/1000;
+       if (interpol < 0.035) {   color98=Math.floor(Math.random()*36)*10;
+       intervalS8 = 1+((1+Math.random()*48)/120);  }  
+        if(timei <= interpol && interpol < time) {   ctx.translate(X8,(+Y)*(1-(interpol - timei)/interval) + (+HS)*(interpol - timei)/interval);    }
+       if(time <= interpol && interpol < 11) {     ctx.translate(X8,HS);    }
+       if (randomColors) { ctx.fillStyle = 'hsl('+color98+', 100%, 50%)'; } 
+       else{ ctx.fillStyle = color8; }
+        ctx.fillRect(X8, Y,W,H);
+        ctx.restore();  
+          }
+       for (var i = 0; i < 16; i++)  {
+       var interval = intervalS9 - i*0.1;
+       var time =  (interval + intervalS9)*(i+1)/2;
+       var timei = time - interval;
+       var times = 10 - i;
+       var HS = 20 * times;
+        ctx.save();
+       interpol = ((performance.now())%10000)/1000;
+       if (interpol < 0.035) {   color99=Math.floor(Math.random()*36)*10;
+       intervalS9 = 1+((1+Math.random()*48)/120);  }  
+        if(timei <= interpol && interpol < time) {   ctx.translate(X9,(+Y)*(1-(interpol - timei)/interval) + (+HS)*(interpol - timei)/interval);    }
+       if(time <= interpol && interpol < 11) {     ctx.translate(X9,HS);    }
+       if (randomColors) { ctx.fillStyle = 'hsl('+color99+', 100%, 50%)'; } 
+       else{ ctx.fillStyle = color9; }
+        ctx.fillRect(X9, Y,W,H);
+        ctx.restore();  
+          }
+       for (var i = 0; i < 16; i++)  {
+       var interval = intervalS10 - i*0.1;
+       var time =  (interval + intervalS10)*(i+1)/2;
+       var timei = time - interval;
+       var times = 10 - i;
+       var HS = 20 * times;
+        ctx.save();
+       interpol = ((performance.now())%10000)/1000;
+       if (interpol < 0.035) {   color910=Math.floor(Math.random()*36)*10;
+       intervalS10 = 1+((1+Math.random()*48)/120);  }  
+        if(timei <= interpol && interpol < time) {   ctx.translate(X10,(+Y)*(1-(interpol - timei)/interval) + (+HS)*(interpol - timei)/interval);    }
+       if(time <= interpol && interpol < 11) {     ctx.translate(X10,HS);    }
+       if (randomColors) { ctx.fillStyle = 'hsl('+color910+', 100%, 50%)'; } 
+       else{ ctx.fillStyle = color10; }
+        ctx.fillRect(X10, Y,W,H);
+        ctx.restore();  
+          }
+       for (var i = 0; i < 16; i++)  {
+       var interval = intervalS11 - i*0.1;
+       var time =  (interval + intervalS11)*(i+1)/2;
+       var timei = time - interval;
+       var times = 10 - i;
+       var HS = 20 * times;
+        ctx.save();
+       interpol = ((performance.now())%10000)/1000;
+       if (interpol < 0.035) {   color911=Math.floor(Math.random()*36)*10;
+       intervalS11 = 1+((1+Math.random()*48)/120);  }  
+        if(timei <= interpol && interpol < time) {   ctx.translate(X11,(+Y)*(1-(interpol - timei)/interval) + (+HS)*(interpol - timei)/interval);    }
+       if(time <= interpol && interpol < 11) {     ctx.translate(X11,HS);    }
+       if (randomColors) { ctx.fillStyle = 'hsl('+color911+', 100%, 50%)'; } 
+       else{ ctx.fillStyle = color11; }
+        ctx.fillRect(X11, Y,W,H);
+        ctx.restore();  
+          }
+       for (var i = 0; i < 16; i++)  {
+       var interval = intervalS12 - i*0.1;
+       var time =  (interval + intervalS8)*(i+1)/2;
+       var timei = time - interval;
+       var times = 10 - i;
+       var HS = 20 * times;
+        ctx.save();
+       interpol = ((performance.now())%10000)/1000;
+       if (interpol < 0.035) {   color912=Math.floor(Math.random()*36)*10;
+       intervalS12 = 1+((1+Math.random()*48)/120);  }  
+        if(timei <= interpol && interpol < time) {   ctx.translate(X12,(+Y)*(1-(interpol - timei)/interval) + (+HS)*(interpol - timei)/interval);    }
+       if(time <= interpol && interpol < 11) {     ctx.translate(X12,HS);    }
+       if (randomColors) { ctx.fillStyle = 'hsl('+color912+', 100%, 50%)'; } 
+       else{ ctx.fillStyle = color12; }
+        ctx.fillRect(X12, Y,W,H);
+        ctx.restore();  
+          }
+       for (var i = 0; i < 16; i++)  {
+       var interval = intervalS13 - i*0.1;
+       var time =  (interval + intervalS13)*(i+1)/2;
+       var timei = time - interval;
+       var times = 10 - i;
+       var HS = 20 * times;
+        ctx.save();
+       interpol = ((performance.now())%10000)/1000;
+       if (interpol < 0.035) {   color913=Math.floor(Math.random()*36)*10;
+       intervalS13 = 1+((1+Math.random()*48)/120);  }  
+        if(timei <= interpol && interpol < time) {   ctx.translate(X13,(+Y)*(1-(interpol - timei)/interval) + (+HS)*(interpol - timei)/interval);    }
+       if(time <= interpol && interpol < 11) {     ctx.translate(X13,HS);    }
+       if (randomColors) { ctx.fillStyle = 'hsl('+color913+', 100%, 50%)'; } 
+       else{ ctx.fillStyle = color13; }
+        ctx.fillRect(X13, Y,W,H);
+        ctx.restore();  
+          }
+       for (var i = 0; i < 16; i++)  {
+       var interval = intervalS14 - i*0.1;
+       var time =  (interval + intervalS14)*(i+1)/2;
+       var timei = time - interval;
+       var times = 10 - i;
+       var HS = 20 * times;
+        ctx.save();
+       interpol = ((performance.now())%10000)/1000;
+       if (interpol < 0.035) {   color914=Math.floor(Math.random()*36)*10;
+       intervalS14 = 1+((1+Math.random()*48)/120);  }  
+        if(timei <= interpol && interpol < time) {   ctx.translate(X14,(+Y)*(1-(interpol - timei)/interval) + (+HS)*(interpol - timei)/interval);    }
+       if(time <= interpol && interpol < 11) {     ctx.translate(X14,HS);    }
+       if (randomColors) { ctx.fillStyle = 'hsl('+color914+', 100%, 50%)'; } 
+       else{ ctx.fillStyle = color14; }
+        ctx.fillRect(X14, Y,W,H);
+        ctx.restore();  
+          }
+       for (var i = 0; i < 16; i++)  {
+       var interval = intervalS15 - i*0.1;
+       var time =  (interval + intervalS15)*(i+1)/2;
+       var timei = time - interval;
+       var times = 10 - i;
+       var HS = 20 * times;
+        ctx.save();
+       interpol = ((performance.now())%10000)/1000;
+       if (interpol < 0.035) {   color915=Math.floor(Math.random()*36)*10;
+       intervalS15 = 1+((1+Math.random()*48)/120);  } 
+        if(timei <= interpol && interpol < time) {   ctx.translate(X15,(+Y)*(1-(interpol - timei)/interval) + (+HS)*(interpol - timei)/interval);    }
+       if(time <= interpol && interpol < 11) {     ctx.translate(X15,HS);    }
+       if (randomColors) { ctx.fillStyle = 'hsl('+color915+', 100%, 50%)'; } 
+       else{ ctx.fillStyle = color15; }
+        ctx.fillRect(X15, Y,W,H);
+        ctx.restore();  
+          }
+       for (var i = 0; i < 16; i++)  {
+       var interval = intervalS16 - i*0.1;
+       var time =  (interval + intervalS16)*(i+1)/2;
+       var timei = time - interval;
+       var times = 10 - i;
+       var HS = 20 * times;
+        ctx.save();
+       interpol = ((performance.now())%10000)/1000;
+       if (interpol < 0.035) {   color916=Math.floor(Math.random()*36)*10;
+       intervalS16 = 1+((1+Math.random()*48)/120);  } 
+        if(timei <= interpol && interpol < time) {   ctx.translate(X16,(+Y)*(1-(interpol - timei)/interval) + (+HS)*(interpol - timei)/interval);    }
+       if(time <= interpol && interpol < 11) {     ctx.translate(X16,HS);    }
+       if (randomColors) { ctx.fillStyle = 'hsl('+color916+', 100%, 50%)'; } 
+       else{ ctx.fillStyle = color16; }
+        ctx.fillRect(X16, Y,W,H);
+        ctx.restore();  
+          }
+        window.requestAnimationFrame(update);
+    }     
+    window.requestAnimationFrame(update);
+</script>

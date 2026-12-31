@@ -1,0 +1,158 @@
+<head>
+  <title>情人的心</title>
+  <meta description="彩色糖果心在效果画布上翻滚." />
+  <meta publisher="SignalRGB，言之" />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    default="#ff55ff"
+    min="0"
+    max="360"
+  />
+  <meta
+    property="h1Color"
+    label="心形颜色 1"
+    type="color"
+    default="#ff0000"
+    min="0"
+    max="360"
+  />
+  <meta
+    property="h2Color"
+    label="心形颜色 2"
+    type="color"
+    default="#ffffff"
+    min="0"
+    max="360"
+  />
+  <meta
+    property="h3Color"
+    label="心形颜色 3"
+    type="color"
+    default="#9500ff"
+    min="0"
+    max="360"
+  />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    default="30"
+    min="0"
+    max="100"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var bursts = [];
+
+  function update() {
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, width, height);
+
+    for (i = 0; i < bursts.length; i++) {
+      bursts[i].draw();
+    }
+
+    for (i = 0; i < bursts.length; i++) {
+      if (bursts[i].y > 200) {
+        bursts.splice(i, 1);
+      }
+    }
+
+    if (bursts.length < 30) {
+      if (Math.random() * 10 > 5) {
+        bursts.push(new Heart());
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  function Heart() {
+    this.x = Math.random() * 360;
+    this.y = Math.random() * 50 - 100;
+    this.s = Math.random() * 30 + 80;
+    this.h = Math.random() * 40 + 120;
+    this.size1 = Math.random() * 20 + 10;
+    this.size2 = Math.random() * 20 + 10;
+    this.rnd = Math.random() * 2;
+    this.cid = Math.round(Math.random() * 3);
+
+    this.draw = function () {
+      if (this.cid == 1) {
+        drawHeart(this.x, this.y, this.x + 10, this.y + 10, 50, 50, h1Color);
+      } else if (this.cid == 2) {
+        drawHeart(this.x, this.y, this.x + 10, this.y + 10, 50, 50, h2Color);
+      } else {
+        drawHeart(this.x, this.y, this.x + 10, this.y + 10, 50, 50, h3Color);
+      }
+      this.y += speed / (1 + (Math.random() * 2)) / 10;
+      if (this.rnd > 1) {
+        this.x += speed / 40;
+      } else {
+        this.x -= speed / 40;
+      }
+    };
+  }
+
+  function drawHeart(fromx, fromy, tox, toy, lw, hlen, color) {
+    var x = fromx;
+    var y = fromy;
+    var width = lw;
+    var height = hlen;
+
+    ctx.save();
+    ctx.beginPath();
+    var topCurveHeight = height * 0.3;
+    ctx.moveTo(x, y + topCurveHeight);
+    // top left curve
+    ctx.bezierCurveTo(
+      x,
+      y,
+      x - width / 2,
+      y,
+      x - width / 2,
+      y + topCurveHeight
+    );
+
+    // bottom left curve
+    ctx.bezierCurveTo(
+      x - width / 2,
+      y + (height + topCurveHeight) / 2,
+      x,
+      y + (height + topCurveHeight) / 2,
+      x,
+      y + height
+    );
+
+    // bottom right curve
+    ctx.bezierCurveTo(
+      x,
+      y + (height + topCurveHeight) / 2,
+      x + width / 2,
+      y + (height + topCurveHeight) / 2,
+      x + width / 2,
+      y + topCurveHeight
+    );
+
+    // top right curve
+    ctx.bezierCurveTo(x + width / 2, y, x, y, x, y + topCurveHeight);
+
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  window.requestAnimationFrame(update);
+</script>

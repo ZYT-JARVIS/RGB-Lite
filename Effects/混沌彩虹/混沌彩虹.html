@@ -1,0 +1,108 @@
+<head>
+  <title>混沌彩虹</title>
+  <meta description="非常混乱的彩虹效应." />
+  <meta publisher="Alex Krastev，言之" />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="1"
+    max="25"
+    default="5"
+  />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#000000"
+  />
+  <meta
+    property="rainbowBg"
+    label="彩虹背景"
+    type="boolean"
+    default="1"
+  />
+  <meta
+    property="color1"
+    label="颜色 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#007fff"
+  />
+  <meta
+    property="rainbowFg"
+    label="彩虹前景"
+    type="boolean"
+    default="1"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var fills = [];
+  var h = 0;
+
+  function update() {
+    if (h > 360) {
+      h = 0;
+    } else {
+      h++;
+    }
+    if (rainbowBg) {
+      ctx.fillStyle = "hsl(" + h + ",100%, 50%)";
+    } else {
+      ctx.fillStyle = bgColor;
+    }
+    ctx.fillRect(0, 0, 320, 200);
+    if (fills.length < speed * 100) {
+      for (let index = 0; index < 10 * speed; index++) {
+        fills.push(new Fill());
+      }
+    }
+
+    for (i = 0; i < fills.length; i++) {
+      fills[i].draw();
+      fills[i].update();
+    }
+
+    for (i = 0; i < fills.length; i++) {
+      if (fills[i].lifetime <= 0) {
+        fills.splice(i, 1);
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  function Fill() {
+    this.x = Math.random() * 320;
+    this.y = Math.random() * 200;
+    this.h = Math.random() * 360;
+    this.lifetime = 30 - speed;
+
+    this.draw = function () {
+      if (rainbowFg) {
+        ctx.fillStyle = "hsl(" + this.h + ",100%, 50%)";
+      } else {
+        ctx.fillStyle = color1;
+      }
+      ctx.fillRect(this.x, this.y, 10, 10);
+    };
+
+    this.update = function () {
+      this.lifetime--;
+    };
+  }
+
+  window.requestAnimationFrame(update);
+</script>

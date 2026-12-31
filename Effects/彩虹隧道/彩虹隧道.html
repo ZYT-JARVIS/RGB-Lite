@@ -1,0 +1,155 @@
+<head>
+  <title>彩虹隧道</title>
+  <meta description="一道五颜六色的光线穿过画布." />
+  <meta publisher="SignalRGB，言之" />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="50"
+  />
+  <meta
+    property="size"
+    label="大小"
+    type="number"
+    min="1"
+    max="10"
+    default="5"
+  />
+  <meta
+    property="sat"
+    label="饱和度"
+    type="number"
+    min="1"
+    max="100"
+    default="90"
+  />
+  <meta
+    property="lite"
+    label="亮度"
+    type="number"
+    min="1"
+    max="100"
+    default="60"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var canvas = document.getElementById("exCanvas");
+  var count = 0;
+  var ctx = canvas.getContext("2d");
+  var X = (canvas.width = window.innerWidth);
+  var Y = (canvas.height = window.innerHeight);
+  var mouseX = X / 2;
+  var mouseY = Y / 2;
+  var shapes = [];
+  var shapeNum = Y / 4;
+  var dist = 200;
+  var lw = 30;
+
+  var speed = 5;
+  var size = 5;
+  var sat = 100;
+  var lite = 50;
+
+  window.requestAnimationFrame =
+    window.requestAnimationFrame ||
+    window.mozRequestAnimationFrame ||
+    window.webkitRequestAnimationFrame ||
+    window.msRequestAnimationFrame ||
+    function (cb) {
+      setTimeout(cb, 60);
+    };
+
+  function Shape(ctx, x, y, i) {
+    this.ctx = ctx;
+    this.init(x, y, i);
+  }
+
+  Shape.prototype.init = function (x, y, i) {
+    this.x = x;
+    this.y = y;
+    this.i = i;
+    this.r = this.i * 5;
+    this.a = this.i * 5;
+    this.rad = (this.a * Math.PI) / 180;
+    this.c = {
+      h: i * 10,
+      s: rand(80, 80),
+      l: rand(60, 60),
+    };
+  };
+
+  Shape.prototype.draw = function () {
+    this.r = this.i * size;
+    var ctx = this.ctx;
+    ctx.save();
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = "hsl(" + this.c.h + ", " + sat + "%, " + lite + "%)";
+    ctx.beginPath();
+    ctx.arc(
+      Math.cos(this.rad) * Math.sin(this.rad / 5) * dist + this.x,
+      Math.sin(this.rad) * Math.cos(this.rad / 3) * dist + this.y,
+      this.r,
+      0,
+      Math.PI * 2,
+      false
+    );
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  Shape.prototype.updateParams = function () {
+    this.a += speed * 0.05;
+    this.rad = (this.a * Math.PI) / 180;
+  };
+
+  Shape.prototype.resize = function () {
+    this.x = X / 2;
+    this.y = Y / 2;
+  };
+
+  Shape.prototype.render = function (i) {
+    this.updateParams();
+    this.draw();
+  };
+
+  for (var i = 0; i < shapeNum; i++) {
+    var s = new Shape(ctx, X / 2, Y / 2, i);
+    shapes.push(s);
+  }
+
+  function render() {
+    for (var i = 0; i < shapes.length; i++) {
+      shapes[i].render(i);
+    }
+    requestAnimationFrame(render);
+  }
+
+  render();
+
+  function rand(min, max) {
+    return Math.floor(Math.random() * (max - min + 1) + min);
+  }
+</script>
+<!-- 
+=========================================================================
+This lightscript uses open-source code. 
+In compliance with the GNU GPL, the original license is reproduced below:
+=========================================================================
+
+Copyright (c) 2021 by Toshiya Marukubo (https://codepen.io/toshiya-marukubo/pen/qBNWWXa)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+-->

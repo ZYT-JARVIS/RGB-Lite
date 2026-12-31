@@ -1,0 +1,491 @@
+<head>
+  <title>Hydrogen</title>
+  <meta description="显示氢原子中电子在不同能量和角动量下的概率密度的效应。第一个图像可能需要几秒钟的渲染时间."/>
+  <meta publisher="Julian Lang，言之" />
+  <meta property="colorHigh" label="Color High" type="color" default="#F2FFC6" min="0" max="360"/>
+  <meta property="colorMid" label="Color Mid" type="color" default="#FFB200" min="0" max="360"/>
+  <meta property="colorLow" label="Color Low" type="color" default="#3F0000" min="0" max="360"/>
+  <meta property="randomMode" label="原子循环模式" type="combobox" tooltip="Cycles none, all, or some of the atom shape modifiers." values="Manual,Random,Energy Shift,Angular Shift,Magnetic Shift,Energy Stable,Angular Stable,Magnetic Stable"
+  default="Manual" />
+  <meta property="qn_n" label="Energy" type="number" tooltip="Manually set shape modifier. May be disabled by atom cycle picker." default="4" min="1" max="8"/>
+  <meta property="qn_l" label="Angular Momentum" type="number" tooltip="Manually set shape modifier. May be disabled by atom cycle picker." default="2" min="0" max="7"/>
+  <meta property="qn_m" label="Magnetic Quantum Number" type="number" tooltip="Manually set shape modifier. May be disabled by atom cycle picker." default="0" min="0" max="7"/>
+  <meta property="speed" label="Speed" type="number" tooltip="Controls atom render speed." default="25" min="0" max="100"/>
+  <meta property="spinSpeed" label="Spin Speed" type="number" tooltip="Controls atom spin speed." default="25" min="-100" max="100"/>
+  <meta property="cpu_usage" label="CPU Usage" type="number" tooltip="Changes pixel size for ease of rendering." default="2" min="1" max="4"/>
+  <meta property="randomCol" label="Randomize Color" type="boolean" default="false" tooltip="Randomly offsets HUE of the user defined colors."/>
+  <meta property="beatDet" label="Beat Detection" type="boolean" default="false" tooltip="Randomly changes color on beats."/>
+</head>
+
+<body style="margin: 0; padding: 0;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");  
+  const width = 320;
+  const height = 200;
+
+  var res_scale = 4;
+
+  function getRandomInt(max)
+  {
+    return Math.floor(Math.random() * max);
+  }
+
+  function HexToRgb(hex)
+  {
+    let colors = [];
+    colors[0] = parseInt(hex.slice(1, 3), 16);
+    colors[1] = parseInt(hex.slice(3, 5), 16);
+    colors[2] = parseInt(hex.slice(5, 7), 16);
+
+    return colors;
+  }
+
+  function hslToRgb(h, s, l)
+  {
+    let r, g, b;
+
+    if(s === 0)
+    {
+      r = g = b = l; // achromatic
+    }
+    else
+    {
+      function hue2rgb(p, q, t)
+      {
+        if(t < 0) {t += 1;}
+
+        if(t > 1) {t -= 1;}
+
+        if(t < 1/6) {return p + (q - p) * 6 * t;}
+
+        if(t < 1/2) {return q;}
+
+        if(t < 2/3) {return p + (q - p) * (2/3 - t) * 6;}
+
+        return p;
+      }
+
+      let q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+      let p = 2 * l - q;
+      r = hue2rgb(p, q, h + 1/3);
+      g = hue2rgb(p, q, h);
+      b = hue2rgb(p, q, h - 1/3);
+    }
+
+    return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+  }
+
+  // input: r,g,b 0-255
+  // output: h,s,l 0-1
+  function RGBToHSL(rgb)
+  {
+    // Make r, g, and b fractions of 1
+    r = rgb[0];
+    g = rgb[1];
+    b = rgb[2];
+
+    r /= 255;
+    g /= 255;
+    b /= 255;
+
+    let cmin = Math.min(r, g, b),
+      cmax = Math.max(r, g, b),
+      delta = cmax - cmin,
+      h = 0,
+      s = 0,
+      l = 0;
+
+    if (delta === 0)
+    {h = 0;}
+    else if (cmax === r)
+    {h = ((g - b) / delta) % 6;}
+    else if (cmax === g)
+    {h = (b - r) / delta + 2;}
+    else
+    {h = (r - g) / delta + 4;}
+
+    h = Math.round(h * 60);
+
+    if (h < 0)
+    {h += 360;}
+
+    l = (cmax + cmin) / 2;
+    s = delta === 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+
+    s = +(s * 100).toFixed(1);
+    l = +(l * 100).toFixed(1);
+
+    return [h/360, s/100, l/100];
+  }
+
+  function rgbToHex(rgb)
+  {
+    return '#' + rgb[0].toString(16).padStart(2, '0') + rgb[1].toString(16).padStart(2, '0') + rgb[2].toString(16).padStart(2, '0');
+  }
+
+  function rgbaToHex(rgba)
+  {
+    return '#' + rgba[0].toString(16).padStart(2, '0') + rgba[1].toString(16).padStart(2, '0') + rgba[2].toString(16).padStart(2, '0') + rgba[3].toString(16).padStart(2, '0');
+  }
+
+  function blendColors(rgbA, rgbB, amount)
+  {
+    const r = Math.round(rgbA[0] + (rgbB[0] - rgbA[0]) * amount);
+    const g = Math.round(rgbA[1] + (rgbB[1] - rgbA[1]) * amount);
+    const b = Math.round(rgbA[2] + (rgbB[2] - rgbA[2]) * amount);
+
+    return [r, g, b];
+  }
+
+  function factorial(integer)
+  {
+    if(integer === 0)
+      return 1;
+    
+    let rval=1;
+    for (let i = 2; i <= integer; i++)
+        rval = rval * i;
+    return rval;
+  }
+
+  function binomial(n, k) // works for n arbitrary, k integer
+  {
+    let res = 1;
+    for(let i = 0; i < k; i++)
+      res *= n - i;
+
+    return res/factorial(k);
+  }
+
+  function genLaguerrePolynomial(alpha, deg, x)
+  {
+    let res = 0;
+    for(let i = 0; i <= deg; i++)
+    {
+      res += binomial(deg + alpha, deg - i)*(-x)**i/factorial(i)
+    }
+    return res;
+  }
+
+  function associatedLegendrePol(l, m, x)
+  {
+    let res = 0;
+    for(let k = m; k <= l; k++)
+    {
+      res += factorial(k)/factorial(k - m)*x**(k-m)*binomial(l, k)*binomial((l+k-1)/2, l);
+    }
+
+    return res * (-1)**m*2**l*(1 - x**2)**(m/2);
+  }
+
+  function HydrogenProbDens(rho, cosTheta, n, l, m)
+  {
+    let RadialPrefactorSquared = (2/n)**3*factorial(n - l - 1)/(2*n*factorial(n + l))*Math.exp(-rho)*rho**(2*l);
+
+    let sphericalHarmonicSquared = (2*l + 1)/(4*Math.PI)*factorial(l - m)/factorial(l + m)*associatedLegendrePol(l, m, cosTheta)**2; // phi angle is irrelevant for prob density
+    return RadialPrefactorSquared*genLaguerrePolynomial(2*l + 1, n - l - 1, rho)**2*sphericalHarmonicSquared;
+  }
+
+  var currentImage = [];
+  var nextImage = new Array(width/res_scale*height/res_scale).fill(0);
+  var prevTimer = performance.now();
+
+  let angle = 0;
+
+  let pastEnergies = [];
+  let beatSensitivity = 50;
+  let beatHappened = false;
+  let lastBeatTime = performance.now();
+
+  var interpol = 0;
+  var startNext = true;
+  var newColor = true;
+  let colHigh = [0,0,0];
+  let colMid = [0,0,0];
+  let colLow = [0,0,0];
+  let NextcolHigh = [0,0,0];
+  let NextcolMid = [0,0,0];
+  let NextcolLow = [0,0,0];
+
+  let energyShift = 0;
+  let angularShift = 0;
+  let magneticShift = 0;
+
+  var shiftStart = Date.now()
+  let shiftInterval = 0;
+  
+  function update() 
+  {
+    let elapsedTime = (performance.now() - prevTimer)/1000; // in seconds
+	  prevTimer = performance.now();
+    //console.log(1/elapsedTime);
+
+    if(cpu_usage <= 2)
+    {
+      interpol += 2*elapsedTime*speed/100;
+      angle += 2*elapsedTime*spinSpeed/100;
+    }
+    // this might be a rare case where we want fps dependent speed
+    // we want smooth animations
+    // we don't care that much about them being constant speed
+    else
+    {
+      interpol += 2*1/10*speed/100;
+      angle += 2*1/10*spinSpeed/100;
+    }
+    angle = angle%360;
+    if(spinSpeed === 0)
+      angle = 0;
+    
+    let stretch = 1;
+    if(angle !== 0)
+      stretch = Math.sqrt(width**2 + height**2)/height;
+
+    while(interpol > 1) // might aswell be an if, but this way prevent overflows when in doubt
+    {
+      startNext = true;
+      newColor = true;
+      interpol -= 1;
+    }
+
+    let new_res_scale = 0;
+    switch(cpu_usage)
+    {
+      case 1: new_res_scale = 10; break;
+      case 2: new_res_scale = 4; break;
+      case 3: new_res_scale = 2; break;
+      case 4: new_res_scale = 1; break;
+      default: new_res_scale = 4; break;
+    }
+    if(new_res_scale != res_scale)
+    {
+      res_scale = new_res_scale;
+      startNext = true;
+      newColor = true;
+      nextImage = new Array(width/res_scale*height/res_scale).fill(0);
+    }
+
+    // ------------------------------- Beat detection ----------------------------------------------
+
+    if(beatDet)
+    {
+      const baseFreqThreshold = 3;
+      // get current frequency layout in audio
+      let freqs = engine.audio.freq;
+
+      if(freqs === 'undefined' || freqs === null || !freqs || freqs.byteLength !== 200)
+      {
+        console.log("freqs: " + freqs);
+        window.requestAnimationFrame(update);
+
+        return;
+      }
+      let freqView = new DataView(freqs);
+
+      let currentBaseVolume = 0;
+      let current_energy = 0;
+      const freqFilter = 6;
+      for(let i = 0; i < baseFreqThreshold; i++)
+      {
+        current_energy += 2*(freqView.getUint8(i)/255)**2/baseFreqThreshold;
+        currentBaseVolume += 1.1*(1 - Math.exp(-freqFilter*freqView.getUint8(i)/255))/baseFreqThreshold; // add all the base freqs up, normalised to 0-1
+      }
+
+      // add new energy to the last few and truncate to appropriate length
+      pastEnergies.push(current_energy);
+
+      while(pastEnergies.length > 12) // keep the last few fractions of a second worth of energies
+      {pastEnergies.shift();}
+
+      let averagePastEn = 0;
+
+      for(let i = 0; i < pastEnergies.length; i++)
+      {averagePastEn += pastEnergies[i]/pastEnergies.length;}
+
+      variancePastEn = 0;
+
+      for(let i = 0; i < pastEnergies.length - 1; i++) // calculate normalized variance of past without this one
+      {variancePastEn += ((averagePastEn - pastEnergies[i])/averagePastEn)**2/(pastEnergies.length - 2);}
+
+      let varianceCorrection = 1 + 3*variancePastEn; // high relative variance should mean no beat
+
+      if(current_energy > 1.95*varianceCorrection*(2 - beatSensitivity/50)*averagePastEn && currentBaseVolume > 0.2)
+      {
+        if(performance.now() - lastBeatTime > 100) // wait 100 ms between beats, avoids ultrafast flicker
+        {
+          beatHappened = true;
+          newColor = true;
+          lastBeatTime = performance.now();
+        }
+      }
+    }
+
+    // ---------------------- update display and colors ---------------------------------
+
+    if(startNext)
+    {
+      startNext = false;
+      currentImage = nextImage.slice();
+      nextImage = [];
+
+      let n = qn_n;
+      let l = qn_l;
+      let m = qn_m;
+
+      let loopShiftSpeed = 1000 / (speed / 50 + .01);
+
+      shiftInterval = Date.now() - shiftStart;
+
+      if(randomMode == "Manual"){
+        n = qn_n;
+        l = qn_l;
+        m = qn_m;
+      } else if(randomMode == "Random")
+      {
+        n = getRandomInt(8) + 1;
+        l = getRandomInt(n);
+        m = getRandomInt(l + 1);
+      } else if (randomMode == "Energy Shift"){
+        n = energyShift;
+        if(shiftInterval > loopShiftSpeed){
+          energyShift < 8 ? energyShift += 1 : energyShift = 1;
+          shiftStart = Date.now()
+        }
+      } else if (randomMode == "Angular Shift"){
+        l = angularShift;
+        if(shiftInterval > loopShiftSpeed){
+          angularShift < 7 ? angularShift += 1 : angularShift = 0;
+          shiftStart = Date.now()
+        }
+      } else if (randomMode == "Magnetic Shift"){
+        m = magneticShift;
+        if(shiftInterval > loopShiftSpeed){
+          magneticShift < 7 ? magneticShift += 1 : magneticShift = 0;
+          shiftStart = Date.now()
+        }
+      } else if (randomMode == "Energy Stable"){
+        l = angularShift;
+        m = magneticShift;
+        if(shiftInterval > loopShiftSpeed){
+          angularShift < 7 ? angularShift += 1 : angularShift = 0;
+          magneticShift < 7 ? magneticShift += 1 : magneticShift = 0;
+          shiftStart = Date.now()
+        }
+      } else if (randomMode == "Angular Stable"){
+        n = energyShift;
+        m = magneticShift;
+        if(shiftInterval > loopShiftSpeed){
+          energyShift < 8 ? energyShift += 1 : energyShift = 1;
+          magneticShift < 7 ? magneticShift += 1 : magneticShift = 0;
+          shiftStart = Date.now()
+        }
+      } else if (randomMode == "Magnetic Stable"){
+        n = energyShift;
+        l = angularShift;
+        if(shiftInterval > loopShiftSpeed){
+          energyShift < 8 ? energyShift += 1 : energyShift = 1;
+          angularShift < 7 ? angularShift += 1 : angularShift = 0;
+          shiftStart = Date.now()
+        }
+      }
+
+      if(l >= n)
+        l = n - 1;
+      if(m > l)
+        m = l;
+
+      for(let w = 0; w < width; w += res_scale)
+      {
+        for(let h = 0; h < height; h += res_scale)
+        {
+          let radius = Math.sqrt((w - width/2)**2 + (h - height/2)**2);
+          let cosAngle = (w - width/2)/radius;
+
+          // let val = HydrogenProbDens(radius*0.12*stretch, cosAngle, n, l, m);
+          let val = HydrogenProbDens(radius*0.12*stretch, cosAngle, n, l, m); // use physics degree here
+          val *= 200*10**(n/2); // boost it for display purposes
+
+          if(val > 1)
+            val = 1;
+          //if(val < 0)
+          //  val = 0;
+
+          nextImage[w/res_scale*height/res_scale + h/res_scale] = val;
+        }
+      }
+    }
+
+    if((!beatDet && newColor) || (beatDet && beatHappened)) 
+    {
+      beatHappened = false;
+      newColor = false;
+      colHigh = NextcolHigh;
+      colMid = NextcolMid;
+      colLow = NextcolLow;
+
+      if((!beatDet && randomCol) || beatDet)
+      {
+        let hue = getRandomInt(360);
+        let temp = RGBToHSL(HexToRgb(colorHigh));
+        NextcolHigh = hslToRgb(((hue + temp[0]*360)%360)/360.0, temp[1], temp[2]);
+        temp = RGBToHSL(HexToRgb(colorMid));
+        NextcolMid = hslToRgb(((hue + temp[0]*360)%360)/360.0, temp[1], temp[2]);
+        temp = RGBToHSL(HexToRgb(colorLow));
+        NextcolLow = hslToRgb(((hue + temp[0]*360)%360)/360.0, temp[1], temp[2]);
+
+        if(beatDet)
+        {
+          colHigh = NextcolHigh;
+          colMid = NextcolMid;
+          colLow = NextcolLow;
+        }
+      }
+      else
+      {
+        NextcolHigh = HexToRgb(colorHigh);
+        NextcolMid = HexToRgb(colorMid);
+        NextcolLow = HexToRgb(colorLow);
+      }
+    }
+
+    // ---------------------------------- render ----------------------------------------------
+
+    ctx.translate(width/2, height/2);
+    ctx.rotate(angle);
+    ctx.translate(-width/2, -height/2);
+
+    ctx.scale(res_scale, res_scale);
+
+    for(let w = 0; w < width/res_scale; w++)
+    {
+      for(let h = 0; h < height/res_scale; h++)
+      {
+        let colCurrent = '#000000';
+        if(currentImage[w*height/res_scale + h] < 0.5)
+          colCurrent = blendColors(colLow, colMid, 2*currentImage[w*height/res_scale + h]);
+        else
+          colCurrent = blendColors(colMid, colHigh, 2*currentImage[w*height/res_scale + h] - 1);
+
+        let colNext = '#000000';
+        if(nextImage[w*height/res_scale + h] < 0.5)
+          colNext = blendColors(NextcolLow, NextcolMid, 2*nextImage[w*height/res_scale + h]);
+        else
+          colNext = blendColors(NextcolMid, NextcolHigh, 2*nextImage[w*height/res_scale + h] - 1);
+
+        let [r, g, b] = blendColors(colCurrent, colNext, interpol**2); // squared gives nicer transitions
+
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+        ctx.fillRect((w - width/(2*res_scale))*stretch + width/(2*res_scale), (h - height/(2*res_scale))*stretch + height/(2*res_scale), stretch, stretch);
+      }
+    }
+
+    ctx.setTransform(1,0,0,1,0,0);
+    window.requestAnimationFrame(update);
+  }
+
+  window.requestAnimationFrame(update);
+</script>

@@ -1,0 +1,83 @@
+<head>
+  <title>电视花屏</title>
+  <meta description="电视静电效应."/>
+  <meta publisher="Jorge Pardo，言之" />
+  <meta property="pixelSize" label="大小" type="number" min="1" max="15" default="10">
+  <meta property="whiteAmount" label="白色像素的数量" type="number" min="0" max="10" default="1">
+  <meta property="customColor" label="自定义颜色数量: " type="combobox" values="0,2,3" default="0">
+  <meta property="color1" label="颜色 1" type="color" min="0" max="360" default="#ff0000"/>
+  <meta property="color2" label="颜色 2" type="color" min="0" max="360" default="#0000ff"/>
+  <meta property="color3" label="颜色 3" type="color" min="0" max="360" default="#00ff00"/>
+
+</head>
+
+<body style="margin: 0; padding: 0;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var hue = 0;
+
+
+  function update()
+  {
+    var amountOfWhite = whiteAmount;
+    var i;
+    var j;
+    if (customColor == 2){
+      for (i = 0; i < width; i += pixelSize){
+        for (j = 0; j < height; j += pixelSize){
+          color = Math.floor(Math.random() * (2-0))
+          if (color == 0){
+            ctx.fillStyle = color1;
+            ctx.fillRect(i, j, pixelSize, pixelSize);
+          } else{
+            ctx.fillStyle = color2;
+            ctx.fillRect(i, j, pixelSize, pixelSize);
+          }
+        }
+      }
+    }
+    else if (customColor == 3){
+      for (i = 0; i < width; i += pixelSize){
+        for (j = 0; j < height; j += pixelSize){
+          color = Math.floor(Math.random() * (3-0))
+          if (color == 0){
+            ctx.fillStyle = color1;
+            ctx.fillRect(i, j, pixelSize, pixelSize);
+          } else if (color == 1){
+            ctx.fillStyle = color2;
+            ctx.fillRect(i, j, pixelSize, pixelSize); (color == 1)
+          }
+          else{
+            ctx.fillStyle = color3;
+            ctx.fillRect(i, j, pixelSize, pixelSize);
+          }
+        }
+      }
+    }
+    else{
+      for (i = 0; i < width; i += pixelSize){
+        for (j = 0; j < height; j += pixelSize){
+          hue = Math.floor(Math.random() * 360);
+          white = Math.round(Math.random() * ((amountOfWhite + 1))-0);
+          if (white >= 0 && white < amountOfWhite){
+            ctx.fillStyle = 'hsl('+ hue + ', 100%, 100%)';
+            ctx.fillRect(i, j, pixelSize, pixelSize);
+          } else {
+            ctx.fillStyle = 'hsl('+ hue + ', 100%, 50%)';
+            ctx.fillRect(i, j, pixelSize, pixelSize);
+          }
+
+        }
+      }
+    }
+    window.requestAnimationFrame(update);
+  }
+
+  window.requestAnimationFrame(update);
+</script>

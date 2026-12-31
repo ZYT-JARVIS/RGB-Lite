@@ -1,0 +1,65 @@
+<head>
+  <title>梯度蛇</title>
+  <meta description="蛇形攀登梯度效应"/>
+  <meta publisher="SignalRGB" />
+  <meta property="speed" label="循环速度" type="number" min="0" max="100" default="2">
+  <meta property="distance" label="色差" type="number" min="1" max="10" default="2">
+  <meta property="density" label="像素密度" type="number" min="-1" max="2" default="1">
+  <meta property="hue1" label="低色调范围" type="number" default="1" min="0" max="360">
+  <meta property="hue2" label="上色范围" type="number" default="360" min="0" max="360">
+</head>
+  
+<body style="margin: 0; padding: 0;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+  
+<script>
+  //engine,zone
+  // Get the canvas element from the DOM
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");  
+  var width = 320;
+  var height = 200;
+  var hue = 0;
+
+  function update() {
+
+    ctx.fillStyle = "white"
+    ctx.fillRect(0, 0, 320, 200)
+
+    hue += (speed/10);
+
+    var radius = 10 * Math.pow(2, density);
+    var goal = 64000 / (radius * radius);
+    var i = 0;
+
+    while(i < goal){
+
+      var iRow = Math.floor(i / (320 / radius));
+      var iCol = i % (320 / radius);
+      var ix = iCol * radius;
+      var iy = iRow * radius;
+      var iHue = hue + (i * distance);
+      if(iHue > hue2){
+        iHue = iHue % hue2 + hue1;
+      } 
+
+
+      if(iRow % 2 != 0){
+        ix = (320 - radius) - iCol * radius;
+      }
+
+      ctx.beginPath();
+      ctx.rect(ix, iy, radius, radius);
+
+      ctx.fillStyle = `hsl(${iHue}, 100%, 50%)`;
+      ctx.fill();
+      i++;
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  window.requestAnimationFrame(update);
+
+</script>

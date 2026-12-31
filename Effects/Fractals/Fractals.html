@@ -1,0 +1,385 @@
+<head>
+  <title>Fractals</title>
+  <meta description="无限模式在您的设备中发生变化" />
+  <meta publisher="SignalRGB，言之" />
+
+  <meta property="shapeMode" label="分形样式" type="combobox" values="Julia,Saltire"
+  default="Saltire"/>
+  <meta property="movementMode" label="运动模式（Saltire）" type="combobox"
+  values="Infinite zoom in,Infinite zoom out,Rotation" default="Rotation" />
+  <meta property="cycleSpeed" label="效果速度" type="number" default="50" min="-100" max="100" />
+  <meta property="effectColorMode" label="效果颜色模式" tooltip="Changes color pattern" type="combobox" values="Static,Color Cycle,Inverse" default="Color Cycle" />
+  <meta property="colorCycleSpeed" label="Color Cycle Speed" tooltip="Requires `Color Cycle` color mode" type="number" default="50" min="0" max="100" />
+  <meta property="hueSet" label="Top Layer Base Hue" tooltip="Changes the main color of the effect" type="color" default="#FF0000" min="0" max="360" />
+  <meta property="backColor" label="Underlayer Base Hue" tooltip="Changes the canvas color" type="color" default="#555555" min="0" max="360" />
+  <meta property="xShift" label="Move Horizontally" type="number" default="0" min="-100" max="100" />
+  <meta property="yShift" label="Move Vertically" type="number" default="0" min="-100" max="100" />
+  <meta property="effectScale" label="Scale" type="number" default="75" min="1" max="100" />
+  <meta property="alpha" label="Opacity" type="number" default="20" min="0" max="100" />
+  <meta property="range" label="Complexity" tooltip="HIGH CPU Impact - controls the resolution" type="number" default="50" min="1" max="100" />
+  <meta property="hueRange" label="Hue Width (Julia)" tooltip="Changes the amount of colors - 0 is just the base hue" type="number" default="360" min="0" max="360" />
+  <meta property="pixSize" label="Pixel Size (Julia)" tooltip="HIGH CPU Impact - controls number of pixels" type="number" default="6" min="3" max="10" />
+  <meta property="rValue" label="Total Effect Range (Julia)" tooltip="HIGH CPU Impact - controls the area of effect" type="number" default="40" min="0" max="100" />
+</head>
+
+<body style="margin: 0; padding: 0; background: #000;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  //engine.
+  var canvas, ctx;
+  canvas = document.getElementById('exCanvas');
+  ctx = canvas.getContext('2d');
+  var magg = 1;
+  var oldPixSize = 0;
+  var settings = {}
+  var xShift = -85
+  var yShift = -147
+  var colorNum = 200;
+  var oldHue = 0;
+  var pixelCycle = 0;
+  var pixelSet = []
+
+  let size = 300;
+  let rotation = 0;
+  let modAlpha = 0;
+
+  var frontCycle = 0;
+
+  function update() {
+
+    if(hueSet != oldHue){
+      oldHue = hueSet
+      pixelSet = hexToHSL(hueSet)
+    }
+    let timesValue = alpha/100;
+    modAlpha = alpha * (timesValue*timesValue);
+    ctx.globalAlpha = modAlpha / 100
+    if(effectColorMode == "Color Cycle") {
+      frontCycle < 360 ? frontCycle+=colorCycleSpeed/50 : frontCycle = 0;
+      if(shapeMode == "Julia") DrawRect(0, 0, 320, 200, `hsl(${frontCycle + 15}, ${pixelSet[1]}%, ${pixelSet[2]}%)`)
+      else DrawRect(0, 0, 320, 200, `hsl(${frontCycle + 15}, ${proBackColor[1]}%, ${proBackColor[2]}%)`)
+    } else {
+      DrawRect(0, 0, 320, 200, backColor)
+    }
+    ctx.globalAlpha = 1
+
+    if (shapeMode == "Saltire") {
+      ctx.save()
+      ctx.translate(160, 100)
+      ctx.scale(effectScale / 50, effectScale / 50)
+      ctx.translate(-160, -100)
+      sierPinskiVicsekSelection();
+      ctx.restore()
+    } else {
+      ctx.globalAlpha = alpha / 100;
+      ctx.save()
+      ctx.translate(160, 100)
+      ctx.scale(effectScale / 30, effectScale / 30)
+      ctx.translate(xShift - 250, yShift - 250)
+      settings = {
+        length : 500,
+        width : 500,
+        c : [.7885 * Math.cos(colorNum * Math.PI * 2 / 1000), .7885 * Math.sin(colorNum * Math.PI * 2 / 1000)], // c = x + iy will be [x, y]
+        maxIterate : range,
+      }
+
+      var R = rValue / 20
+
+      for (x = 0; x < settings.width; x+=pixSize){
+          for (y = 0; y < settings.length; y+=pixSize){
+              let i = 0;
+              let val = 0;
+              let z = magHelper(x, y, R);
+              while (i < settings.maxIterate && abs(z) < R){
+                  z = f(z, settings.c);
+                  if (abs(z) > R) break;
+                  i++;
+              }
+              if (i) drawSet([x, y], i / settings.maxIterate);
+          }
+      }
+
+      ctx.restore()
+      ctx.globalAlpha = 1;
+    }
+
+    if(colorNum >= 0){
+      colorNum < 1000 ? colorNum += cycleSpeed / 20 : colorNum = 0;
+    } else {
+      colorNum > -1000 ? colorNum += cycleSpeed / 20 : colorNum = 0;
+    }
+
+    window.requestAnimationFrame(update);
+  };
+
+  let proBackColor = [0, 0, 0]
+  function onbackColorChanged(){
+    proBackColor = hexToHSL(backColor)
+  }
+
+  function sierPinskiVicsekSelection() {
+  if (movementMode == "Rotation") {
+    rotation += 0.01 * cycleSpeed / 100;
+  } else {
+    rotation = 0;
+  }
+
+  if (shapeMode == "Vicsek" || shapeMode == "Saltire") {
+    if (movementMode == "Infinite zoom in") {
+      size += size / (805 - Math.abs(cycleSpeed * 5));
+      if (size > 1050) {
+        size = 350;
+      }
+    } else if (movementMode == "Infinite zoom out") {
+      size -= size / (805 - Math.abs(cycleSpeed * 5));
+      if (size < 350) {
+        size = 1050;
+      }
+    }
+  } else {
+    if (movementMode == "Infinite zoom in") {
+      size += size / (805 - (1000 - Math.abs(cycleSpeed * 5)));
+      if (size > 1500) {
+        size = 750;
+      }
+    } else if (movementMode == "Infinite zoom out") {
+      size -= size / (805 - (1000 - Math.abs(cycleSpeed * 5)));
+      if (size < 750) {
+        size = 1500;
+      }
+    }
+  }
+
+  if (movementMode == "Rotation") {
+    if (shapeMode == "Vicsek") {
+      vicsek(160 + (xShift * 1.59), 100 + (yShift * .99), 60, Math.ceil(range / 16.66666) < 3 ? Math.ceil(range / 16.66666) : 3)
+    } else if (shapeMode == "Saltire") {
+      saltire(160 + (xShift * 1.59), 100 + (yShift * .99), 60, Math.ceil(range / 16.66666) < 3 ? Math.ceil(range / 16.66666) : 3)
+    } else if (shapeMode == "Sierpinski") {
+      createSierpinskiTriangle([160 - Math.cos(rotation) * 50 + (xShift * 1.59), 100 + (yShift * .99)], 150, Math.ceil(range / 16.66666) < 5 ? Math.ceil(range / 16.66666) : 4)
+    }
+  } else {
+    if (shapeMode == "Vicsek") {
+      vicsek(160 + (xShift * 1.59), 100 + (yShift * .99), size, Math.ceil(range / 16.66666) < 6 ? Math.ceil(range / 16.66666) : 5)
+    } else if (shapeMode == "Saltire") {
+      saltire(160 + (xShift * 1.59), 100 + (yShift * .99), size, Math.ceil(range / 16.66666) < 6 ? Math.ceil(range / 16.66666) : 5)
+    } else if (shapeMode = "Sierpinski") {
+      if (zoomPosition == "Left") {
+        createSierpinskiTriangle([160 - 50 + (xShift * 1.59), 100 + 50 + (yShift * .99)], size, Math.ceil(range / 16.66666))
+      } else if (zoomPosition == "Right") {
+        createSierpinskiTriangle([160 - size + (xShift * 1.59), 100 + 50 + (yShift * .99)], size, Math.ceil(range / 16.66666))
+      } else {
+        createSierpinskiTriangle([160 - size / 2 + (xShift * 1.59), 100 + 50 + (yShift * .99)], size, Math.ceil(range / 16.66666))
+      }
+    }
+  }
+}
+
+function createSierpinskiTriangle(pos, sidelen, depth) {
+  const innerTriangleSidelen = sidelen / 2; // side length of inner triangles is half the side length of the outer triangle
+  const innerTrianglesPositions = [
+    pos,
+    [pos[0] + innerTriangleSidelen, pos[1]],
+    [pos[0] + innerTriangleSidelen / 2, pos[1] - Math.sin(Math.PI / 3) * innerTriangleSidelen]
+  ]; // these positions are the same as what was used in the createTriangle function
+  if (movementMode == "Rotation") {
+    ctx.beginPath();
+    ctx.save();
+    ctx.translate(pos[0], pos[1]);
+    ctx.rotate(rotation);
+    ctx.translate(-pos[0], -pos[1]);
+  }
+
+
+  if (depth === 0) {
+    innerTrianglesPositions.forEach((trianglePosition) => {
+      if (Math.ceil(range / 16.66666) < 5 || movementMode == "Rotation" || (trianglePosition[0] > -10 && trianglePosition[0] < 320 && trianglePosition[1] > 0 && trianglePosition[1] < 200))
+        createTriangle(trianglePosition, innerTriangleSidelen);
+    });
+  } else {
+    innerTrianglesPositions.forEach((trianglePosition) => {
+      createSierpinskiTriangle(trianglePosition, innerTriangleSidelen, depth - 1);
+    });
+  }
+  if (movementMode == "Rotation") {
+    ctx.restore();
+  }
+}
+
+
+function createTriangle(pos, sidelen) {
+  ctx.beginPath();
+  if (effectColorMode == "Color Cycle") {
+    ctx.fillStyle = `hsl(${pos[0] + frontCycle},100%,50%)`;
+  } else {
+    ctx.fillStyle = hueSet;
+  }
+
+  ctx.moveTo(...pos); // go to the left vertex
+  // note that (0,0) in canvas is the top left, so 'up' on the vertical component would use substraction.
+  ctx.lineTo(pos[0] + sidelen / 2, pos[1] - sidelen * Math.sin(Math.PI / 3)); // draw line from left vertex to top vertex
+  ctx.lineTo(pos[0] + sidelen, pos[1]); // draw line from top vertex to right vertex
+  ctx.lineTo(...pos); // draw line from right vertex back to left vertex
+  ctx.closePath();
+  ctx.fill(); // fill triangle
+};
+
+
+
+function vicsek(x, y, size, limit) {
+  ctx.beginPath();
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rotation);
+  ctx.translate(-x, -y);
+  if (limit > 0) {
+    if (Math.ceil(range / 16.66666) < 4 || (x > -20 && x < 340 && y > 0 && y < 200)) {
+      vicsek(x, y, size / 3, limit - .5)
+    }
+    if (Math.ceil(range / 16.66666) < 4 || (x > -330 && x < 640 && y > -100 && y < 300)) {
+      vicsek(x + size, y, size / 3, limit - .5)
+      vicsek(x - size, y, size / 3, limit - .5)
+      vicsek(x, y + size, size / 3, limit - .5)
+      vicsek(x, y - size, size / 3, limit - .5)
+    }
+  } else {
+    if (Math.ceil(range / 16.66666) < 4 || (x > -10 && x < 330 && y > 0 && y < 200)) {
+      drawRect(x, y, size)
+      drawRect(x + size, y, size)
+      drawRect(x - size, y, size)
+      drawRect(x, y + size, size)
+      drawRect(x, y - size, size)
+    }
+
+  }
+  ctx.restore();
+
+}
+
+function drawRect(x, y, size) {
+  ctx.beginPath()
+  ctx.rect(x - (size / 2), y - (size / 2), size, size);
+  if (effectColorMode == "Static") {
+    ctx.fillStyle = hueSet;
+  } else if(effectColorMode == "Color Cycle"){
+    ctx.fillStyle = `hsl(${x + frontCycle},100%,50%)`
+  } else {
+    ctx.fillStyle = `hsl(${y},100%,50%)`
+  }
+  ctx.fill()
+}
+
+function saltire(x, y, size, limit) {
+  ctx.beginPath();
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rotation);
+  ctx.translate(-x, -y);
+  if (limit > 0) {
+    if (Math.ceil(range / 16.66666) < 4 || (x > 0 && x < 320 && y > 0 && y < 200)) {
+      saltire(x, y, size / 3, limit - 1)
+    }
+    if (Math.ceil(range / 16.66666) < 4 || (x > -100 && x < 470 && y > -100 && y < 300)) {
+      saltire(x + size, y - size, size / 3, limit - 1)
+      saltire(x - size, y - size, size / 3, limit - 1)
+      saltire(x + size, y + size, size / 3, limit - 1)
+      saltire(x - size, y + size, size / 3, limit - 1)
+    }
+  } else {
+    if (Math.ceil(range / 16.66666) < 4 || (x > -10 && x < 330 && y > 0 && y < 200)) {
+      drawRect(x, y, size)
+      drawRect(x + size, y - size, size)
+      drawRect(x - size, y - size, size)
+      drawRect(x + size, y + size, size)
+      drawRect(x - size, y + size, size)
+    }
+  }
+  ctx.restore();
+}
+
+
+function drawSet(pos, color){
+switch(effectColorMode){
+  case "Static":
+    ctx.fillStyle=`hsl(${color * hueRange + (pixelSet[0])}, ${pixelSet[1]}%, ${pixelSet[2]}%)`;
+    break;
+  case "Color Cycle":
+    ctx.fillStyle=`hsl(${color * hueRange + frontCycle}, ${pixelSet[1]}%, ${pixelSet[2]}%)`;
+    break;
+  default:
+    ctx.fillStyle=`hsla(${color * hueRange + (pixelSet[0])}, ${pixelSet[1] * color}%, ${pixelSet[2] * color}%, ${color * 3})`;
+    break;
+}
+  ctx.fillRect(pos[0], pos[1], pixSize, pixSize);
+}
+
+function magHelper(x, y, R){
+  var m = .005;
+  var x1 = m * (2 * x - settings.width);
+  var y2 = m * (settings.width - 2 * y);
+  return [x1, y2];
+}
+
+function f(z, c){
+  return [z[0]*z[0] - z[1] * z[1] + c[0], 2 * z[0] * z[1] + c[1]];
+}
+
+function abs(z){
+  return Math.sqrt(z[0]*z[0] + z[1]*z[1]);
+}
+
+function DrawRect(x, y, width, height, color) {
+ctx.beginPath();
+ctx.fillStyle = color;
+ctx.fillRect(x, y, width, height);
+};
+
+function hexToHSL(H) {
+  // Convert hex to RGB first
+  let r = 0, g = 0, b = 0;
+  if (H.length == 4) {
+    r = "0x" + H[1] + H[1];
+    g = "0x" + H[2] + H[2];
+    b = "0x" + H[3] + H[3];
+  } else if (H.length == 7) {
+    r = "0x" + H[1] + H[2];
+    g = "0x" + H[3] + H[4];
+    b = "0x" + H[5] + H[6];
+  }
+  // Then to HSL
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  let cmin = Math.min(r,g,b),
+      cmax = Math.max(r,g,b),
+      delta = cmax - cmin,
+      h = 0,
+      s = 0,
+      l = 0;
+
+  if (delta == 0)
+    h = 0;
+  else if (cmax == r)
+    h = ((g - b) / delta) % 6;
+  else if (cmax == g)
+    h = (b - r) / delta + 2;
+  else
+    h = (r - g) / delta + 4;
+
+  h = Math.round(h * 60);
+
+  if (h < 0)
+    h += 360;
+
+  l = (cmax + cmin) / 2;
+  s = delta == 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+  s = +(s * 100).toFixed(1);
+  l = +(l * 100).toFixed(1);
+
+  return [h, s, l];
+}
+
+  window.requestAnimationFrame(update);
+</script>

@@ -1,0 +1,124 @@
+<head>
+  <title>迷彩褪色</title>
+  <meta description="从橙色到蓝色的平滑颜色." />
+  <meta publisher="Alex Krastev，言之" />
+  <meta
+    property="color1"
+    label="颜色 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#9E6023"
+  />
+  <meta
+    property="color2"
+    label="颜色 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#9E2156"
+  />
+  <meta
+    property="color3"
+    label="颜色 3"
+    type="color"
+    min="0"
+    max="360"
+    default="#5C4178"
+  />
+  <meta
+    property="color4"
+    label="颜色 4"
+    type="color"
+    min="0"
+    max="360"
+    default="#003e80"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var effects = [];
+
+  function update() {
+    fillGradient();
+
+    for (i = 0; i < effects.length; i++) {
+      effects[i].draw();
+      effects[i].update();
+    }
+
+    for (i = 0; i < effects.length; i++) {
+      if (effects[i].lifetime <= 0) {
+        effects.splice(i, 1);
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  function fillGradient() {
+    var gradient = ctx.createLinearGradient(0, 0, 320, 1);
+
+    gradient.addColorStop(0.1, color1);
+    gradient.addColorStop(0.33, color2);
+    gradient.addColorStop(0.66, color3);
+    gradient.addColorStop(1, color4);
+
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 320, 200);
+  }
+
+  function onCanvasTapped(x, y) {
+    if (tapEffects) {
+      var fx = new Ripple(x, y, "black");
+      effects.push(fx);
+    }
+  }
+
+  function Ripple(x, y, color) {
+    this.x = x;
+    this.y = y;
+    this.color = color;
+    this.lifetime = Math.random() * 75 + 75;
+    this.radius = 1;
+    this.x1 = Math.random() * 320;
+    this.x2 = Math.random() * 320;
+    this.x3 = Math.random() * 320;
+    this.x4 = Math.random() * 320;
+    this.x5 = Math.random() * 320;
+
+    this.y1 = Math.random() * 200;
+    this.y2 = Math.random() * 200;
+    this.y3 = Math.random() * 200;
+    this.y4 = Math.random() * 200;
+    this.y5 = Math.random() * 200;
+
+    this.draw = function () {
+      ctx.lineWidth = width;
+      ctx.strokeStyle = this.color;
+      ctx.beginPath();
+      ctx.moveTo(this.x, this.y);
+      ctx.lineTo(this.x1, this.y1);
+      ctx.lineTo(this.x2, this.y2);
+      ctx.lineTo(this.x3, this.y3);
+      ctx.lineTo(this.x4, this.y4);
+      ctx.lineTo(this.x5, this.y5);
+      ctx.stroke();
+    };
+
+    this.update = function () {
+      this.lifetime--;
+    };
+  }
+
+  window.requestAnimationFrame(update);
+</script>

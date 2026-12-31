@@ -1,0 +1,175 @@
+<head>
+  <title>霓虹 日落波浪</title>
+  <meta description="霓虹灯和日落配色方案中的波浪效果." />
+  <meta publisher="Alex Krastev" />
+  <meta
+    property="colorScheme"
+    label="配色方案"
+    type="combobox"
+    values="Neon,Sunset"
+    default="Neon"
+  />
+  <!-- <meta
+    property="颜色1"
+    label="Color 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#ff00ff"
+  />
+  <meta
+    property="color2"
+    label="颜色 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#ff0081"
+  />
+  <meta
+    property="color3"
+    label="颜色 3"
+    type="color"
+    min="0"
+    max="360"
+    default="#0075ff"
+  />
+  <meta
+    property="color4"
+    label="颜色 4"
+    type="color"
+    min="0"
+    max="360"
+    default="#00ffff"
+  /> -->
+  <meta
+    property="direction"
+    label="方向"
+    type="combobox"
+    values="Left,Right,Up,Down"
+    default="Left"
+  />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="50"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  var width = 320;
+  var height = 200;
+  var frames = 1;
+  var i = 0;
+  var speed = 10;
+  var colors = 4;
+  var color1, color2, color3, color4;
+
+  function update() {
+    if (colorScheme == "Neon") {
+      color1 = "#ff00ff";
+      color2 = "#ff0081";
+      color3 = "#0075ff";
+      color4 = "#00ffff";
+    } else {
+      color1 = "#8c1eff";
+      color2 = "#ff0068";
+      color3 = "#ff5f00";
+      color4 = "#ffc01c";
+    }
+    ctx.fillStyle = color1;
+    ctx.fillRect(0, 0, width, height);
+
+    if (direction == "Left" || direction == "Up") {
+      i -= speed / 10;
+    } else {
+      i += speed / 10;
+    }
+
+    if (direction == "Down" || direction == "Up") {
+      drawVertical(i);
+      if (i > 400) {
+        i = 200;
+      }
+      if (i < 200) {
+        i = 400;
+      }
+    } else {
+      drawHorizontal(i);
+      if (i > 640) {
+        i = 320;
+      }
+      if (i < 320) {
+        i = 640;
+      }
+    }
+    window.requestAnimationFrame(update);
+  }
+
+  function hexToRgb(hex) {
+    var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    return result
+      ? {
+          r: parseInt(result[1], 16),
+          g: parseInt(result[2], 16),
+          b: parseInt(result[3], 16),
+        }
+      : null;
+  }
+
+  function drawHorizontal(offset) {
+    var grd = ctx.createLinearGradient(-640 + offset, 0, 640 + offset, 0);
+    grd.addColorStop(0, color1);
+    grd.addColorStop(0.0625, color2);
+    grd.addColorStop(0.125, color3);
+    grd.addColorStop(0.1875, color4);
+    grd.addColorStop(0.25, color1);
+    grd.addColorStop(0.3125, color2);
+    grd.addColorStop(0.375, color3);
+    grd.addColorStop(0.4375, color4);
+    grd.addColorStop(0.5, color1);
+    grd.addColorStop(0.5625, color2);
+    grd.addColorStop(0.625, color3);
+    grd.addColorStop(0.6875, color4);
+    grd.addColorStop(0.75, color1);
+    grd.addColorStop(0.8125, color2);
+    grd.addColorStop(0.875, color3);
+    grd.addColorStop(0.935, color4);
+    grd.addColorStop(1, color1);
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, 320, 200);
+  }
+
+  function drawVertical(offset) {
+    var grd = ctx.createLinearGradient(0, -400 + offset, 0, 400 + offset);
+    grd.addColorStop(0, color1);
+    grd.addColorStop(0.0625, color2);
+    grd.addColorStop(0.125, color3);
+    grd.addColorStop(0.1875, color4);
+    grd.addColorStop(0.25, color1);
+    grd.addColorStop(0.3125, color2);
+    grd.addColorStop(0.375, color3);
+    grd.addColorStop(0.4375, color4);
+    grd.addColorStop(0.5, color1);
+    grd.addColorStop(0.5625, color2);
+    grd.addColorStop(0.625, color3);
+    grd.addColorStop(0.6875, color4);
+    grd.addColorStop(0.75, color1);
+    grd.addColorStop(0.8125, color2);
+    grd.addColorStop(0.875, color3);
+    grd.addColorStop(0.935, color4);
+    grd.addColorStop(1, color1);
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, 320, 200);
+  }
+
+  window.requestAnimationFrame(update);
+</script>

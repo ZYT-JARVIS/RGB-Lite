@@ -1,0 +1,223 @@
+<head>
+  <title>轨迹</title>
+  <meta
+    description="随机生成的轨迹围绕RGB设备缩放."
+  />
+  <meta publisher="SignalRGB，言之" />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="50"
+  />
+  <meta
+    property="color_mode"
+    label="颜色模式"
+    type="combobox"
+    values="Single,Rainbow,Color Cycle"
+    default="Color Cycle"
+  />
+  <meta
+    property="fgColor"
+    label="前景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#4287f5"
+  />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#000000"
+  />
+  <meta
+    property="bgOpacity"
+    label="消散速度"
+    type="number"
+    min="1"
+    max="10"
+    default="2"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var w = 320,
+    h = 200,
+    ctx = c.getContext("2d"),
+    minDist = 10,
+    maxDist = 30,
+    initialWidth = 10,
+    maxLines = 100,
+    initialLines = 4,
+    speed = 5,
+    lines = [],
+    frame = 0,
+    fgColor = "#4287f5",
+    bgColor = "#000000",
+    timeSinceLast = 0,
+    bgOpacity = 2,
+    pos = 0,
+    dirs = [
+      [0, 1],
+      [1, 0],
+      [0, -1],
+      [-1, 0],
+
+      [0.7, 0.7],
+      [0.7, -0.7],
+      [-0.7, 0.7],
+      [-0.7, -0.7],
+    ],
+    starter = {
+      x: w / 2,
+      y: h / 2,
+      vx: 0,
+      vy: 0,
+      width: initialWidth,
+    };
+
+  function init() {
+    lines.length = 0;
+
+    for (var i = 0; i < initialLines; ++i) lines.push(new Line(starter));
+
+    ctx.fillStyle = "#222";
+    ctx.fillRect(0, 0, w, h);
+  }
+  function getColor(x) {
+    if (color_mode == "Rainbow") {
+      return "hsl( hue, 100%, 50% )".replace("hue", (x / w) * 360 + frame);
+    } else if (color_mode == "Color Cycle") {
+      return "hsl( hue, 100%, 50% )".replace("hue", pos);
+    } else {
+      return fgColor;
+    }
+  }
+  function anim() {
+    window.requestAnimationFrame(anim);
+
+    if (speed > 0) {
+      if (pos > 360) {
+        pos = 0;
+      } else {
+        pos++;
+      }
+
+      ++frame;
+
+      ctx.shadowBlur = 0;
+      let bgC = hexToRgb(bgColor);
+      ctx.fillStyle =
+        "rgba(" +
+        bgC.r +
+        "," +
+        bgC.g +
+        "," +
+        bgC.b +
+        "," +
+        (bgOpacity / 50).toFixed(2) +
+        ")";
+      ctx.fillRect(0, 0, w, h);
+      ctx.shadowBlur = 0.5;
+
+      for (var i = 0; i < lines.length; ++i)
+        if (lines[i].step()) {
+          lines.splice(i, 1);
+          --i;
+        }
+
+      ++timeSinceLast;
+
+      if (
+        lines.length < maxLines &&
+        timeSinceLast > 10 &&
+        Math.random() < 0.5
+      ) {
+        timeSinceLast = 0;
+
+        lines.push(new Line(starter));
+
+        ctx.fillStyle = ctx.shadowColor = getColor(starter.x);
+        ctx.beginPath();
+        ctx.arc(starter.x, starter.y, initialWidth, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  function Line(parent) {
+    this.x = parent.x | 0;
+    this.y = parent.y | 0;
+    this.width = parent.width / 1.25;
+
+    do {
+      var dir = dirs[(Math.random() * dirs.length) | 0];
+      this.vx = dir[0];
+      this.vy = dir[1];
+    } while (
+      (this.vx === -parent.vx && this.vy === -parent.vy) ||
+      (this.vx === parent.vx && this.vy === parent.vy)
+    );
+
+    this.vx *= speed * 0.075;
+    this.vy *= speed * 0.075;
+
+    this.dist = Math.random() * (maxDist - minDist) + minDist;
+  }
+  Line.prototype.step = function () {
+    var dead = false;
+
+    var prevX = this.x,
+      prevY = this.y;
+
+    this.x += this.vx;
+    this.y += this.vy;
+
+    --this.dist;
+
+    if (this.x < 0 || this.x > w || this.y < 0 || this.y > h) dead = true;
+
+    if (this.dist <= 0 && this.width > 1) {
+      this.dist = Math.random() * (maxDist - minDist) + minDist;
+
+      if (lines.length < maxLines) lines.push(new Line(this));
+      if (lines.length < maxLines && Math.random() < speed / 100)
+        lines.push(new Line(this));
+
+      if (Math.random() < 0.2) dead = true;
+    }
+
+    ctx.strokeStyle = ctx.shadowColor = getColor(this.x);
+    ctx.beginPath();
+    ctx.lineWidth = this.width;
+    ctx.moveTo(this.x, this.y);
+    ctx.lineTo(prevX, prevY);
+    ctx.stroke();
+
+    if (dead) return true;
+  };
+
+  init();
+  anim();
+
+  function hexToRgb(hex) {
+    var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    return result
+      ? {
+          r: parseInt(result[1], 16),
+          g: parseInt(result[2], 16),
+          b: parseInt(result[3], 16),
+        }
+      : null;
+  }
+</script>

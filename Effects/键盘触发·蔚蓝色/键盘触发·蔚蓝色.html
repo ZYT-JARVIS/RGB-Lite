@@ -1,0 +1,283 @@
+<head>
+  <title>键盘触发·蔚蓝色</title>
+  <meta description="基于蓝色的快速移动主题." />
+  <meta publisher="Alex Krastev" />
+  <meta
+    property="bgColor"
+    label="背景颜色"
+    type="color"
+    min="0"
+    max="360"
+    default="#00142a"
+  />
+  <meta
+    property="color1"
+    label="颜色 1"
+    type="color"
+    min="0"
+    max="360"
+    default="#007fff"
+  />
+  <meta
+    property="color2"
+    label="颜色 2"
+    type="color"
+    min="0"
+    max="360"
+    default="#3a85ff"
+  />
+  <meta
+    property="speed"
+    label="速度"
+    type="number"
+    min="0"
+    max="100"
+    default="30"
+  />
+  <meta
+    property="rippleTap"
+    label="按键响应"
+    type="boolean"
+    default="1"
+  />
+</head>
+
+<body style="margin: 0; padding: 0">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  ctx.lineCap = "round";
+  var width = 320;
+  var height = 200;
+  var waves = [];
+  var ripples = [];
+
+  var effectDelay = 0;
+
+  function update() {
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, width, height);
+
+    if (effectDelay > 0) {
+      effectDelay--;
+    } else {
+      if (waves.length < 20) {
+        waves.push(new Fill());
+        waves.push(new Fill());
+        waves.push(new Fill());
+        waves.push(new Fill());
+        waves.push(new Fill());
+        waves.push(new Fill());
+        waves.push(new Fill());
+        waves.push(new Fill());
+        waves.push(new Fill());
+        waves.push(new SlantWave());
+        waves.push(new SlantWave2());
+        waves.push(new HorizWave());
+        waves.push(new HorizWave());
+      }
+    }
+
+    for (i = 0; i < waves.length; i++) {
+      waves[i].draw();
+      waves[i].update();
+    }
+
+    for (i = 0; i < waves.length; i++) {
+      if (waves[i].lifetime <= 0) {
+        waves.splice(i, 1);
+      }
+    }
+
+    for (i = 0; i < ripples.length; i++) {
+      ripples[i].draw();
+      ripples[i].update();
+    }
+
+    for (i = 0; i < ripples.length; i++) {
+      if (ripples[i].lifetime <= 0) {
+        ripples.splice(i, 1);
+      }
+    }
+
+    window.requestAnimationFrame(update);
+  }
+
+  function onCanvasTapped(x, y) {
+    if (rippleTap) {
+      var ripple = new Ripple(x, y);
+      waves = [];
+      effectDelay = 60;
+      ripples.push(ripple);
+    }
+  }
+
+  function Ripple(x, y) {
+    this.x = x;
+    this.y = y;
+    this.lifetime = 100;
+    this.radius = 1;
+
+    this.draw = function () {
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = color1;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius, 0, 2 * Math.PI);
+      ctx.stroke();
+
+      ctx.strokeStyle = color2;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 10, 0, 2 * Math.PI);
+      ctx.stroke();
+    };
+
+    this.update = function () {
+      this.lifetime--;
+      this.radius += speed / 10;
+    };
+  }
+
+  function HorizWave() {
+    this.y = Math.random() * 200;
+    this.rnd = Math.round(Math.random() * 2);
+    this.rnd2 = Math.round(Math.random() * 2);
+    this.lifetime = 50;
+
+    this.draw = function () {
+      ctx.lineWidth = 10;
+      if (this.rnd == 1) {
+        ctx.strokeStyle = color1 + "77";
+      } else {
+        ctx.strokeStyle = color2 + "77";
+      }
+      ctx.fillRect(0, this.y, 320, 10);
+    };
+
+    this.update = function () {
+      if (this.rnd == 1) {
+        this.y += speed / 10;
+      } else {
+        this.y -= speed / 10;
+      }
+      if (this.x > 380 || this.x < -50 || this.y > 250 || this.y < -50) {
+        this.lifetime--;
+      }
+    };
+  }
+
+  function SlantWave() {
+    this.x = -500;
+    this.y = -10;
+    this.rnd = Math.round(Math.random() * 2);
+    this.rnd2 = Math.random() * 200 + 100;
+    this.rnd3 = Math.random() * 200 + 100;
+
+    this.lifetime = 50;
+
+    this.draw = function () {
+      ctx.lineWidth = 10;
+      if (this.rnd == 1) {
+        ctx.strokeStyle = color1 + "77";
+      } else {
+        ctx.strokeStyle = color2 + "77";
+      }
+      ctx.beginPath();
+      ctx.moveTo(this.x, this.y);
+      ctx.lineTo(this.x + this.rnd2, this.y + 220);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(this.x + this.rnd3, this.y);
+      ctx.lineTo(this.x + 220 + this.rnd3, this.y + 220);
+      ctx.stroke();
+    };
+
+    this.update = function () {
+      this.x += speed / 10;
+      if (this.x > 1000) {
+        this.lifetime--;
+      }
+    };
+  }
+
+  function SlantWave2() {
+    this.x = 700;
+    this.y = -10;
+    this.rnd = Math.round(Math.random() * 2);
+    this.lifetime = 50;
+
+    this.draw = function () {
+      ctx.lineWidth = 10;
+      if (this.rnd == 1) {
+        ctx.strokeStyle = color1 + "77";
+      } else {
+        ctx.strokeStyle = color2 + "77";
+      }
+      ctx.beginPath();
+      ctx.moveTo(this.x, this.y);
+      ctx.lineTo(this.x - 300, this.y + 220);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(this.x - 220, this.y);
+      ctx.lineTo(this.x - 500, this.y + 220);
+      ctx.stroke();
+    };
+
+    this.update = function () {
+      this.x -= speed / 10;
+      if (this.x < -500) {
+        this.lifetime--;
+      }
+    };
+  }
+
+  function Fill() {
+    this.x = Math.random() * 320;
+    this.y = Math.random() * 200;
+    this.rad = Math.random() * 150 + 50;
+    this.rad2 = Math.random() * 150 + 50;
+    this.rnd = Math.round(Math.random() * 2);
+    this.rnd2 = Math.round(Math.random() * 4);
+    if (this.rnd2 == 1) {
+      this.x = 600;
+    } else if (this.rnd2 == 2) {
+      this.x = -300;
+    } else if (this.rnd2 == 3) {
+      this.y = -200;
+    } else {
+      this.y = 500;
+    }
+    this.lifetime = 1;
+
+    this.draw = function () {
+      if (this.rnd == 1) {
+        ctx.fillStyle = color1 + "33";
+      } else {
+        ctx.fillStyle = color2 + "33";
+      }
+      ctx.fillRect(this.x, this.y, this.rad, this.rad2);
+    };
+
+    this.update = function () {
+      if (this.rnd2 == 1) {
+        this.x -= speed / 10;
+      } else if (this.rnd2 == 2) {
+        this.x += speed / 10;
+      } else if (this.rnd2 == 3) {
+        this.y += speed / 10;
+      } else {
+        this.y -= speed / 10;
+      }
+
+      if (this.x > 600 || this.x < -250 || this.y > 500 || this.y < -250) {
+        this.lifetime = 0;
+      }
+    };
+  }
+
+  window.requestAnimationFrame(update);
+</script>

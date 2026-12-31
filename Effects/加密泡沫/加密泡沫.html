@@ -1,0 +1,257 @@
+<head>
+  <title>加密泡沫</title>
+  <meta description="以加密价格跟踪为例，泡沫反映了500万美元的平均和内在资产价格速度。Binance提供的数据。美国#DoOnlyGoodEveryday#Tothemon" />
+  <meta publisher="Dvlp，言之" />
+
+  <script src="http://code.jquery.com/jquery-latest.js"></script>
+
+  <meta property="symbol" label="代号" type="combobox" values="DOGEUSD,BTCUSD,ADAUSD,ETHUSD,BCHUSD,LTCUSD,BNBUSD,XRPUSD,ETCUSD,LINKUSD,RVNUSD,DASHUSD,ZECUSD,ALGOUSD,IOTAUSD,BUSDUSD,WAVESUSD,ATOMUSD,NEOUSD,QTUMUSD,NANOUSD,ONTUSD,ZILUSD,VETUSD,OMGUSD,MANAUSD,UNIUSD,SOLUSD,ZENUSD" default="DOGEUSD">
+  <meta property="hue" label="颜色高于平均水平" type="hue" min="0" max="360" default="62" />
+  <meta property="hueBelow" label="颜色低于平均水平" type="hue" min="0" max="360" default="39" />
+</head>
+
+<body style="margin: 0; padding: 0;">
+  <canvas id="exCanvas" width="320" height="200"></canvas>
+</body>
+
+<script>
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");  
+  var width = 320;
+  var height = 200;
+  var hue = 1;   
+  var retry = 0;
+  var price = 0;
+  var avgprice = 0;
+  var pricevel = 0;
+  var max = 0;
+  var min = 0;
+  var range = 0;
+  var pr_history = [];
+  var x_res = 100;
+  var price_open = 0;
+  var current_symbol = "";
+  var particles = [];
+
+
+  function random(min, max) {
+    var num = Math.floor(Math.random() * (max - min)) + min;    
+    return num;
+  }
+
+  function addAlpha(color, opacity) {    
+    const _opacity = Math.round(Math.min(Math.max(opacity || 1, 0), 1) * 255);
+    return color + _opacity.toString(16).toUpperCase();
+  }
+
+  function Particle(x, y, lifetime) 
+  {
+    this.x = x
+    this.y = y
+    
+    var variance = random(90, 100) / 100
+    this.velY = -pricevel * variance;
+    this.velX = 0;
+    this.sizeVel = .01 + .005 * (random(0,10) / 10);
+
+    this.brightness = random(50, 80);
+    
+    if (pricevel >= 0){
+      this.color = 'hsl(' + hue + ',100%,' + this.brightness + '%)';
+    } else {
+      this.color = 'hsl(' + hueBelow + ',100%,' + this.brightness + '%)';
+    }
+    this.size = random(2, 5);
+
+    this.offscreen = false;
+    this.startLifetime = lifetime;
+    this.lifetime = lifetime;
+    this.date = new Date(); 
+    this.birth = this.date.getTime();      
+  }
+
+
+  Particle.prototype.draw = function () 
+  {
+    ctx.beginPath();       
+    var alpha = this.lifetime / this.startLifetime;   
+    ctx.fillStyle = this.color; //convertHex(this.color, alpha); //'hsla(' + hue + ',100%,' + alpha*80 + '%, '+alpha+')';
+    ctx.arc(this.x, this.y, this.size, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+
+
+  Particle.prototype.update = function () {     
+    this.x += this.velX;
+    this.y += this.velY;
+
+    this.size -= this.sizeVel;
+    if (this.size < .01) { 
+      this.size = .1;
+      this.offscreen = true;
+    }
+    
+    /*if (gravity)
+    {
+      this.velY += 0.9;
+      if (this.velY > 9.1) { this.velY = 9.1; }
+    }*/
+    
+    if (this.x < 0) {
+      this.offscreen = true;
+    }
+
+    if (this.x > (width + this.size) ||
+        this.x < -this.size) {
+      this.offscreen = true;
+    } 
+
+    if (this.y > (height + this.size)){
+      this.offscreen = true;
+    }
+
+    if (this.y < 0) {
+      this.offscreen = true;
+    }
+  
+    this.lifetime--;
+  }
+
+
+
+  function getAvgPrice()
+  {
+    $.get("https://api.binance.us/api/v3/avgPrice?symbol="+symbol)
+    .done(function(data){
+      avgprice = parseFloat(data["price"]);
+    });
+  }
+
+  function getPrice()
+  {
+   $.get("https://api.binance.us/api/v3/ticker/price?symbol="+symbol).done(function(data) {
+    
+     price = parseFloat(data["price"]);
+     
+     if (price > 0)
+     {
+       var bFirstFrame = current_symbol !== symbol;
+       if (bFirstFrame) {
+         // reset & fetch average price.
+         avgprice = 0;
+         getAvgPrice();
+
+         // clear historical data and update symbol.
+         pr_history = [];       
+         current_symbol = symbol;
+       } 
+      
+      
+       var pct = price * 0.10;
+       max = price + pct;
+       min = price - pct;
+       range = max - min;
+       if (price > max) max = price;
+       if (price < min || min === 0) min = price;     
+       pricevel = (1 - (avgprice / price)) * 100;
+
+       pr_history.push(price);
+
+       if (pr_history.length > x_res) { pr_history.shift(); }    
+     }
+   })
+   .error(function(err){
+     console.log("Err: "+JSON.stringify(err));
+   });
+  }
+
+
+  function normalizedVal(val)
+  {
+    return (val - min) / range;
+  }
+
+  function update() 
+  {
+    var graphHue = pricevel >= 0 ? hue : hueBelow;
+
+    ctx.fillStyle = 'hsl('+ graphHue + ', 100%, 10%)';
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.strokeStyle = 'hsla('+ graphHue + ', 100%, 70%, 0.9)';
+    ctx.fillStyle = 'hsl('+ graphHue + ', 100%, 40%)';
+
+    ctx.beginPath();
+    ctx.moveTo(0, 200);
+
+    for(var iIdx = 0; iIdx < pr_history.length; iIdx++)
+    {
+      var step = iIdx * (321 / x_res);
+      var bar = 200 * normalizedVal(pr_history[iIdx]);
+      ctx.lineTo(step, 200 - bar);
+    }
+    ctx.lineTo((pr_history.length - 1) * (321 / x_res), 200);
+    ctx.closePath();
+
+    ctx.stroke();
+    ctx.fill();
+ 
+    ctx.beginPath();
+    var ypos = (200 - 200*normalizedVal(price_open));
+    
+    ctx.moveTo(0,ypos);
+    ctx.lineTo(320,ypos);
+    ctx.stroke();
+
+    ctx.fillStyle = 'hsl('+ graphHue + ', 100%, 20%)';
+    ctx.font = '12px';
+    ctx.fillText(symbol+": $"+price, 10, 190);
+
+
+    var iMaxParticlesNow = (pr_history.length / x_res) * 600;
+
+    if (pricevel !== 0 && particles.length < iMaxParticlesNow)
+    {
+      var max_x = (pr_history.length - 1) * (321 / x_res);      
+      var particle_x = random(0,max_x);
+      var idx = (particle_x / max_x) * (pr_history.length - 1);      
+      var bar = 200 * normalizedVal(pr_history[Math.round(idx)]);      
+      var particle_y = 200 - bar;
+      particles.push(new Particle(particle_x, particle_y, 200));      
+    }
+
+
+    for (i = 0; i < particles.length; i++) {          
+        particles[i].draw();
+        particles[i].update();                  
+    }
+
+    for (i = 0; i < particles.length; i++) {          
+        if (particles[i].offscreen || particles[i].lifetime <= 0) {
+          particles.splice(i,1);          
+        }                  
+    }
+
+    /* no minmax clutter
+    ctx.fillText("$"+min.toFixed(3), 260, 190);
+    ctx.fillText("$"+max.toFixed(3), 260, 16);    
+    */
+
+    /* Skipping open for now...
+    var diff = price - price_open;
+    if (diff < 0){
+      diff = Math.abs(diff);
+      ctx.fillText("($"+diff.toFixed(6)+")", 10, 16);
+    } else {
+      ctx.fillText("$"+diff.toFixed(6), 10, 16);
+    }
+    */
+    ctx.fillText(pricevel.toFixed(2)+"%", 10, 16);
+
+    window.requestAnimationFrame(update);
+  }
+  
+  setInterval(getAvgPrice, 350000);
+  setInterval(getPrice, 1000);
+  window.requestAnimationFrame(update);
+</script>
